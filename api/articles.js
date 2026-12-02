@@ -17,7 +17,8 @@ export default {
         return json(article, 200, { "Cache-Control": "public, s-maxage=30" });
       }
       if (request.method === "POST") {
-        return json(await submitArticle(await readJson(request), { store, mailer }), 202);
+        const result = await submitArticle(await readJson(request), { store, mailer });
+        return json(result, result.dry_run ? 200 : 202);
       }
       return json({ error: "Use GET or POST." }, 405);
     } catch (err) {

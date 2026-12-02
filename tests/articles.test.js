@@ -163,7 +163,9 @@ test("MCP: handshake, tools, submit and publish; duplicate titles get new slugs"
   assert.equal((await mcp.default.fetch(req("/api/mcp", { method: "POST", body: { jsonrpc: "2.0", method: "notifications/initialized" } }))).status, 202);
 
   const tools = await rpc({ jsonrpc: "2.0", id: 2, method: "tools/list" });
-  assert.deepEqual(tools.json.result.tools.map((t) => t.name), ["upload_image", "submit_article", "get_submission", "list_articles", "get_article"]);
+  assert.deepEqual(tools.json.result.tools.map((t) => t.name), ["get_writing_guidelines", "upload_image", "submit_article", "get_submission", "list_articles", "get_article"]);
+  const g = await rpc({ jsonrpc: "2.0", id: 9, method: "tools/call", params: { name: "get_writing_guidelines", arguments: {} } });
+  assert.match(g.json.result.structuredContent.guidelines, /## 1\. Sources and facts/);
 
   const tool = (id, name, args) => rpc({ jsonrpc: "2.0", id, method: "tools/call", params: { name, arguments: args } });
   const sub = await tool(3, "submit_article", { author_first_name: "Mark", title: TITLE, summary: "Second take.", body_markdown: "A second article with the same title, long enough to publish." });
@@ -173,6 +175,28 @@ test("MCP: handshake, tools, submit and publish; duplicate titles get new slugs"
   assert.equal(st.json.result.structuredContent.url, `${SITE}/articles/what-mid-size-companies-get-wrong-about-ai-agents-2`);
   assert.equal((await tool(5, "submit_article", { author_first_name: "Nobody", title: TITLE, summary: "x", body_markdown: "y".repeat(60) })).json.result.isError, true);
   assert.equal((await rpc({ jsonrpc: "2.0", id: 6, method: "nope" })).json.error.code, -32601);
+});
+
+test("Guidelines: dry run checks without saving or emailing; warnings returned", async () => {
+  const before = emails.length, drafts = [...blobs.keys()].filter((k) => k.startsWith("drafts/")).length;
+  const dry = await call(articles, req("/api/articles", { method: "POST", body: { author_first_name: "Mark", dry_run: true,
+    title: "A Revolutionary Guide That Is Far Too Long To Be A Good Title For Anyone Reading It",
+    summary: "", body_markdown: "Teams save 40% with agents. This is a seamless game-changing approach. ![](https://example.com/x.png)" } }));
+  assert.equal(dry.status, 200);
+  assert.equal(dry.json.status, "not_submitted");
+  assert.equal(dry.json.ready, false);
+  const w = dry.json.warnings.join(" | ");
+  for (const re of [/Sources/, /numbers but no linked sources/, /short/, /over 70 characters/, /no summary/, /idioms, slang and buzzwords.*seamless/, /no alt text/]) assert.match(w, re);
+  assert.equal(emails.length, before, "dry run sends no email");
+  assert.equal([...blobs.keys()].filter((k) => k.startsWith("drafts/")).length, drafts, "dry run saves nothing");
+
+  const good = "Answer first. ".repeat(300) + "Costs rose 40% ([Gartner, 2025](https://www.gartner.com/x)).\n\n## Sources\n\n- [Gartner, 2025](https://www.gartner.com/x)";
+  const ok = await call(articles, req("/api/articles", { method: "POST", body: { author_first_name: "Mark", dry_run: true, title: "AI Agent Costs for Small Businesses (2026)", summary: "What it costs.", body_markdown: good } }));
+  assert.deepEqual(ok.json.warnings, []);
+  assert.equal(ok.json.ready, true);
+  const gl = await (await import("../api/guidelines.js")).default.fetch(new Request(`${SITE}/api/guidelines`));
+  assert.match(gl.headers.get("content-type"), /text\/markdown/);
+  assert.match(await gl.text(), /Never invent anything about Agentized/);
 });
 
 test("Limits: 5 drafts waiting per author", async () => {

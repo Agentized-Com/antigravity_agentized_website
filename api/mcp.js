@@ -3,19 +3,28 @@
 import {
   ApiError, getArticle, getSubmission, listArticles, submitArticle, uploadImage,
 } from "../lib/articles.js";
+import { GUIDELINES } from "../lib/guidelines.js";
 import { CORS, json, mailer, store } from "../lib/runtime.js";
 
 const SUPPORTED = ["2025-06-18", "2025-03-26", "2024-11-05"];
 
 const INSTRUCTIONS = `Publish articles to agentized.com/articles.
-1. (optional) upload_image for any images; put the returned markdown in body_markdown, or use the URL as cover_image_url.
-2. submit_article with the author's first name and the finished article. It is saved as a draft and the author gets an
-   email with a "Review and publish" button. Nothing more is needed from you or the author besides that click.
-3. (optional) get_submission with the draft_id to see whether it has been published, and its URL.
-Approval links expire after 72 hours. Write in plain, factual language; do not invent client names, results, statistics
-or testimonials.`;
+1. Call get_writing_guidelines first and follow them: every number and claim needs an inline link to its original
+   source, every article ends with a "## Sources" section, and nothing about Agentized's clients, results or prices
+   may be invented.
+2. (optional) upload_image for any images; put the returned markdown in body_markdown, or use the URL as cover_image_url.
+3. submit_article with dry_run: true to check the article; fix any warnings.
+4. submit_article (without dry_run). It is saved as a draft and the author gets an email with a "Review and publish"
+   button. Nothing more is needed from you or the author besides that click.
+5. (optional) get_submission with the draft_id to see whether it has been published, and its URL.
+Approval links expire after 72 hours.`;
 
 const TOOLS = [
+  {
+    name: "get_writing_guidelines",
+    description: "Read first. Rules for sourcing, what makes a good Agentized article, style, titles, images, and a pre-submit checklist.",
+    inputSchema: { type: "object", properties: {} },
+  },
   {
     name: "upload_image",
     description: "Upload a PNG, JPEG, WebP or GIF (4 MB max). Returns an agentized.com URL and markdown to embed in body_markdown. 20 per author per day.",
@@ -42,6 +51,7 @@ const TOOLS = [
         body_markdown: { type: "string", description: "The article in Markdown. Headings (##), lists, links, quotes, tables and images are supported; raw HTML is shown as text." },
         cover_image_url: { type: "string", description: "Optional https image URL, e.g. from upload_image." },
         tags: { type: "array", items: { type: "string" }, description: "Up to 8 short tags." },
+        dry_run: { type: "boolean", description: "true = only check the article against the guidelines and return warnings; nothing is saved or emailed." },
       },
       required: ["author_first_name", "title", "summary", "body_markdown"],
     },
@@ -68,6 +78,7 @@ const TOOLS = [
 ];
 
 const RUN = {
+  get_writing_guidelines: async () => ({ guidelines: GUIDELINES }),
   upload_image: (a) => uploadImage(a, { store }),
   submit_article: (a) => submitArticle(a, { store, mailer }),
   get_submission: (a) => getSubmission(a, { store }),
