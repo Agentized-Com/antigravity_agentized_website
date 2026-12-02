@@ -7,7 +7,7 @@ export default {
   async fetch() {
     const articles = await listArticles({ store }).catch((err) => { console.error(err); return []; });
     return new Response(articlesHub(articles), {
-      headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, s-maxage=60, stale-while-revalidate=60" },
+      headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, s-maxage=15, stale-while-revalidate=15" },
     });
   },
 };

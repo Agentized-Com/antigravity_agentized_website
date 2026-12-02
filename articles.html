@@ -28,9 +28,53 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
-        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap"
         rel="stylesheet">
     <link rel="stylesheet" href="style.css?v=59">
+    <style>
+        /* Newspaper front page */
+        .news-masthead { background: #fff; padding: var(--space-6) 0 0; }
+        .news-topline { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap;
+            font-size: 0.8rem; color: var(--slate); padding-bottom: var(--space-3); }
+        .news-topline form { display: flex; gap: 8px; margin: 0; }
+        .news-topline input[type=email] { min-height: 34px; padding: 6px 10px; border: 1px solid rgba(23,32,42,0.25); border-radius: 3px; font: inherit; font-size: 0.8rem; width: 200px; }
+        .news-topline .btn { min-height: 34px; padding: 6px 14px; font-size: 0.8rem; border-radius: 3px; }
+        .news-title { font-family: var(--font-editorial); font-weight: 700; font-size: clamp(2.6rem, 6vw, 4.6rem); line-height: 1; letter-spacing: -0.01em;
+            text-align: center; margin: 0; padding: var(--space-4) 0; border-top: 1px solid var(--graphite); color: var(--graphite); }
+        .news-sub { display: flex; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; font-size: 0.78rem; letter-spacing: 0.04em;
+            text-transform: uppercase; color: var(--graphite); padding: 8px 0; border-top: 3px double var(--graphite); border-bottom: 1px solid var(--graphite); }
+        .news-sub a { color: inherit; }
+        .news-front { background: #fff; padding: var(--space-6) 0 var(--space-8); }
+        .news-front[hidden] { display: none; }
+        .news-top { display: grid; grid-template-columns: 2fr 1fr; gap: 0; }
+        .news-lead { padding-right: var(--space-6); border-right: 1px solid rgba(23,32,42,0.18); }
+        .news-side { padding-left: var(--space-6); }
+        .news-item { padding: var(--space-4) 0; border-bottom: 1px solid rgba(23,32,42,0.18); }
+        .news-side .news-item:first-child { padding-top: 0; }
+        .news-side .news-item:last-child { border-bottom: 0; }
+        .news-front a.news-link { color: inherit; text-decoration: none; display: block; }
+        .news-front a.news-link:hover h2, .news-front a.news-link:hover h3 { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+        .news-kicker { display: block; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--agent-blue-deep); margin-bottom: 6px; }
+        .news-lead img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; margin-bottom: var(--space-4); }
+        .news-lead h2 { font-family: var(--font-editorial); font-weight: 700; font-size: clamp(1.9rem, 3.2vw, 2.7rem); line-height: 1.12; margin: 0 0 var(--space-3); color: var(--graphite); }
+        .news-item h3 { font-family: var(--font-editorial); font-weight: 600; font-size: 1.25rem; line-height: 1.22; margin: 0 0 6px; color: var(--graphite); }
+        .news-item img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; margin-bottom: var(--space-3); }
+        .news-dek { font-family: var(--font-editorial); font-size: 1.15rem; line-height: 1.5; color: #333; margin: 0 0 var(--space-3); }
+        .news-item .news-dek { font-size: 0.98rem; margin-bottom: 6px; }
+        .news-byline { font-size: 0.75rem; letter-spacing: 0.03em; text-transform: uppercase; color: var(--slate); margin: 0; }
+        .news-more { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: var(--space-6); border-top: 3px double var(--graphite); }
+        .news-more .news-item { padding: var(--space-4) var(--space-5); border-bottom: 0; border-right: 1px solid rgba(23,32,42,0.18); }
+        .news-more .news-item:nth-child(4n) { border-right: 0; padding-right: 0; }
+        .news-more .news-item:nth-child(4n+1) { padding-left: 0; }
+        @media (max-width: 900px) {
+            .news-top { grid-template-columns: 1fr; }
+            .news-lead { padding-right: 0; border-right: 0; border-bottom: 1px solid rgba(23,32,42,0.18); padding-bottom: var(--space-5); }
+            .news-side { padding-left: 0; padding-top: var(--space-4); }
+            .news-more { grid-template-columns: repeat(2, 1fr); }
+            .news-more .news-item, .news-more .news-item:nth-child(n) { padding: var(--space-4) var(--space-4) var(--space-4) 0; border-right: 0; border-bottom: 1px solid rgba(23,32,42,0.18); }
+        }
+        @media (max-width: 560px) { .news-more { grid-template-columns: 1fr; } .news-topline input[type=email] { width: 160px; } }
+    </style>
 </head>
 
 <body>
@@ -54,36 +98,30 @@
         </div>
     </nav>
 
-    <header class="page-hero bg-warm">
-        <div class="container-narrow text-center">
-            <span class="eyebrow">Agentized Articles</span>
-            <h1 style="font-size: clamp(2.1rem, 3.8vw, 3.2rem);">Practical intelligence for building the Agentized
-                Enterprise.</h1>
-            <p class="lead" style="margin: 0 auto var(--space-6);">Research, operating frameworks and executive
-                guidance for moving from AI experimentation to measurable agentic business value.</p>
-            <div class="form-card" style="max-width: 480px; margin: 0 auto; text-align: left;">
-                <h3 style="font-size: 1rem; margin-bottom: var(--space-3);">Subscribe to the Executive Brief</h3>
-                <form data-lead-form action="https://formsubmit.co/jdhillon@pivotalvc.com" method="POST">
+    <header class="news-masthead">
+        <div class="container">
+            <div class="news-topline">
+                <span class="news-date"></span>
+                <form data-lead-form action="https://formsubmit.co/jdhillon@pivotalvc.com" method="POST" aria-label="Subscribe to the Executive Brief">
                     <input type="hidden" name="_subject" value="New Executive Brief subscriber">
                     <input type="hidden" name="_captcha" value="true">
                     <input type="hidden" name="_template" value="table">
                     <input type="hidden" name="_next" value="https://www.agentized.com/thanks.html">
                     <input type="hidden" name="form_name" value="articles_subscribe">
-                    <div style="display: flex; gap: 10px;">
-                        <input type="email" name="email" placeholder="Work email" required style="flex: 1; min-height: 46px; padding: 10px 14px; border: 1px solid rgba(23,32,42,0.2); border-radius: var(--radius-sm); font-family: inherit;">
-                        <button type="submit" class="btn btn-primary">Subscribe</button>
-                    </div>
+                    <input type="email" name="email" placeholder="Work email" required aria-label="Work email">
+                    <button type="submit" class="btn btn-primary">Subscribe</button>
                 </form>
+            </div>
+            <h1 class="news-title">Agentized Articles</h1>
+            <div class="news-sub">
+                <span>AI agents for business: strategy, costs and how to start</span>
+                <span><a href="#guides">Guides and rankings</a> · <a href="/articles/feed.xml">RSS</a></span>
             </div>
         </div>
     </header>
 
-    <section class="section bg-white" id="latest" data-reveal hidden>
-        <div class="container">
-            <span class="eyebrow">Latest articles</span>
-            <h2 style="margin-bottom: var(--space-6);">From the Agentized team.</h2>
-            <div class="articles-grid" id="articles-grid"></div>
-        </div>
+    <section class="news-front" id="latest" hidden>
+        <div class="container" id="articles-grid"></div>
     </section>
 
     <section class="section bg-warm" id="guides" data-reveal>
@@ -142,25 +180,6 @@
             </div>
         </div>
     </footer>
-
-    <script>
-        // Latest articles from /api/articles (posted by authors through the publishing API).
-        (function () {
-            var esc = function (t) { var d = document.createElement('div'); d.textContent = t || ''; return d.innerHTML; };
-            fetch('/api/articles').then(function (r) { return r.ok ? r.json() : { articles: [] }; }).then(function (data) {
-                var list = (data.articles || []).slice(0, 24);
-                if (!list.length) return;
-                document.getElementById('articles-grid').innerHTML = list.map(function (a) {
-                    var date = new Date(a.published_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
-                    return '<a class="card article-card" href="/articles/' + encodeURIComponent(a.slug) + '">' +
-                        (a.cover_image_url ? '<img src="' + esc(a.cover_image_url) + '" alt="" loading="lazy">' : '') +
-                        '<span class="eyebrow" style="font-size: 0.75rem;">' + esc(a.author.name) + ' · ' + date + '</span>' +
-                        '<h3>' + esc(a.title) + '</h3>' + (a.summary ? '<p style="color: var(--slate);">' + esc(a.summary) + '</p>' : '') + '</a>';
-                }).join('');
-                document.getElementById('latest').hidden = false;
-            }).catch(function () {});
-        })();
-    </script>
     <script src="script.js?v=55"></script>
     <script defer src="/_vercel/insights/script.js"></script>
 </body>

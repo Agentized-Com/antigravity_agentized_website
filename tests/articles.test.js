@@ -245,7 +245,8 @@ test("AEO: Markdown copy, FAQ + breadcrumb markup, RSS, crawlable hub, llms.txt,
   assert.match(feed.text, /<dc:creator>Mark Fidelman<\/dc:creator>/);
 
   const hub = await call(await import("../api/articles-index.js"), req("/articles"));
-  assert.match(hub.text, new RegExp(`<a class="card article-card" href="/articles/${slug}">`), "article links are in the HTML");
+  assert.match(hub.text, new RegExp(`<a class="news-link article-card" href="/articles/${slug}">`), "article links are in the HTML");
+  assert.doesNotMatch(hub.text, /Latest articles/);
   assert.ok(!hub.text.includes('id="latest" data-reveal hidden'), "the list is visible without JavaScript");
   assert.ok(!hub.text.includes("fetch('/api/articles')"), "no client-side loading needed");
   assert.match(hub.text, /"@type": "CollectionPage"/);
@@ -339,6 +340,16 @@ test("Auto-publish: approve once with \"don't ask next time\", then the agent po
   assert.match(emails.at(-1).subject, /^Published: Auto second post/);
   assert.equal(pings.length, pingsBefore + 1, "search engines told");
   assert.equal((await call(submissions, req(`/api/submissions?author_first_name=Mark&draft_id=${auto.json.draft_id}`))).json.status, "published");
+
+  // The trusted agent_id also deletes right away; without it, a delete still needs the email.
+  const delMails = emails.length;
+  assert.equal((await call(del, req("/api/delete", { method: "POST", body: { slug: "auto-second-post" } }))).status, 202);
+  const gone = await call(del, req("/api/delete", { method: "POST", body: { slug: "auto-second-post", agent_id: AGENT } }));
+  assert.equal(gone.status, 200, gone.text);
+  assert.equal(gone.json.status, "deleted");
+  assert.equal((await call(page, req("/api/article-page?slug=auto-second-post"))).status, 404);
+  assert.match(emails.at(-1).subject, /^Deleted: Auto second post/);
+  assert.equal(emails.length, delMails + 2);
 
   // Daily cap: 5 auto-posts, then it falls back to the email.
   for (let i = 0; i < 4; i++) assert.equal((await post(`Auto batch ${i}`)).status, 201);

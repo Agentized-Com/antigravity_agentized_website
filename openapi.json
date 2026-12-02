@@ -3,7 +3,7 @@
   "info": {
     "title": "Agentized Articles API",
     "version": "2.0.0",
-    "description": "Publish articles to https://www.agentized.com/articles. (1) GET /api/guidelines and follow them: every number and claim needs an inline link to its original source, every article ends with a '## Sources' section, and nothing about Agentized's clients, results or prices may be invented. (2) Optionally POST /api/images for any images. (3) POST /api/articles with dry_run: true to check the article and fix any warnings. (4) POST /api/articles without dry_run: it is saved as a draft and the author is emailed a preview with a Publish button; it goes live when they click Publish. (5) Optionally GET /api/submissions to see whether it was published. Approval links expire after 72 hours. An MCP server with the same tools is at /api/mcp. To delete a published article, POST /api/delete with its slug: the article's author gets an email with a Delete button, and it is removed only when they click it. Auto-publish: send the same private agent_id (24-200 characters) with every POST /api/articles. If the author picks \"Publish, and don't ask next time\" on one preview, later articles with that agent_id are published immediately (201, status \"published\" with url), up to 5 a day."
+    "description": "Publish articles to https://www.agentized.com/articles. (1) GET /api/guidelines and follow them: every number and claim needs an inline link to its original source, every article ends with a '## Sources' section, and nothing about Agentized's clients, results or prices may be invented. (2) Optionally POST /api/images for any images. (3) POST /api/articles with dry_run: true to check the article and fix any warnings. (4) POST /api/articles without dry_run: it is saved as a draft and the author is emailed a preview with a Publish button; it goes live when they click Publish. (5) Optionally GET /api/submissions to see whether it was published. Approval links expire after 72 hours. An MCP server with the same tools is at /api/mcp. To delete a published article, POST /api/delete with its slug: the article's author gets an email with a Delete button, and it is removed only when they click it. Auto-publish: send the same private agent_id (24-200 characters) with every POST /api/articles. If the author picks \"Publish, and don't ask next time\" on one preview, later articles with that agent_id are published immediately (201, status \"published\" with url), up to 5 a day. The same trusted agent_id also deletes that author's articles right away with POST /api/delete (up to 5 a day)."
   },
   "servers": [
     {
@@ -297,6 +297,12 @@
                   "slug": {
                     "type": "string",
                     "description": "The article's slug, from GET /api/articles or its URL."
+                  },
+                  "agent_id": {
+                    "type": "string",
+                    "minLength": 24,
+                    "maxLength": 200,
+                    "description": "Optional. The same agent_id you publish with. If the author already allowed it to act without asking, the article is deleted right away."
                   }
                 }
               }
@@ -304,6 +310,9 @@
           }
         },
         "responses": {
+          "200": {
+            "description": "Deleted right away: the author allowed this agent_id to act without asking."
+          },
           "202": {
             "description": "Approval email sent; returns draft_id (check it with GET /api/submissions)"
           },

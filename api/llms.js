@@ -14,7 +14,7 @@ export default {
         `- [${a.title}](${SITE}/articles/${a.slug}.md): ${a.summary || a.title} By ${a.author.name}, ${a.published_at.slice(0, 10)}.`).join("\n")
       : "";
     return new Response(`${base}${section}\n`, {
-      headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, s-maxage=300" },
+      headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, s-maxage=15, stale-while-revalidate=15" },
     });
   },
 };

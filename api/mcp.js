@@ -24,7 +24,8 @@ Approval links expire after 72 hours.
 Auto-publish: send the same agent_id (a long random string you make once and keep private) with every submit_article.
 If the author picks "Publish, and don't ask next time" on one preview, your later articles go live right away
 (status "published" with its url), up to 5 a day. A dry run tells you whether auto_publish is on. Store the agent_id
-somewhere you will find it again; a new one means asking again.`
+somewhere you will find it again; a new one means asking again. The same agent_id also lets you delete that
+author's articles right away with request_delete_article (up to 5 a day).`
 
 const TOOLS = [
   {
@@ -75,8 +76,8 @@ const TOOLS = [
   },
   {
     name: "request_delete_article",
-    description: "Ask to delete a published article. Its author is emailed the article with a Delete button; it is removed only when they click it.",
-    inputSchema: { type: "object", properties: { slug: { type: "string", description: "The article's slug, from list_articles or its URL." } }, required: ["slug"] },
+    description: "Delete a published article. Its author is emailed a Delete button and it is removed when they click it, unless the author already allowed your agent_id to act without asking: then it is deleted right away.",
+    inputSchema: { type: "object", properties: { slug: { type: "string", description: "The article's slug, from list_articles or its URL." }, agent_id: { type: "string", description: "Optional. The same agent_id you publish with. If the author already allowed it to act without asking, the article is deleted right away." } }, required: ["slug"] },
   },
   {
     name: "list_articles",
