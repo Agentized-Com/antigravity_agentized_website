@@ -443,34 +443,47 @@
             return g;
         }
 
-        // ----- intro: the name standing on its end, the book standing next to it, and the big cluster of everything -----
+        // ----- intro: the name lying on the floor with the book beside it, then the six steps as a tidy grid -----
         let s = 4;
-        const intro = text3d('AGENTIZED', 2.3, 0.35); intro.rotation.y = Math.PI / 2 - 0.1; // reads along the runway, standing up
-        const ib = intro.geometry.boundingBox; intro.position.set(-W / 2 + 1.0, 0, 0);
-        const ig = place(new THREE.Group(), s, 0, 0); ig.add(intro, (() => { const sh = shadow(3.4, ib.max.x + 2, 0.9); sh.position.set(-W / 2 + 2.2, 0.012, -ib.max.x / 2); return sh; })());
-        const bookTex = (() => { const c = document.createElement('canvas'); c.width = 400; c.height = 600; const g = c.getContext('2d');
-            g.fillStyle = '#0b1230'; g.fillRect(0, 0, 400, 600); g.fillStyle = '#ffffff'; g.font = F(800, 92); g.fillText('AGENT', 30, 210);
-            g.fillStyle = '#3d8bff'; g.fillText('SHOCK', 30, 305); g.fillStyle = 'rgba(255,255,255,0.8)'; g.font = F(500, 26);
-            g.fillText('Jas Dhillon', 32, 500); g.fillText('Mark Fidelman', 32, 536); g.fillStyle = '#ff6b1a'; g.fillRect(32, 340, 90, 6); return tex(c); })();
-        const book = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.26, 0.22), [side, side, side, side, new THREE.MeshBasicMaterial({ map: bookTex }), side]);
-        const bg2 = place(new THREE.Group(), s + 3.5, -W / 2 + 6, 0); book.position.y = 1.13; book.rotation.y = 0.35; bg2.add(book, shadow(2.4, 1.6, 0.9));
-        const shelf = (ss, w2, d2, h) => { const gg = place(new THREE.Group(), ss, -W / 2 + 6, 0); const b = new THREE.Mesh(new THREE.BoxGeometry(w2, h, d2), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.12, depthWrite: false })); b.position.y = h / 2; gg.add(b, wire(new THREE.BoxGeometry(w2, h, d2), 0.5).translateY(h / 2)); };
-        shelf(s + 6.4, 3.2, 2.6, 0.5); shelf(s + 9.4, 3.2, 2.6, 0.25);
-        // the big cluster: one sub-cluster per step, wired to a centre
-        const centre = place(new THREE.Group(), s + 11, 2.6, 0);
-        const subs = CHAPTERS.map((ch, i) => { const a = -Math.PI * 0.85 + i * 0.34 * Math.PI, rr = 5; return { x: 2.6 + Math.cos(a) * rr, ds: Math.sin(a) * rr * 0.9, ch, i }; });
-        centre.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(subs.flatMap((p) => [new THREE.Vector3(0, 0.9, 0), new THREE.Vector3(p.x - 2.6, 0.9, -p.ds)])), lineMat(0.5)));
-        subs.forEach((p) => cluster(s + 11 + p.ds, p.x, p.ch.tags.slice(0, 3), `0${p.i + 1} ${p.ch.name}`, 1.7));
-        // an exponential curve of dots on the floor
-        const ex = []; for (let k = 0; k <= 26; k++) { const u = k / 26; ex.push(at(s + 17.5 - Math.pow(u, 2.6) * 7, -4 + u * 10, 0.02)); }
-        scene.add(new THREE.Points(new THREE.BufferGeometry().setFromPoints(ex), new THREE.PointsMaterial({ color: '#ffffff', size: 0.16 })));
-        scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([at(s + 17.6, -6.5, 0.02), at(s + 17.6, 6.5, 0.02)]), lineMat(0.45)));
+        {
+            const nm = text3d('AGENTIZED', 1.4, 0.4); nm.rotation.x = -Math.PI / 2; const nb = nm.geometry.boundingBox;
+            const total = nb.max.x + 1.0 + 1.5, x0 = -total / 2;
+            const ng = place(new THREE.Group(), s, 0, 0); nm.position.set(x0, 0.02, 0); ng.add(nm);
+            const nsh = shadow(nb.max.x + 1.4, 2.6, 0.8); nsh.position.set(x0 + nb.max.x / 2, 0.012, -0.7); ng.add(nsh);
+            const bookTex = (() => { const c = document.createElement('canvas'); c.width = 400; c.height = 600; const g = c.getContext('2d');
+                g.fillStyle = '#0b1230'; g.fillRect(0, 0, 400, 600); g.fillStyle = '#ffffff'; g.font = F(800, 92); g.fillText('AGENT', 30, 210);
+                g.fillStyle = '#3d8bff'; g.fillText('SHOCK', 30, 305); g.fillStyle = 'rgba(255,255,255,0.8)'; g.font = F(500, 26);
+                g.fillText('Jas Dhillon', 32, 500); g.fillText('Mark Fidelman', 32, 536); g.fillStyle = '#ff6b1a'; g.fillRect(32, 340, 90, 6); return tex(c); })();
+            const book = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.26, 0.22), [side, side, side, side, new THREE.MeshBasicMaterial({ map: bookTex }), side]);
+            const bg2 = place(new THREE.Group(), s + 0.4, x0 + nb.max.x + 1.0 + 0.75, 0); book.position.y = 1.13; book.rotation.y = -0.25; bg2.add(book, shadow(2.4, 1.6, 0.9));
+        }
+        {
+            const tilt = 0.5, pw = 4.3;
+            CHAPTERS.forEach((ch, i) => {
+                const c = document.createElement('canvas'); c.width = 560; c.height = 330; const g = c.getContext('2d');
+                g.fillStyle = 'rgba(8,12,70,0.55)'; g.beginPath(); g.roundRect(2, 2, 556, 326, 26); g.fill();
+                g.strokeStyle = 'rgba(255,255,255,0.45)'; g.lineWidth = 3; g.stroke();
+                g.textBaseline = 'top'; g.font = F(700, 40); g.fillStyle = '#ff8a3d'; g.fillText(String(i + 1).padStart(2, '0'), 32, 30);
+                g.font = F(700, 58); g.fillStyle = '#ffffff'; g.fillText(ch.name, 32, 82);
+                g.font = F(500, 28); let x = 32, y = 180;
+                for (const t of ch.tags) { const tw = g.measureText(t).width + 36; if (x + tw > 528) { x = 32; y += 60; }
+                    g.fillStyle = 'rgba(255,255,255,0.16)'; g.beginPath(); g.roundRect(x, y, tw, 48, 24); g.fill();
+                    g.fillStyle = '#ffffff'; g.fillText(t, x + 18, y + 10); x += tw + 12; }
+                const ph = pw * c.height / c.width, col = i % 3, row = Math.floor(i / 3);
+                const gg = place(new THREE.Group(), s + 7 + row * 4.4, (col - 1) * 4.65, 0);
+                const m = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), new THREE.MeshBasicMaterial({ map: tex(c), transparent: true, depthWrite: false }));
+                m.rotation.x = -Math.PI / 2 + tilt; m.position.y = (ph / 2) * Math.sin(tilt) + 0.05; gg.add(m, shadow(pw * 1.1, ph * 0.9, 0.5));
+            });
+        }
         s += 24;
 
         const chapterStart = [];
         for (const [i, ch] of CHAPTERS.entries()) {
             const s0 = s; chapterStart.push(s0);
-            cluster(s0 + 1.5, 1.2, ch.tags, ch.name, 2.4);
+            { const hh = 0.55, gap = 0.35, ws = ch.tags.map((t) => hh * wordTile(t, true).aspect), tot = ws.reduce((a, b) => a + b, 0) + gap * (ws.length - 1);
+              const rg = place(new THREE.Group(), s0 + 3, 0, 0); let x = -tot / 2;
+              ch.tags.forEach((t, k) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(ws[k], hh), new THREE.MeshBasicMaterial({ map: wordTile(t, true).map, transparent: true, depthWrite: false }));
+                  m.rotation.x = -Math.PI / 2 + 0.5; m.position.set(x + ws[k] / 2, hh / 2 * Math.sin(0.5) + 0.04, 0); rg.add(m); x += ws[k] + gap; }); }
             const t = text3d(ch.name, 1.7, 0.45); t.rotation.x = -Math.PI / 2; const tb = t.geometry.boundingBox;
             const tg = place(new THREE.Group(), s0 + 7.2, 0, 0); t.position.set(-W / 2 + 1.6, 0.02, 0); tg.add(t);
             const sh = shadow(tb.max.x + 1.6, 3, 0.9); sh.position.set(-W / 2 + 1.6 + tb.max.x / 2 + 0.4, 0.012, -0.6); tg.add(sh);
