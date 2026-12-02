@@ -1,5 +1,4 @@
-// POST /api/images  { request_id, author_first_name, data_base64 | source_url, alt? }
-// Only works while a publish request (from /api/request-code) is open.
+// POST /api/images  { author_first_name, data_base64 | source_url, alt? }  (20 per author per day)
 // Stores a PNG/JPEG/WebP/GIF (4 MB max) and returns its public URL plus ready-to-paste markdown.
 import { uploadImage } from "../lib/articles.js";
 import { CORS, errorResponse, json, readJson, store } from "../lib/runtime.js";

@@ -1,9 +1,9 @@
 // GET  /api/articles             list of published articles (no auth)
 // GET  /api/articles?slug=<slug>  one article, with its markdown body (no auth)
-// POST /api/articles             publish, with the emailed approval code
-//      { request_id, code, author_first_name, title, summary, body_markdown, cover_image_url?, tags? }
-import { ApiError, getArticle, listArticles, publishArticle } from "../lib/articles.js";
-import { CORS, errorResponse, json, readJson, store } from "../lib/runtime.js";
+// POST /api/articles             submit for approval: saves a draft and emails the author a Publish button
+//      { author_first_name, title, summary, body_markdown, cover_image_url?, tags? }
+import { ApiError, getArticle, listArticles, submitArticle } from "../lib/articles.js";
+import { CORS, errorResponse, json, mailer, readJson, store } from "../lib/runtime.js";
 
 export default {
   async fetch(request) {
@@ -17,7 +17,7 @@ export default {
         return json(article, 200, { "Cache-Control": "public, s-maxage=30" });
       }
       if (request.method === "POST") {
-        return json(await publishArticle(await readJson(request), { store }), 201);
+        return json(await submitArticle(await readJson(request), { store, mailer }), 202);
       }
       return json({ error: "Use GET or POST." }, 405);
     } catch (err) {

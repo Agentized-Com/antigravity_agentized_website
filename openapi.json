@@ -2,224 +2,41 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Agentized Articles API",
-    "version": "1.0.0",
-    "description": "Publish articles to https://www.agentized.com/articles. Every article needs a one-time approval code emailed to its human author: (1) POST /api/request-code with the author's first name and the final title; (2) optionally POST /api/images with that request_id for any images; (3) ask the author for the code from their email, never guess it; (4) POST /api/articles with request_id, code and the same title. Codes expire after 30 minutes and work once, for that title only. An MCP server with the same tools is at /api/mcp."
+    "version": "2.0.0",
+    "description": "Publish articles to https://www.agentized.com/articles. (1) Optionally POST /api/images for any images. (2) POST /api/articles with the author's first name and the finished article: it is saved as a draft and the author is emailed a preview with a Publish button. It goes live when they click Publish; nothing else is needed. (3) Optionally GET /api/submissions to see whether it was published and its URL. Approval links expire after 72 hours. Write in plain, factual language; do not invent client names, results, statistics or testimonials. An MCP server with the same tools is at /api/mcp."
   },
-  "servers": [
-    {
-      "url": "https://www.agentized.com"
-    }
-  ],
+  "servers": [{ "url": "https://www.agentized.com" }],
   "components": {
     "schemas": {
-      "Error": {
-        "type": "object",
-        "properties": {
-          "error": {
-            "type": "string"
-          }
-        }
-      },
-      "ArticleMeta": {
-        "type": "object",
-        "properties": {
-          "slug": {
-            "type": "string"
-          },
-          "title": {
-            "type": "string"
-          },
-          "summary": {
-            "type": "string"
-          },
-          "author": {
-            "type": "object",
-            "properties": {
-              "first_name": {
-                "type": "string"
-              },
-              "name": {
-                "type": "string"
-              }
-            }
-          },
-          "published_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "cover_image_url": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "tags": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        }
-      }
+      "Error": { "type": "object", "properties": { "error": { "type": "string" } } }
     }
   },
   "paths": {
-    "/api/request-code": {
-      "post": {
-        "operationId": "requestPublishCode",
-        "summary": "Email a one-time approval code to the author",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "author_first_name",
-                  "title"
-                ],
-                "properties": {
-                  "author_first_name": {
-                    "type": "string",
-                    "description": "The author's first name, e.g. Mark. Must be set up on the server."
-                  },
-                  "title": {
-                    "type": "string",
-                    "minLength": 5,
-                    "maxLength": 160,
-                    "description": "The exact final title. The code only works for this title."
-                  },
-                  "summary": {
-                    "type": "string",
-                    "description": "Shown to the author in the approval email."
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Code sent",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "request_id": {
-                      "type": "string"
-                    },
-                    "sent_to": {
-                      "type": "string"
-                    },
-                    "expires_at": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "next_step": {
-                      "type": "string"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Unknown author",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Too many unused codes",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/images": {
       "post": {
         "operationId": "uploadImage",
-        "summary": "Upload an image for an open publish request (PNG, JPEG, WebP or GIF, 4 MB max)",
+        "summary": "Upload an image (PNG, JPEG, WebP or GIF, 4 MB max; 20 per author per day)",
         "requestBody": {
           "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "request_id": {
-                    "type": "string",
-                    "description": "From /api/request-code."
-                  },
-                  "author_first_name": {
-                    "type": "string"
-                  },
-                  "data_base64": {
-                    "type": "string",
-                    "description": "The image file, base64-encoded. A data: URL prefix is fine."
-                  },
-                  "source_url": {
-                    "type": "string",
-                    "description": "Or an https link to an image to copy."
-                  },
-                  "alt": {
-                    "type": "string",
-                    "description": "Alt text."
-                  }
-                },
-                "required": [
-                  "request_id",
-                  "author_first_name"
-                ]
-              }
+          "content": { "application/json": { "schema": {
+            "type": "object",
+            "required": ["author_first_name"],
+            "properties": {
+              "author_first_name": { "type": "string", "description": "The author's first name, e.g. Mark." },
+              "data_base64": { "type": "string", "description": "The image file, base64-encoded. A data: URL prefix is fine." },
+              "source_url": { "type": "string", "description": "Or an https link to an image to copy." },
+              "alt": { "type": "string", "description": "Alt text." }
             }
-          }
+          } } }
         },
         "responses": {
-          "201": {
-            "description": "Stored",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "url": {
-                      "type": "string"
-                    },
-                    "content_type": {
-                      "type": "string"
-                    },
-                    "bytes": {
-                      "type": "integer"
-                    },
-                    "markdown": {
-                      "type": "string"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "Too large"
-          },
-          "415": {
-            "description": "Not a supported image type"
-          },
-          "403": {
-            "description": "No open publish request with that request_id"
-          }
+          "201": { "description": "Stored", "content": { "application/json": { "schema": { "type": "object", "properties": {
+            "url": { "type": "string" }, "content_type": { "type": "string" }, "bytes": { "type": "integer" }, "markdown": { "type": "string" }
+          } } } } },
+          "403": { "description": "Unknown author" },
+          "413": { "description": "Too large" },
+          "415": { "description": "Not a supported image type" },
+          "429": { "description": "Daily image limit reached" }
         }
       }
     },
@@ -227,108 +44,48 @@
       "get": {
         "operationId": "listOrGetArticles",
         "summary": "List published articles, or get one with ?slug=",
-        "parameters": [
-          {
-            "name": "slug",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
+        "parameters": [{ "name": "slug", "in": "query", "required": false, "schema": { "type": "string" } }],
         "responses": {
-          "200": {
-            "description": "Articles, or one article with body_markdown"
-          },
-          "404": {
-            "description": "No article with that slug"
-          }
+          "200": { "description": "Articles, or one article with body_markdown" },
+          "404": { "description": "No article with that slug" }
         }
       },
       "post": {
-        "operationId": "publishArticle",
-        "summary": "Publish an article with the emailed approval code",
+        "operationId": "submitArticle",
+        "summary": "Submit an article; the author is emailed a preview with a Publish button",
         "requestBody": {
           "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "request_id",
-                  "code",
-                  "author_first_name",
-                  "title",
-                  "summary",
-                  "body_markdown"
-                ],
-                "properties": {
-                  "request_id": {
-                    "type": "string"
-                  },
-                  "code": {
-                    "type": "string",
-                    "description": "The approval code from the author's email."
-                  },
-                  "author_first_name": {
-                    "type": "string"
-                  },
-                  "title": {
-                    "type": "string",
-                    "description": "Exactly the title used in request-code."
-                  },
-                  "summary": {
-                    "type": "string",
-                    "maxLength": 300
-                  },
-                  "body_markdown": {
-                    "type": "string",
-                    "description": "Markdown. Headings, lists, links, quotes, tables and images are supported; raw HTML is shown as text."
-                  },
-                  "cover_image_url": {
-                    "type": "string",
-                    "description": "Optional https image URL."
-                  },
-                  "tags": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    },
-                    "maxItems": 8
-                  }
-                }
-              }
+          "content": { "application/json": { "schema": {
+            "type": "object",
+            "required": ["author_first_name", "title", "summary", "body_markdown"],
+            "properties": {
+              "author_first_name": { "type": "string", "description": "The author's first name, e.g. Mark. Must be set up on the server." },
+              "title": { "type": "string", "minLength": 5, "maxLength": 160 },
+              "summary": { "type": "string", "maxLength": 300 },
+              "body_markdown": { "type": "string", "description": "Markdown. Headings, lists, links, quotes, tables and images are supported; raw HTML is shown as text." },
+              "cover_image_url": { "type": "string", "description": "Optional https image URL." },
+              "tags": { "type": "array", "items": { "type": "string" }, "maxItems": 8 }
             }
-          }
+          } } }
         },
         "responses": {
-          "201": {
-            "description": "Published",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "slug": {
-                      "type": "string"
-                    },
-                    "url": {
-                      "type": "string"
-                    },
-                    "published_at": {
-                      "type": "string",
-                      "format": "date-time"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Wrong, expired or already used code, or title mismatch"
-          }
+          "202": { "description": "Saved as a draft; approval email sent", "content": { "application/json": { "schema": { "type": "object", "properties": {
+            "draft_id": { "type": "string" }, "status": { "type": "string" }, "sent_to": { "type": "string" }, "expires_at": { "type": "string", "format": "date-time" }, "next_step": { "type": "string" }
+          } } } } },
+          "403": { "description": "Unknown author" },
+          "429": { "description": "Too many drafts waiting for this author" }
         }
+      }
+    },
+    "/api/submissions": {
+      "get": {
+        "operationId": "getSubmission",
+        "summary": "Status of a submitted article: awaiting_approval, published (with url), rejected or expired",
+        "parameters": [
+          { "name": "author_first_name", "in": "query", "required": true, "schema": { "type": "string" } },
+          { "name": "draft_id", "in": "query", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": { "200": { "description": "Status" }, "404": { "description": "No such submission" } }
       }
     }
   }

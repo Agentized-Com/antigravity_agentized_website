@@ -1,0 +1,43 @@
+// /approve (vercel.json rewrites it here): the author's approval page.
+//   GET  ?a=<author>&d=<draft id>&t=<token>  -> preview with Publish / Don't publish buttons (opening it changes nothing)
+//   POST a, d, t, action=publish|decline     -> publishes (redirects to the live article) or declines
+import { ApiError, approveDraft, findAuthor, previewDraft, rejectDraft } from "../lib/articles.js";
+import { store } from "../lib/runtime.js";
+import { approvalPage, messagePage } from "../lib/render.js";
+
+const HTML = { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" };
+const page = (html, status = 200) => new Response(html, { status, headers: HTML });
+
+function failure(err) {
+  if (!(err instanceof ApiError)) console.error(err);
+  const msg = err instanceof ApiError ? err.message : "Something went wrong. Please try the link again.";
+  const published = /^Already published: (https:\/\/\S+)$/.exec(msg);
+  if (published) return page(messagePage("Already published", "This article is already live.", { href: published[1], label: "View the article" }));
+  return page(messagePage("Can't open this approval", msg, { href: "/articles", label: "See all articles" }), err.status || 500);
+}
+
+export default {
+  async fetch(request) {
+    try {
+      if (request.method === "GET") {
+        const q = new URL(request.url).searchParams;
+        const params = { a: q.get("a"), d: q.get("d"), t: q.get("t") };
+        const rec = await previewDraft(params, { store });
+        return page(approvalPage(rec, params, findAuthor(params.a).name));
+      }
+      if (request.method === "POST") {
+        const form = await request.formData();
+        const params = { a: form.get("a"), d: form.get("d"), t: form.get("t") };
+        if (form.get("action") === "decline") {
+          await rejectDraft(params, { store });
+          return page(messagePage("Not published", "The article was declined and will not appear on the site.", { href: "/articles", label: "See all articles" }));
+        }
+        const { url } = await approveDraft(params, { store });
+        return new Response(null, { status: 303, headers: { Location: url, "Cache-Control": "no-store" } });
+      }
+      return new Response(null, { status: 405, headers: { Allow: "GET, POST" } });
+    } catch (err) {
+      return failure(err);
+    }
+  },
+};

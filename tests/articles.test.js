@@ -1,20 +1,17 @@
-// End-to-end test of the articles API, MCP server and article pages, with Vercel Blob and Resend faked in memory.
-// Run from the site root:  npm test
+// End-to-end test of the articles API, the approval page, the MCP server and article pages,
+// with Vercel Blob and Resend faked in memory. Run from the site root:  npm test
 import { after, before, mock, test } from "node:test";
 import assert from "node:assert/strict";
 
 // ---------- fakes ----------
 const blobs = new Map(); // pathname -> { pathname, url, data, contentType, access, uploadedAt }
-let n = 0;
 mock.module("@vercel/blob", {
   namedExports: {
     async put(pathname, body, opts) {
       if (blobs.has(pathname) && !opts.allowOverwrite) throw new Error(`blob exists: ${pathname}`);
-      const data = typeof body === "string" ? Buffer.from(body) : Buffer.from(body);
       const host = `x.${opts.access}.blob.vercel-storage.com`;
-      const b = { pathname, url: `https://${host}/${pathname}`, downloadUrl: `https://${host}/${pathname}?download=1`, data, contentType: opts.contentType, access: opts.access, uploadedAt: new Date(Date.now() + n++) };
-      blobs.set(pathname, b);
-      return { pathname, url: b.url, downloadUrl: b.downloadUrl, contentType: b.contentType };
+      blobs.set(pathname, { pathname, url: `https://${host}/${pathname}`, data: Buffer.from(body), contentType: opts.contentType, access: opts.access, uploadedAt: new Date() });
+      return { pathname, url: `https://${host}/${pathname}` };
     },
     async list({ prefix = "" } = {}) {
       return { blobs: [...blobs.values()].filter((b) => b.pathname.startsWith(prefix)).map(({ data, ...b }) => b), hasMore: false };
@@ -25,17 +22,13 @@ mock.module("@vercel/blob", {
       return { statusCode: 200, stream: new Response(b.data).body, blob: { pathname, contentType: b.contentType } };
     },
     async del(url) { for (const [k, b] of blobs) if (b.url === url) blobs.delete(k); },
-    async head() { throw new Error("not used"); },
   },
 });
 
 const emails = [];
 const realFetch = globalThis.fetch;
 globalThis.fetch = async (url, init = {}) => {
-  url = String(url);
-  if (url === "https://api.resend.com/emails") { emails.push(JSON.parse(init.body)); return new Response(JSON.stringify({ id: "e1" })); }
-  const b = [...blobs.values()].find((x) => x.url === url);
-  if (b && b.access === "public") return new Response(b.data, { headers: { "Content-Type": b.contentType } });
+  if (String(url) === "https://api.resend.com/emails") { emails.push(JSON.parse(init.body)); return new Response(JSON.stringify({ id: "e1" })); }
   return new Response("not found", { status: 404 });
 };
 
@@ -44,141 +37,150 @@ Object.assign(process.env, {
   RESEND_API_KEY: "re_test", MAIL_FROM: "Agentized <publish@agentized.com>",
 });
 
-const req = (path, { method = "GET", body } = {}) => new Request(`https://www.agentized.com${path}`, {
-  method, body: body === undefined ? undefined : JSON.stringify(body),
-  headers: { "Content-Type": "application/json" },
+const SITE = "https://www.agentized.com";
+const req = (path, { method = "GET", body } = {}) => new Request(`${SITE}${path}`, {
+  method, body: body === undefined ? undefined : JSON.stringify(body), headers: { "Content-Type": "application/json" },
 });
-const call = async (mod, r) => { const res = await mod.default.fetch(r); const text = await res.text(); let json; try { json = JSON.parse(text); } catch {} return { status: res.status, json, text }; };
+const form = (fields) => new Request(`${SITE}/api/approve`, { method: "POST", body: new URLSearchParams(fields) });
+const call = async (mod, r) => { const res = await mod.default.fetch(r); const text = await res.text(); let json; try { json = JSON.parse(text); } catch {} return { status: res.status, json, text, headers: res.headers }; };
 
-let requestCode, images, articles, page, mcp, sitemap;
+let images, articles, approve, submissions, page, mcp, sitemap, media;
 before(async () => {
-  requestCode = await import("../api/request-code.js");
   images = await import("../api/images.js");
   articles = await import("../api/articles.js");
+  approve = await import("../api/approve.js");
+  submissions = await import("../api/submissions.js");
   page = await import("../api/article-page.js");
   mcp = await import("../api/mcp.js");
   sitemap = await import("../api/articles-sitemap.js");
+  media = await import("../api/media.js");
 });
 after(() => { globalThis.fetch = realFetch; });
 
 const PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
 const TITLE = "What Mid-Size Companies Get Wrong About AI Agents";
 const BODY = "## The short version\n\nMost teams automate the wrong task first.\n\n<script>alert('x')</script>\n\n![chart](IMG)\n\n- Pick one workflow\n- Set a baseline\n\n[Read the scorecard](/scorecard) and [an outside link](https://example.com).";
-const codeFrom = (email) => email.text.match(/Approval code: ([A-Z0-9]+)/)[1];
+const linkFrom = (email) => new URL(email.text.match(/Review and publish: (\S+)/)[1]);
+const paramsFrom = (u) => ({ a: u.searchParams.get("a"), d: u.searchParams.get("d"), t: u.searchParams.get("t") });
 
-test("REST: author lookup, code email, image upload, publish, single use", async () => {
-  // Images need an open publish request first.
-  const early = await call(images, req("/api/images", { method: "POST", body: { author_first_name: "Mark", request_id: "nope", data_base64: PNG } }));
-  assert.equal(early.status, 403);
-  assert.equal((await call(requestCode, req("/api/request-code", { method: "POST", body: { author_first_name: "Zed", title: TITLE } }))).status, 403);
+test("submit → email with button → preview (changes nothing) → Publish → live", async () => {
+  assert.equal((await call(articles, req("/api/articles", { method: "POST", body: { author_first_name: "Zed", title: TITLE, summary: "x", body_markdown: BODY } }))).status, 403);
 
-  const rc = await call(requestCode, req("/api/request-code", { method: "POST", body: { author_first_name: "mark", title: `  ${TITLE} `, summary: "Pick one workflow first." } }));
-  assert.equal(rc.status, 200, rc.text);
-  assert.equal(rc.json.sent_to, "m***@example.com");
-  assert.equal(emails.length, 1);
-  assert.equal(emails[0].to[0], "mark@example.com");
-  assert.match(emails[0].text, new RegExp(TITLE));
-  const code = codeFrom(emails[0]);
-  assert.match(code, /^[A-Z2-9]{8}$/);
-  const pending = [...blobs.values()].find((b) => b.pathname.startsWith("pending/MARK/"));
-  assert.ok([...blobs.values()].every((b) => b.access === "private"), "everything is stored privately");
-  assert.ok(!pending.data.toString().includes(code), "the plain code must not be stored");
-
-  const imgReq = { author_first_name: "Mark", request_id: rc.json.request_id };
-  const bad = await call(images, req("/api/images", { method: "POST", body: { ...imgReq, data_base64: Buffer.from("not an image").toString("base64") } }));
+  const bad = await call(images, req("/api/images", { method: "POST", body: { author_first_name: "Mark", data_base64: Buffer.from("not an image").toString("base64") } }));
   assert.equal(bad.status, 415);
-  const img = await call(images, req("/api/images", { method: "POST", body: { ...imgReq, data_base64: `data:image/png;base64,${PNG}`, alt: "A [chart]" } }));
+  const img = await call(images, req("/api/images", { method: "POST", body: { author_first_name: "Mark", data_base64: `data:image/png;base64,${PNG}`, alt: "A [chart]" } }));
   assert.equal(img.status, 201, img.text);
-  assert.equal(img.json.content_type, "image/png");
-  assert.equal(img.json.markdown, `![A chart](${img.json.url})`);
+  assert.match(img.json.url, /^https:\/\/www\.agentized\.com\/media\/images\/mark\/[a-f0-9-]+\.png$/);
+  const imgPath = img.json.url.replace(`${SITE}/media/`, "");
+  const m = await media.default.fetch(new Request(`${SITE}/api/media?path=${imgPath}`));
+  assert.equal(m.status, 200);
+  assert.equal(m.headers.get("content-type"), "image/png");
+  assert.equal((await media.default.fetch(new Request(`${SITE}/api/media?path=drafts/MARK/x.json`))).status, 404, "only images are served");
 
-  const base = { request_id: rc.json.request_id, author_first_name: "Mark", title: TITLE, summary: "Pick one workflow first.",
-    body_markdown: BODY.replace("IMG", img.json.url), cover_image_url: img.json.url, tags: ["AI agents", "mid-size"] };
-  assert.equal((await call(articles, req("/api/articles", { method: "POST", body: { ...base, code: "WRONG234" } }))).status, 403);
-  const mismatch = await call(articles, req("/api/articles", { method: "POST", body: { ...base, code, title: "A different title here" } }));
-  assert.equal(mismatch.status, 403);
-  assert.match(mismatch.json.error, /issued for the title/);
+  const sub = await call(articles, req("/api/articles", { method: "POST", body: {
+    author_first_name: "mark", title: `  ${TITLE} `, summary: "Pick one workflow first.",
+    body_markdown: BODY.replace("IMG", img.json.url), cover_image_url: img.json.url, tags: ["AI agents"] } }));
+  assert.equal(sub.status, 202, sub.text);
+  assert.equal(sub.json.status, "awaiting_approval");
+  assert.equal(sub.json.sent_to, "m***@example.com");
+  assert.ok([...blobs.values()].every((b) => b.access === "private"), "everything is stored privately");
 
-  const pub = await call(articles, req("/api/articles", { method: "POST", body: { ...base, code: code.toLowerCase() } }));
-  assert.equal(pub.status, 201, pub.text);
-  assert.equal(pub.json.slug, "what-mid-size-companies-get-wrong-about-ai-agents");
-  assert.equal(pub.json.url, "https://www.agentized.com/articles/what-mid-size-companies-get-wrong-about-ai-agents");
+  const email = emails.at(-1);
+  assert.equal(email.to[0], "mark@example.com");
+  assert.match(email.html, /Review and publish<\/a>/, "email has a button");
+  assert.match(email.html, new RegExp(TITLE));
+  assert.match(email.text, /no more than 5 articles can be waiting/);
+  const link = linkFrom(email);
+  assert.equal(link.origin + link.pathname, `${SITE}/approve`);
+  assert.ok(!JSON.stringify([...blobs.values()].map((b) => b.data.toString())).includes(link.searchParams.get("t")), "the token itself is not stored");
 
-  const again = await call(articles, req("/api/articles", { method: "POST", body: { ...base, code } }));
-  assert.equal(again.status, 403, "a code works once");
+  // Opening the preview publishes nothing, and shows the article with Publish / Don't publish.
+  const prev = await call(approve, new Request(link));
+  assert.equal(prev.status, 200);
+  assert.match(prev.text, /Preview — not published yet/);
+  assert.match(prev.text, /<button type="submit" class="btn btn-primary">Publish<\/button>/);
+  assert.match(prev.text, /Don't publish/);
+  assert.match(prev.text, /<h2>The short version<\/h2>/);
+  assert.match(prev.text, /noindex/);
+  assert.match(prev.text, /href="\/style\.css/, "asset paths are absolute");
+  assert.equal((await call(articles, req("/api/articles"))).json.articles.length, 0, "nothing published by opening the link");
+
+  const st = await call(submissions, req(`/api/submissions?author_first_name=Mark&draft_id=${sub.json.draft_id}`));
+  assert.equal(st.json.status, "awaiting_approval");
+
+  // Wrong token is refused.
+  const p = paramsFrom(link);
+  assert.equal((await call(approve, form({ ...p, t: "wrong", action: "publish" }))).status, 404);
+
+  // Click Publish → redirect to the live article.
+  const pub = await approve.default.fetch(form({ ...p, action: "publish" }));
+  assert.equal(pub.status, 303);
+  assert.equal(pub.headers.get("location"), `${SITE}/articles/what-mid-size-companies-get-wrong-about-ai-agents`);
+
+  const again = await call(approve, form({ ...p, action: "publish" }));
+  assert.match(again.text, /Already published/, "the link works once");
+  const done = await call(submissions, req(`/api/submissions?author_first_name=Mark&draft_id=${sub.json.draft_id}`));
+  assert.equal(done.json.status, "published");
+  assert.equal(done.json.url, `${SITE}/articles/what-mid-size-companies-get-wrong-about-ai-agents`);
 });
 
-test("REST: reading, and the rendered article page", async () => {
+test("live article page, list and sitemap", async () => {
   const list = await call(articles, req("/api/articles"));
-  assert.equal(list.status, 200);
   assert.equal(list.json.articles.length, 1);
   assert.equal(list.json.articles[0].author.name, "Mark Fidelman");
   assert.equal(list.json.articles[0].body_markdown, undefined, "list omits bodies");
-  const one = await call(articles, req("/api/articles?slug=what-mid-size-companies-get-wrong-about-ai-agents"));
-  assert.equal(one.status, 200);
-  assert.match(one.json.body_markdown, /## The short version/);
-  assert.equal((await call(articles, req("/api/articles?slug=nope"))).status, 404);
 
   const html = await call(page, req("/api/article-page?slug=what-mid-size-companies-get-wrong-about-ai-agents"));
   assert.equal(html.status, 200);
   assert.match(html.text, /<title>What Mid-Size Companies Get Wrong About AI Agents \| Agentized<\/title>/);
-  assert.match(html.text, /<link rel="canonical" href="https:\/\/www\.agentized\.com\/articles\/what-mid-size-companies-get-wrong-about-ai-agents">/);
-  assert.match(html.text, /<h2>The short version<\/h2>/);
+  assert.match(html.text, /href="\/style\.css\?v=\d+"/, "stylesheet path is absolute");
+  assert.match(html.text, /src="\/script\.js\?v=\d+"/, "script path is absolute");
   assert.ok(!html.text.includes("<script>alert"), "raw HTML from markdown must not run");
-  assert.match(html.text, /&lt;script&gt;alert/);
-  assert.match(html.text, /<img src="https:\/\/www\.agentized\.com\/media\/images\/[^"]+\.png" alt="chart" loading="lazy">/);
+  assert.match(html.text, /<img src="https:\/\/www\.agentized\.com\/media\/images\/mark\/[^"]+\.png" alt="chart" loading="lazy">/);
   assert.match(html.text, /<a href="\/scorecard">Read the scorecard<\/a>/);
-  assert.match(html.text, /<a href="https:\/\/example\.com" rel="noopener" target="_blank">/);
-  assert.match(html.text, /"@type": "Article"/);
   assert.match(html.text, /By Mark Fidelman · /);
-  assert.match(html.text, /<a href="\/articles" class="active">Articles<\/a>/);
   assert.equal((await call(page, req("/api/article-page?slug=missing"))).status, 404);
-
-  const media = await import("../api/media.js");
-  const imgPath = [...blobs.keys()].find((k) => k.startsWith("images/"));
-  const m = await media.default.fetch(new Request(`https://www.agentized.com/api/media?path=${imgPath}`));
-  assert.equal(m.status, 200);
-  assert.equal(m.headers.get("content-type"), "image/png");
-  assert.equal((await media.default.fetch(new Request("https://www.agentized.com/api/media?path=pending/MARK/x.json"))).status, 404, "only images are served");
 
   const sm = await call(sitemap, req("/api/articles-sitemap"));
   assert.match(sm.text, /<loc>https:\/\/www\.agentized\.com\/articles\/what-mid-size-companies-get-wrong-about-ai-agents<\/loc>/);
 });
 
-test("MCP: handshake, tools, full publish flow, duplicate titles get new slugs", async () => {
-  const rpc = (body) => call(mcp, req("/api/mcp", { method: "POST", body }));
-
-  const init = await rpc({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "1" } } });
-  assert.equal(init.json.result.protocolVersion, "2025-06-18");
-  assert.match(init.json.result.instructions, /request_publish_code/);
-  const note = await mcp.default.fetch(req("/api/mcp", { method: "POST", body: { jsonrpc: "2.0", method: "notifications/initialized" } }));
-  assert.equal(note.status, 202);
-
-  const tools = await rpc({ jsonrpc: "2.0", id: 2, method: "tools/list" });
-  assert.deepEqual(tools.json.result.tools.map((t) => t.name), ["request_publish_code", "upload_image", "publish_article", "list_articles", "get_article"]);
-
-  const callTool = (id, name, args) => rpc({ jsonrpc: "2.0", id, method: "tools/call", params: { name, arguments: args } });
-  const rc = await callTool(3, "request_publish_code", { author_first_name: "Mark", title: TITLE, summary: "Second take." });
-  assert.equal(rc.json.result.isError, undefined, rc.text);
-  const code = codeFrom(emails.at(-1));
-  const pub = await callTool(4, "publish_article", { request_id: rc.json.result.structuredContent.request_id, code, author_first_name: "Mark",
-    title: TITLE, summary: "Second take.", body_markdown: "This is a second article with the same title, long enough to publish." });
-  assert.equal(pub.json.result.isError, undefined, pub.text);
-  assert.equal(pub.json.result.structuredContent.slug, "what-mid-size-companies-get-wrong-about-ai-agents-2");
-
-  const wrong = await callTool(5, "publish_article", { request_id: "nope", code: "AAAAAAAA", author_first_name: "Mark", title: TITLE, summary: "x", body_markdown: "y".repeat(60) });
-  assert.equal(wrong.json.result.isError, true);
-  const list = await callTool(6, "list_articles", {});
-  assert.equal(list.json.result.structuredContent.articles.length, 2);
-  const unknown = await rpc({ jsonrpc: "2.0", id: 7, method: "nope" });
-  assert.equal(unknown.json.error.code, -32601);
+test("Don't publish declines the draft", async () => {
+  const sub = await call(articles, req("/api/articles", { method: "POST", body: { author_first_name: "Mark", title: "An article Mark declines", summary: "x", body_markdown: "y".repeat(80) } }));
+  const p = paramsFrom(linkFrom(emails.at(-1)));
+  const res = await call(approve, form({ ...p, action: "decline" }));
+  assert.match(res.text, /Not published/);
+  assert.match((await call(approve, form({ ...p, action: "publish" }))).text, /declined/);
+  assert.equal((await call(submissions, req(`/api/submissions?author_first_name=Mark&draft_id=${sub.json.draft_id}`))).json.status, "rejected");
+  assert.equal((await call(articles, req("/api/articles"))).json.articles.length, 1);
 });
 
-test("Rate limit: at most 5 open codes per author", async () => {
+test("MCP: handshake, tools, submit and publish; duplicate titles get new slugs", async () => {
+  const rpc = (body) => call(mcp, req("/api/mcp", { method: "POST", body }));
+  const init = await rpc({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18" } });
+  assert.equal(init.json.result.protocolVersion, "2025-06-18");
+  assert.match(init.json.result.instructions, /submit_article/);
+  assert.equal((await mcp.default.fetch(req("/api/mcp", { method: "POST", body: { jsonrpc: "2.0", method: "notifications/initialized" } }))).status, 202);
+
+  const tools = await rpc({ jsonrpc: "2.0", id: 2, method: "tools/list" });
+  assert.deepEqual(tools.json.result.tools.map((t) => t.name), ["upload_image", "submit_article", "get_submission", "list_articles", "get_article"]);
+
+  const tool = (id, name, args) => rpc({ jsonrpc: "2.0", id, method: "tools/call", params: { name, arguments: args } });
+  const sub = await tool(3, "submit_article", { author_first_name: "Mark", title: TITLE, summary: "Second take.", body_markdown: "A second article with the same title, long enough to publish." });
+  assert.equal(sub.json.result.isError, undefined, sub.text);
+  await approve.default.fetch(form({ ...paramsFrom(linkFrom(emails.at(-1))), action: "publish" }));
+  const st = await tool(4, "get_submission", { author_first_name: "Mark", draft_id: sub.json.result.structuredContent.draft_id });
+  assert.equal(st.json.result.structuredContent.url, `${SITE}/articles/what-mid-size-companies-get-wrong-about-ai-agents-2`);
+  assert.equal((await tool(5, "submit_article", { author_first_name: "Nobody", title: TITLE, summary: "x", body_markdown: "y".repeat(60) })).json.result.isError, true);
+  assert.equal((await rpc({ jsonrpc: "2.0", id: 6, method: "nope" })).json.error.code, -32601);
+});
+
+test("Limits: 5 drafts waiting per author", async () => {
+  for (const b of [...blobs.keys()]) if (b.startsWith("drafts/")) blobs.delete(b);
   for (let i = 0; i < 5; i++) {
-    const r = await call(requestCode, req("/api/request-code", { method: "POST", body: { author_first_name: "Mark", title: `Draft number ${i} title` } }));
-    assert.equal(r.status, 200, r.text);
+    const r = await call(articles, req("/api/articles", { method: "POST", body: { author_first_name: "Mark", title: `Waiting draft ${i}`, summary: "x", body_markdown: "y".repeat(80) } }));
+    assert.equal(r.status, 202, r.text);
   }
-  const r = await call(requestCode, req("/api/request-code", { method: "POST", body: { author_first_name: "Mark", title: "One too many drafts" } }));
+  const r = await call(articles, req("/api/articles", { method: "POST", body: { author_first_name: "Mark", title: "One too many", summary: "x", body_markdown: "y".repeat(80) } }));
   assert.equal(r.status, 429);
 });

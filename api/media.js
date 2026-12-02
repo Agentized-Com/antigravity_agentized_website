@@ -8,7 +8,7 @@ const TYPES = { png: "image/png", jpg: "image/jpeg", webp: "image/webp", gif: "i
 export default {
   async fetch(request) {
     const path = new URL(request.url).searchParams.get("path") || "";
-    if (!/^images\/[a-f0-9-]+\.(png|jpg|webp|gif)$/.test(path)) return new Response("Not found", { status: 404 });
+    if (!/^images\/([a-z]+\/)?[a-f0-9-]+\.(png|jpg|webp|gif)$/.test(path)) return new Response("Not found", { status: 404 });
     try {
       const res = await get(path, { access: "private" });
       if (!res || !res.stream) return new Response("Not found", { status: 404 });

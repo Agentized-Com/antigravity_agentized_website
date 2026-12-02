@@ -75,6 +75,10 @@
     {
       "source": "/media/:path*",
       "destination": "/api/media?path=:path*"
+    },
+    {
+      "source": "/approve",
+      "destination": "/api/approve"
     }
   ],
   "redirects": [
@@ -161,6 +165,9 @@
   ],
   "functions": {
     "api/article-page.js": {
+      "includeFiles": "consulting.html"
+    },
+    "api/approve.js": {
       "includeFiles": "consulting.html"
     }
   }

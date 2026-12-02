@@ -1,44 +1,29 @@
 // MCP server (Streamable HTTP, stateless JSON responses) at https://www.agentized.com/api/mcp
-// No API key: publishing is approved by the one-time code emailed to the author.
+// No API key: every article waits for its author to click Publish on the emailed preview.
 import {
-  ApiError, getArticle, listArticles, publishArticle, requestCode, uploadImage,
+  ApiError, getArticle, getSubmission, listArticles, submitArticle, uploadImage,
 } from "../lib/articles.js";
 import { CORS, json, mailer, store } from "../lib/runtime.js";
 
 const SUPPORTED = ["2025-06-18", "2025-03-26", "2024-11-05"];
 
 const INSTRUCTIONS = `Publish articles to agentized.com/articles.
-Every article needs approval from its human author by email:
-1. request_publish_code with the author's first name and the final title. The author receives a one-time code by email.
-2. (optional) upload_image with that request_id for any images; put the returned markdown in the body, or use the URL as cover_image_url.
-3. Ask the author for the code. Never guess it.
-4. publish_article with request_id, code, the same author_first_name and the exact same title, plus summary and body_markdown.
-Codes expire after 30 minutes and work once, for that title only. Write in plain, factual language; do not invent client names,
-results, statistics or testimonials.`;
+1. (optional) upload_image for any images; put the returned markdown in body_markdown, or use the URL as cover_image_url.
+2. submit_article with the author's first name and the finished article. It is saved as a draft and the author gets an
+   email with a "Review and publish" button. Nothing more is needed from you or the author besides that click.
+3. (optional) get_submission with the draft_id to see whether it has been published, and its URL.
+Approval links expire after 72 hours. Write in plain, factual language; do not invent client names, results, statistics
+or testimonials.`;
 
 const TOOLS = [
   {
-    name: "request_publish_code",
-    description: "Start publishing: emails a one-time approval code to the author. Call this with the final title before publish_article.",
-    inputSchema: {
-      type: "object",
-      properties: {
-        author_first_name: { type: "string", description: "First name of the author, e.g. \"Mark\". Must be set up on the server." },
-        title: { type: "string", description: "The exact final title (5–160 characters). The code only works for this title." },
-        summary: { type: "string", description: "One or two sentences, shown to the author in the approval email." },
-      },
-      required: ["author_first_name", "title"],
-    },
-  },
-  {
     name: "upload_image",
-    description: "Upload a PNG, JPEG, WebP or GIF (4 MB max) for an article you have started with request_publish_code. Returns a public URL and markdown to embed in body_markdown.",
+    description: "Upload a PNG, JPEG, WebP or GIF (4 MB max). Returns an agentized.com URL and markdown to embed in body_markdown. 20 per author per day.",
     inputSchema: {
       type: "object",
-      required: ["request_id", "author_first_name"],
+      required: ["author_first_name"],
       properties: {
-        request_id: { type: "string", description: "From request_publish_code." },
-        author_first_name: { type: "string" },
+        author_first_name: { type: "string", description: "First name of the author, e.g. \"Mark\"." },
         data_base64: { type: "string", description: "The image file, base64-encoded (a data: URL prefix is fine)." },
         source_url: { type: "string", description: "Or an https link to an image to copy." },
         alt: { type: "string", description: "Alt text describing the image." },
@@ -46,21 +31,28 @@ const TOOLS = [
     },
   },
   {
-    name: "publish_article",
-    description: "Publish the article using the approval code the author received by email. Returns the live URL.",
+    name: "submit_article",
+    description: "Submit a finished article. It is saved as a draft and the author is emailed a preview with a Publish button; it goes live when they click it.",
     inputSchema: {
       type: "object",
       properties: {
-        request_id: { type: "string", description: "From request_publish_code." },
-        code: { type: "string", description: "The approval code from the author's email." },
-        author_first_name: { type: "string" },
-        title: { type: "string", description: "Exactly the title used in request_publish_code." },
-        summary: { type: "string", description: "1–2 sentence summary for the article list and search results (300 characters max)." },
-        body_markdown: { type: "string", description: "The article in Markdown. Headings (##), lists, links, quotes and images are supported; raw HTML is shown as text." },
+        author_first_name: { type: "string", description: "First name of the author, e.g. \"Mark\". Must be set up on the server." },
+        title: { type: "string", description: "The title (5–160 characters)." },
+        summary: { type: "string", description: "1–2 sentence summary for the email, the article list and search results (300 characters max)." },
+        body_markdown: { type: "string", description: "The article in Markdown. Headings (##), lists, links, quotes, tables and images are supported; raw HTML is shown as text." },
         cover_image_url: { type: "string", description: "Optional https image URL, e.g. from upload_image." },
         tags: { type: "array", items: { type: "string" }, description: "Up to 8 short tags." },
       },
-      required: ["request_id", "code", "author_first_name", "title", "summary", "body_markdown"],
+      required: ["author_first_name", "title", "summary", "body_markdown"],
+    },
+  },
+  {
+    name: "get_submission",
+    description: "Check a submitted article: awaiting_approval, published (with its URL), rejected, or expired.",
+    inputSchema: {
+      type: "object",
+      properties: { author_first_name: { type: "string" }, draft_id: { type: "string", description: "From submit_article." } },
+      required: ["author_first_name", "draft_id"],
     },
   },
   {
@@ -76,9 +68,9 @@ const TOOLS = [
 ];
 
 const RUN = {
-  request_publish_code: (a) => requestCode(a, { store, mailer }),
   upload_image: (a) => uploadImage(a, { store }),
-  publish_article: (a) => publishArticle(a, { store }),
+  submit_article: (a) => submitArticle(a, { store, mailer }),
+  get_submission: (a) => getSubmission(a, { store }),
   list_articles: async () => ({ articles: await listArticles({ store }) }),
   get_article: async (a) => (await getArticle(a.slug, { store })) || Promise.reject(new ApiError(404, "No article with that slug.")),
 };
