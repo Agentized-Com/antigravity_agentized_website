@@ -69,13 +69,13 @@
         .fly-card { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.18); border-radius: 10px; padding: 18px 20px; margin-top: 16px; }
         .fly-card h3 { color: #fff; font-size: 1.15rem; margin: 0 0 6px; }
         .fly-card p { color: rgba(255,255,255,0.75); margin: 0; font-size: 0.98rem; line-height: 1.5; }
-        .fly-card img { width: 100%; height: auto; display: block; border-radius: 6px; margin-top: 12px; background: #fff; }
+        .fly-card ul { margin: 10px 0 0; padding-left: 18px; color: rgba(255,255,255,0.8); font-size: 0.95rem; line-height: 1.5; }
         .fly-label { font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--agent-blue); display: block; margin-bottom: 6px; }
         .fly-stage, .fly-index, .fly-hud, .fly-bar { display: none; }
 
         /* 3D (WebGL) version */
         .fly-gl .fly-list { display: none; }
-        .fly-gl .fly-track { height: 1000vh; }
+        .fly-gl .fly-track { height: 1500vh; }
         .fly-gl .fly-stage { display: block; position: sticky; top: 0; height: 100vh; overflow: hidden; }
         .fly-gl .fly-stage canvas { display: block; width: 100%; height: 100%; }
         .fly-gl .fly-index { display: block; position: absolute; left: 36px; bottom: 34px; z-index: 5; list-style: none; margin: 0; padding: 0; }
@@ -102,12 +102,12 @@
     <section class="fly-intro">
         <div class="container">
             <span class="eyebrow">How it works</span>
-            <h1>Five steps from a business opportunity to an agent running in production.</h1>
+            <h1>From a business opportunity to an agent running in production.</h1>
             <p>Scroll to fly through an Agentized engagement.</p>
         </div>
     </section>
 
-    <section class="fly" id="fly" aria-label="The five steps of an Agentized engagement">
+    <section class="fly" id="fly" aria-label="How an Agentized engagement works">
         <div class="fly-track">
             <div class="fly-stage" id="fly-stage" aria-hidden="true">
                 <svg class="fly-lines" id="fly-lines" aria-hidden="true"></svg>
@@ -117,33 +117,29 @@
             </div>
 
             <div class="fly-list" id="fly-list">
-                <article class="fly-chapter" data-color="#1238b8">
-                    <span class="fly-num">01</span><h2 class="fly-title">Diagnose</h2>
-                    <div class="fly-card"><span class="fly-label">Step 01</span><h3>Map the business</h3><p>Map the value chain, systems, data, bottlenecks and economics.</p></div>
-                    <div class="fly-card"><span class="fly-label">Entry point</span><h3>Agentic Value Assessment</h3><p>A four- to six-week executive engagement that identifies, quantifies and prioritizes the highest-value opportunities.</p></div>
-                    <div class="fly-card wide"><span class="fly-label">Sample deliverable</span><h3>Agentic Opportunity Map</h3><img src="Images/fly/deliverable-agentic-opportunity-map.jpg" alt="Sample Agentic Opportunity Map" loading="lazy"></div>
+                <article class="fly-chapter">
+                    <span class="fly-num">01</span><h2 class="fly-title">Why now</h2>
+                    <div class="fly-card"><span class="fly-label">The basics</span><h3>What an AI agent is</h3><p>An AI agent is software that takes steps toward a goal. A chatbot answers a question. An agent reads the email, checks the calendar and books the meeting.</p><ul><li>It reads what comes in</li><li>It decides the next step</li><li>It uses your systems to act</li><li>A person approves the big calls</li></ul></div><div class="fly-card"><span class="fly-label">From AGENT SHOCK</span><h3>One rung ahead</h3><p>Agents take over work from the bottom of a ladder, one rung at a time. Work one rung above what agents can do, and give agents the rungs below you.</p><ul><li>1. Tasks: doing the work</li><li>2. Workflows: running the systems that do the work</li><li>3. Fleets: owning many agents and robots</li><li>4. Direction: deciding what is worth doing</li><li>5. Purpose and trust: why anyone lets you do any of it</li></ul></div>
                 </article>
-                <article class="fly-chapter" data-color="#0f55d6">
-                    <span class="fly-num">02</span><h2 class="fly-title">Redesign</h2>
-                    <div class="fly-card"><span class="fly-label">Step 02</span><h3>Rebuild the workflow</h3><p>Rebuild the priority workflow around human judgment, agent execution and explicit decision rights.</p></div>
-                    <div class="fly-card"><span class="fly-label">90-Day Agentic Value Pilot</span><h3>One to three workflows</h3><p>Redesign and deploy one to three priority workflows with defined business, quality and governance targets.</p></div>
-                    <div class="fly-card wide"><span class="fly-label">Sample redesign</span><h3>Grow revenue workflow</h3><img src="Images/fly/diagram-grow-revenue-workflow-detailed.jpg" alt="Revenue workflow redesigned around agents" loading="lazy"></div>
+                <article class="fly-chapter">
+                    <span class="fly-num">02</span><h2 class="fly-title">Diagnose</h2>
+                    <div class="fly-card"><span class="fly-label">Opportunity map</span><h3>Find where agents pay off</h3><p>We list the workflows agents could run. A workflow is the steps a task goes through, from start to finish. Then we rate each one two ways.</p><ul><li>How much money it could make or save</li><li>How easy it is to build and run</li><li>Start with work that scores high on both</li><li>Common examples: proposals, account research, customer onboarding</li></ul></div><div class="fly-card"><span class="fly-label">Where to start</span><h3>Agentic Value Assessment</h3><p>A four- to six-week executive engagement. It ends with a report that says what to build first and why.</p><ul><li>Opportunity map: workflows ranked by value and ease</li><li>Financial model: value, costs and return over three years</li><li>Workflow design: which agents connect to which systems</li><li>90-day plan: what happens in each month</li><li>Governance plan: who approves what, and how it is checked</li></ul></div>
                 </article>
-                <article class="fly-chapter" data-color="#0a7cc4">
-                    <span class="fly-num">03</span><h2 class="fly-title">Deploy</h2>
-                    <div class="fly-card"><span class="fly-label">Step 03</span><h3>Launch in production</h3><p>Build, configure, integrate, evaluate and launch agents in a controlled production environment.</p></div>
-                    <div class="fly-card wide"><span class="fly-label">Architecture</span><h3>How the agents connect</h3><img src="Images/fly/diagram-agentized-agent-architecture.jpg" alt="Agent architecture diagram" loading="lazy"></div>
+                <article class="fly-chapter">
+                    <span class="fly-num">03</span><h2 class="fly-title">Redesign</h2>
+                    <div class="fly-card"><span class="fly-label">Sales workflow</span><h3>Grow revenue</h3><p>Agents help find, win and keep customers. A person still reviews pricing and gives final approval.</p><ul><li>Watch the market for signs a company may buy</li><li>Research each account and the people in it</li><li>Write messages and proposals for each account</li><li>Follow up by email and other channels</li><li>Help current customers buy more and renew</li></ul></div><div class="fly-card"><span class="fly-label">Operations workflow</span><h3>Lower the cost of routine work</h3><p>Agents handle large amounts of repeat work: documents, requests, tickets and invoices. People handle the hard cases.</p><ul><li>Sort: send each item to the right place</li><li>Research: find the policy and the history</li><li>Process: do the routine steps</li><li>Check: test quality and the rules</li><li>Report: update the dashboard</li><li>Unsure or unusual cases go to a person</li></ul></div><div class="fly-card"><span class="fly-label">Decision rights</span><h3>Decide who decides</h3><p>Every new workflow states what the agent may do alone, what it may only suggest, and what a person must approve.</p><ul><li>Recommend: the agent suggests, a person acts</li><li>Draft: the agent writes, a person sends</li><li>Act with limits: the agent acts inside set rules</li></ul></div>
                 </article>
-                <article class="fly-chapter" data-color="#5a1fd1">
-                    <span class="fly-num">04</span><h2 class="fly-title">Prove</h2>
-                    <div class="fly-card"><span class="fly-label">Step 04</span><h3>Measure against the baseline</h3><p>Measure the result against the baseline, including operating and technology costs.</p></div>
-                    <div class="fly-card wide"><span class="fly-label">Agentized Command</span><h3>See the value as it happens</h3><img src="Images/fly/spec-figure6-command-dashboard-source.jpg" alt="Agentized Command dashboard" loading="lazy"></div>
+                <article class="fly-chapter">
+                    <span class="fly-num">04</span><h2 class="fly-title">Deploy</h2>
+                    <div class="fly-card"><span class="fly-label">Architecture</span><h3>How an agent is built</h3><p>An agent connects to the systems you already use. It plans a task, takes the steps and adjusts as it goes.</p><ul><li>Data: customer records (CRM), finance and orders (ERP), support tickets</li><li>Memory: context, history and preferences</li><li>Tools: search, code and analysis</li><li>Permissions: rules on what it can see and do</li><li>A person approves decisions with real risk</li></ul></div><div class="fly-card"><span class="fly-label">90-Day Agentic Value Pilot</span><h3>Launch in production</h3><p>We build, connect, test and launch agents in a controlled live setting. The pilot covers one to three workflows.</p><ul><li>Days 1 to 30: check the data and confirm the use cases</li><li>Days 31 to 60: build the agents and connect the systems</li><li>Days 61 to 90: launch, measure and improve</li></ul></div>
                 </article>
-                <article class="fly-chapter" data-color="#d9530a">
-                    <span class="fly-num">05</span><h2 class="fly-title">Scale</h2>
-                    <div class="fly-card"><span class="fly-label">Step 05</span><h3>Expand what works</h3><p>Expand what works and establish the governance and operating model required for continued adoption.</p></div>
-                    <div class="fly-card"><span class="fly-label">Enterprise Agentization Program</span><h3>Across the company</h3><p>Scale successful agentic systems across functions, teams and business units.</p></div>
-                    <div class="fly-card wide"><span class="fly-label">Roadmap</span><h3>12-month agentization roadmap</h3><img src="Images/fly/diagram-12-month-agentization-roadmap.jpg" alt="12-month agentization roadmap" loading="lazy"></div>
+                <article class="fly-chapter">
+                    <span class="fly-num">05</span><h2 class="fly-title">Prove</h2>
+                    <div class="fly-card"><span class="fly-label">Measurement</span><h3>Measure against the baseline</h3><p>We compare the result with how the work ran before. The comparison includes what the agents and the technology cost.</p><ul><li>Volume: how much work gets done</li><li>Cost per case: what each finished item costs</li><li>Cycle time: how long from start to finish</li><li>Quality: how many results are right and follow the rules</li><li>Exceptions: how many need a person</li></ul></div><div class="fly-card"><span class="fly-label">Design concept</span><h3>Agentized Command</h3><p>A design for one screen that leaders can check. It shows each agent, who owns it, what it may do and what it is worth.</p><ul><li>Every agent has a named owner</li><li>Every agent has a set level of authority</li><li>Decisions that need a person wait in one list</li><li>Value and cost are tracked week by week</li></ul></div>
+                </article>
+                <article class="fly-chapter">
+                    <span class="fly-num">06</span><h2 class="fly-title">Scale</h2>
+                    <div class="fly-card"><span class="fly-label">Roadmap</span><h3>Twelve months, four stages</h3><p>A plan to go from the first workflow to a company where agents are part of daily work. A person makes the call at each key point.</p><ul><li>Days 1 to 30: diagnose</li><li>Days 31 to 90: pilot</li><li>Months 3 to 6: scale to more processes</li><li>Months 6 to 12: agents become part of daily operations</li></ul></div><div class="fly-card"><span class="fly-label">What to plan</span><h3>Five parts move together</h3><p>Scaling takes more than adding agents. Five parts of the company change at the same time.</p><ul><li>Technology: the platform and its connections</li><li>Workflow: how the work gets done</li><li>People: training and new skills</li><li>Governance: rules, risk checks and compliance</li><li>Measurement: track the value and keep improving</li></ul></div><div class="fly-card"><span class="fly-label">Enterprise Agentization Program</span><h3>Across the company</h3><p>The program takes the agents that work and adds them to more functions, teams and business units.</p><ul><li>Sales</li><li>Marketing</li><li>Finance</li><li>Support</li><li>Operations</li><li>HR</li><li>Legal</li><li>IT</li><li>Supply chain</li><li>Proposals</li><li>Onboarding</li><li>Reporting</li></ul></div>
                 </article>
             </div>
         </div>
@@ -168,29 +164,8 @@
     import { FontLoader } from 'three/addons/loaders/FontLoader.js';
     import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
 
-    // ---------- content ----------
-    const IMG = (n) => `/Images/fly/${n}.jpg`, TH = (n) => `/Images/fly/${n}-t.jpg`;
-    const ALL = ['deliverable-agentic-value-assessment-mockup', 'deliverable-agentic-opportunity-map', 'diagram-grow-revenue-workflow-detailed',
-        'diagram-margin-capacity-workflow-detailed', 'diagram-agentized-agent-architecture', 'spec-figure6-command-dashboard-source',
-        'diagram-12-month-agentization-roadmap', 'figure-0-1-one-rung-ahead', 'ladder-all-rungs', 'part-1-read-the-water-chapter-opener',
-        'part-2-the-workflows-rung-chapter-opener', 'part-3-your-own-ladder-chapter-opener', 'part-4-the-fleets-rung-chapter-opener',
-        'book-cover-agent-shock', 'agentized-mark'];
-    const CHAPTERS = [
-        { name: 'Diagnose', color: '#1c27d8', thumbs: [0, 1, 7, 8], cards: [
-            { title: 'Map the business', text: 'Map the value chain, systems, data, bottlenecks and economics.', img: ALL[0], button: 'Sample deliverable' },
-            { title: 'Agentic Value Assessment', text: 'A four- to six-week executive engagement that identifies, quantifies and prioritizes the highest-value opportunities.', img: ALL[1], button: 'Apply for the Assessment' } ] },
-        { name: 'Redesign', color: '#3a1fd9', thumbs: [2, 3, 9, 10], cards: [
-            { title: 'Rebuild the workflow', text: 'Rebuild the priority workflow around human judgment, agent execution and explicit decision rights.', img: ALL[2], button: 'See the workflow' },
-            { title: 'One to three workflows', text: 'The 90-Day Agentic Value Pilot redesigns and deploys one to three priority workflows with business, quality and governance targets.', img: ALL[3], button: 'About the Pilot' } ] },
-        { name: 'Deploy', color: '#5a1bd6', thumbs: [4, 11, 0], cards: [
-            { title: 'Launch in production', text: 'Build, configure, integrate, evaluate and launch agents in a controlled production environment.', img: ALL[4], button: 'See the architecture' } ] },
-        { name: 'Prove', color: '#7a17d4', thumbs: [5, 6, 12], cards: [
-            { title: 'Measure against the baseline', text: 'Measure the result against the baseline, including operating and technology costs.', img: ALL[5], button: 'Agentized Command' } ] },
-        { name: 'Scale', color: '#d24a0a', thumbs: [6, 13, 14, 8], cards: [
-            { title: 'Expand what works', text: 'Expand what works and set up the governance and operating model for continued adoption.', img: ALL[6], button: 'See the roadmap' },
-            { title: 'Across the company', text: 'The Enterprise Agentization Program scales successful agentic systems across functions, teams and business units.',
-              grid: [7, 8, 9, 10, 11, 12, 13, 14, 0, 1, 2, 3], bubble: 'Scale what works across functions, teams and business units.', button: 'Enterprise program' } ] },
-    ];
+    // ---------- content: what the diagrams say, in plain words ----------
+    const CHAPTERS = [{"name": "Why now", "color": "#1a22c9", "tags": ["Tasks", "Workflows", "Fleets", "Direction"], "cards": [{"title": "What an AI agent is", "label": "The basics", "text": "An AI agent is software that takes steps toward a goal. A chatbot answers a question. An agent reads the email, checks the calendar and books the meeting.", "points": ["It reads what comes in", "It decides the next step", "It uses your systems to act", "A person approves the big calls"], "button": "Read the articles"}, {"title": "One rung ahead", "label": "From AGENT SHOCK", "text": "Agents take over work from the bottom of a ladder, one rung at a time. Work one rung above what agents can do, and give agents the rungs below you.", "points": ["1. Tasks: doing the work", "2. Workflows: running the systems that do the work", "3. Fleets: owning many agents and robots", "4. Direction: deciding what is worth doing", "5. Purpose and trust: why anyone lets you do any of it"], "button": "About the book"}]}, {"name": "Diagnose", "color": "#1c27d8", "tags": ["Value", "Ease", "Priority", "Report"], "cards": [{"title": "Find where agents pay off", "label": "Opportunity map", "text": "We list the workflows agents could run. A workflow is the steps a task goes through, from start to finish. Then we rate each one two ways.", "points": ["How much money it could make or save", "How easy it is to build and run", "Start with work that scores high on both", "Common examples: proposals, account research, customer onboarding"], "button": "Sample deliverable"}, {"title": "Agentic Value Assessment", "label": "Where to start", "text": "A four- to six-week executive engagement. It ends with a report that says what to build first and why.", "points": ["Opportunity map: workflows ranked by value and ease", "Financial model: value, costs and return over three years", "Workflow design: which agents connect to which systems", "90-day plan: what happens in each month", "Governance plan: who approves what, and how it is checked"], "button": "Apply for the Assessment"}]}, {"name": "Redesign", "color": "#2f20d8", "tags": ["Revenue", "Cost", "Approvals", "Exceptions"], "cards": [{"title": "Grow revenue", "label": "Sales workflow", "text": "Agents help find, win and keep customers. A person still reviews pricing and gives final approval.", "points": ["Watch the market for signs a company may buy", "Research each account and the people in it", "Write messages and proposals for each account", "Follow up by email and other channels", "Help current customers buy more and renew"], "button": "See the workflow"}, {"title": "Lower the cost of routine work", "label": "Operations workflow", "text": "Agents handle large amounts of repeat work: documents, requests, tickets and invoices. People handle the hard cases.", "points": ["Sort: send each item to the right place", "Research: find the policy and the history", "Process: do the routine steps", "Check: test quality and the rules", "Report: update the dashboard", "Unsure or unusual cases go to a person"], "button": "See the workflow"}, {"title": "Decide who decides", "label": "Decision rights", "text": "Every new workflow states what the agent may do alone, what it may only suggest, and what a person must approve.", "points": ["Recommend: the agent suggests, a person acts", "Draft: the agent writes, a person sends", "Act with limits: the agent acts inside set rules"], "button": "How approvals work"}]}, {"name": "Deploy", "color": "#4a1cd7", "tags": ["Data", "Memory", "Tools", "Permissions"], "cards": [{"title": "How an agent is built", "label": "Architecture", "text": "An agent connects to the systems you already use. It plans a task, takes the steps and adjusts as it goes.", "points": ["Data: customer records (CRM), finance and orders (ERP), support tickets", "Memory: context, history and preferences", "Tools: search, code and analysis", "Permissions: rules on what it can see and do", "A person approves decisions with real risk"], "button": "See the architecture"}, {"title": "Launch in production", "label": "90-Day Agentic Value Pilot", "text": "We build, connect, test and launch agents in a controlled live setting. The pilot covers one to three workflows.", "points": ["Days 1 to 30: check the data and confirm the use cases", "Days 31 to 60: build the agents and connect the systems", "Days 61 to 90: launch, measure and improve"], "button": "About the Pilot"}]}, {"name": "Prove", "color": "#6a18d5", "tags": ["Volume", "Cost", "Time", "Quality"], "cards": [{"title": "Measure against the baseline", "label": "Measurement", "text": "We compare the result with how the work ran before. The comparison includes what the agents and the technology cost.", "points": ["Volume: how much work gets done", "Cost per case: what each finished item costs", "Cycle time: how long from start to finish", "Quality: how many results are right and follow the rules", "Exceptions: how many need a person"], "button": "How we measure"}, {"title": "Agentized Command", "label": "Design concept", "text": "A design for one screen that leaders can check. It shows each agent, who owns it, what it may do and what it is worth.", "points": ["Every agent has a named owner", "Every agent has a set level of authority", "Decisions that need a person wait in one list", "Value and cost are tracked week by week"], "button": "See Command"}]}, {"name": "Scale", "color": "#d24a0a", "tags": ["Technology", "People", "Governance", "Measurement"], "cards": [{"title": "Twelve months, four stages", "label": "Roadmap", "text": "A plan to go from the first workflow to a company where agents are part of daily work. A person makes the call at each key point.", "points": ["Days 1 to 30: diagnose", "Days 31 to 90: pilot", "Months 3 to 6: scale to more processes", "Months 6 to 12: agents become part of daily operations"], "button": "See the roadmap"}, {"title": "Five parts move together", "label": "What to plan", "text": "Scaling takes more than adding agents. Five parts of the company change at the same time.", "points": ["Technology: the platform and its connections", "Workflow: how the work gets done", "People: training and new skills", "Governance: rules, risk checks and compliance", "Measurement: track the value and keep improving"], "button": "Enterprise program"}, {"title": "Across the company", "label": "Enterprise Agentization Program", "text": "The program takes the agents that work and adds them to more functions, teams and business units.", "grid": ["Sales", "Marketing", "Finance", "Support", "Operations", "HR", "Legal", "IT", "Supply chain", "Proposals", "Onboarding", "Reporting"], "bubble": "Add agents where they work. Keep people in charge of the big decisions.", "button": "Enterprise program"}]}];
 
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const canGL = (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } })();
@@ -253,7 +228,16 @@
         await document.fonts.ready;
         const white = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.5 }), side = new THREE.MeshStandardMaterial({ color: '#cfd6e6', roughness: 0.7 });
         const text3d = (str, size, depth) => { const g = new TextGeometry(str, { font, size, depth, curveSegments: 5, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.02, bevelSegments: 1 }); g.computeBoundingBox(); return new THREE.Mesh(g, [white, side]); };
-        const thumbs = await Promise.all(ALL.map((n) => loadTex(TH(n))));
+        // A word on a small tile (used in clusters and the grid)
+        const tileCache = {};
+        function wordTile(word, dark = false) {
+            const key = word + dark; if (tileCache[key]) return tileCache[key];
+            const c = document.createElement('canvas'), g = c.getContext('2d'); g.font = F(600, 40);
+            c.width = Math.max(200, Math.ceil(g.measureText(word).width) + 60); c.height = 84;
+            g.fillStyle = dark ? 'rgba(255,255,255,0.16)' : '#ffffff'; g.beginPath(); g.roundRect(0, 0, c.width, c.height, 14); g.fill();
+            g.font = F(600, 40); g.fillStyle = dark ? '#ffffff' : '#141a3a'; g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillText(word, c.width / 2, c.height / 2 + 2);
+            return (tileCache[key] = { map: tex(c), aspect: c.width / c.height });
+        }
 
         // A cluster: a hub wired to floating picture tiles and small dots, a ring on the floor and a small label
         function cluster(s, x, ids, label, r = 2.6) {
@@ -263,11 +247,10 @@
             for (let k = 0; k < n; k++) {
                 const a = k / n * Math.PI * 2 + s * 0.37, rr = r * (0.45 + ((k * 53) % 10) / 18), p = new THREE.Vector3(Math.cos(a) * rr, hubH + ((k * 7) % 5) * 0.28 - 0.2, Math.sin(a) * rr);
                 pts.push(new THREE.Vector3(0, hubH, 0), p);
-                if (k < ids.length && thumbs[ids[k]]) {
-                    const tile = new THREE.Group(); tile.position.copy(p);
-                    const frame = new THREE.Mesh(new THREE.PlaneGeometry(0.78, 0.78), new THREE.MeshBasicMaterial({ color: '#ffffff' }));
-                    const pic = new THREE.Mesh(new THREE.PlaneGeometry(0.68, 0.68), new THREE.MeshBasicMaterial({ map: thumbs[ids[k]] })); pic.position.z = 0.005;
-                    tile.add(frame, pic); tile.rotation.x = -0.55; g.add(tile);
+                if (k < ids.length) {
+                    const wt = wordTile(ids[k]), th = 0.42;
+                    const tile = new THREE.Mesh(new THREE.PlaneGeometry(th * wt.aspect, th), new THREE.MeshBasicMaterial({ map: wt.map, transparent: true }));
+                    tile.position.copy(p); tile.rotation.x = -0.55; g.add(tile);
                 } else {
                     const dot = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), new THREE.MeshBasicMaterial({ color: '#ffffff' })); dot.position.copy(p); g.add(dot);
                 }
@@ -287,7 +270,7 @@
             const slab = new THREE.Mesh(new THREE.BoxGeometry(w, 0.08, d), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.1, depthWrite: false }));
             g.add(slab, (() => { const e = wire(new THREE.BoxGeometry(w, 0.08, d), 0.55); return e; })());
             // text on the slab (top-left)
-            const cv = document.createElement('canvas'), cw = 760, gx = cv.getContext('2d'); gx.font = F(400, 36);
+            const cv = document.createElement('canvas'), cw = 660, gx = cv.getContext('2d'); gx.font = F(400, 36);
             const lines = wrap(gx, c.text, cw - 60); cv.width = cw; cv.height = 70 + 62 + lines.length * 48 + 110;
             gx.textBaseline = 'top'; gx.font = F(600, 40); gx.fillStyle = '#ffffff'; gx.fillText('▸ ' + c.title, 20, 30);
             gx.font = F(400, 34); gx.fillStyle = 'rgba(255,255,255,0.82)'; lines.forEach((l, i) => gx.fillText(l, 52, 92 + i * 48));
@@ -296,25 +279,29 @@
             const tw = 6.2, th = tw * cv.height / cv.width;
             const tm = new THREE.Mesh(new THREE.PlaneGeometry(tw, th), new THREE.MeshBasicMaterial({ map: tex(cv), transparent: true, depthWrite: false }));
             tm.rotation.x = -Math.PI / 2; tm.position.set(-w / 2 + 0.3 + tw / 2, 0.05, -d / 2 + 0.25 + th / 2); g.add(tm);
-            if (c.img) {
-                const t = await loadTex(IMG(c.img)); if (t) {
-                    const iw = 4.6, ih = iw * t.image.height / t.image.width, tilt = 1.15;
-                    const stand = new THREE.Group(); stand.position.set(w / 2 - iw / 2 - 0.4, 0.05, d / 2 - 0.6); stand.rotation.x = -(Math.PI / 2 - tilt) * 0 ; // base on the slab
-                    const pane = new THREE.Group(); pane.rotation.x = -(Math.PI / 2) + tilt; // lean back
-                    const back = new THREE.Mesh(new THREE.BoxGeometry(iw + 0.16, ih + 0.16, 0.06), new THREE.MeshStandardMaterial({ color: '#0c1020', roughness: 0.4 }));
-                    const pic = new THREE.Mesh(new THREE.PlaneGeometry(iw, ih), new THREE.MeshBasicMaterial({ map: t })); pic.position.z = 0.035;
-                    back.position.y = ih / 2; pic.position.y = ih / 2; pane.add(back, pic);
-                    // pane is rotated so its local +Y leans away from the camera and its face looks back at it
-                    pane.rotation.x = -(Math.PI / 2 - tilt);
-                    stand.add(pane, shadow(iw * 1.3, 2.2, 0.8)); g.add(stand);
-                }
+            let extra = 0;
+            if (c.points) {
+                const pc = document.createElement('canvas'), pg = pc.getContext('2d'), PW = 600, pad = 38, lh = 42;
+                pg.font = F(500, 33); const rows = c.points.map((p) => wrap(pg, p, PW - pad * 2 - 40));
+                pc.width = PW; pc.height = pad + 34 + 26 + rows.reduce((n, r) => n + r.length * lh + 16, 0) + pad - 16;
+                pg.fillStyle = '#ffffff'; pg.beginPath(); pg.roundRect(0, 0, pc.width, pc.height, 30); pg.fill();
+                pg.textBaseline = 'top'; pg.font = F(600, 24); pg.fillStyle = '#5a63a8'; pg.fillText((c.label || c.title).toUpperCase(), pad, pad);
+                let y = pad + 34 + 26;
+                rows.forEach((r) => { pg.fillStyle = '#ff6b1a'; pg.beginPath(); pg.arc(pad + 8, y + 17, 6, 0, Math.PI * 2); pg.fill();
+                    pg.font = F(500, 33); pg.fillStyle = '#141a3a'; r.forEach((l, j) => pg.fillText(l, pad + 36, y + j * lh)); y += r.length * lh + 16; });
+                const iw = 5.2, ih = iw * pc.height / pc.width, tilt = 1.15; extra = ih * 0.55;
+                const stand = new THREE.Group(); stand.position.set(w / 2 - iw / 2 - 0.4, 0.05, d / 2 - 0.6);
+                const pane = new THREE.Group();
+                const pic = new THREE.Mesh(new THREE.PlaneGeometry(iw, ih), new THREE.MeshBasicMaterial({ map: tex(pc), transparent: true })); pic.position.y = ih / 2; pane.add(pic);
+                pane.rotation.x = -(Math.PI / 2 - tilt);
+                stand.add(pane, shadow(iw * 1.3, 2.2, 0.8)); g.add(stand);
             }
             if (c.grid) {
                 const cols = 6, tile = 1.55, gap = 0.28, ox = -((cols - 1) * (tile + gap)) / 2;
                 c.grid.forEach((id, k) => {
-                    const r = Math.floor(k / cols), col = k % cols; if (!thumbs[id]) return;
-                    const m = new THREE.Mesh(new THREE.PlaneGeometry(tile, tile), new THREE.MeshBasicMaterial({ map: thumbs[id], transparent: true, opacity: 0.85 }));
-                    m.rotation.x = -Math.PI / 2; m.position.set(ox + col * (tile + gap), 0.06, -d / 2 + 0.25 + th + 0.5 + tile / 2 + r * (tile + gap)); g.add(m);
+                    const r = Math.floor(k / cols), col = k % cols;
+                    const m = new THREE.Mesh(new THREE.PlaneGeometry(tile, tile * 0.42), new THREE.MeshBasicMaterial({ map: wordTile(id, true).map, transparent: true }));
+                    m.rotation.x = -Math.PI / 2; m.position.set(ox + col * (tile + gap), 0.06, -d / 2 + 0.25 + th + 0.5 + tile / 2 + r * (tile * 0.42 + gap)); g.add(m);
                 });
                 const bc = document.createElement('canvas'), bg = bc.getContext('2d'); bg.font = F(500, 34); const blines = wrap(bg, c.bubble, 560);
                 bc.width = 640; bc.height = 50 + blines.length * 46; bg.fillStyle = '#ffffff'; bg.beginPath(); bg.roundRect(0, 0, bc.width, bc.height, 28); bg.fill();
@@ -324,7 +311,7 @@
             }
             // callout anchor: the slab's left-near corner
             labels.push({ chapter: chapterIndex, text: c.title, anchor: at(s + d - 0.2, -w / 2, 0.1), s: s + d });
-            return d;
+            return d + extra;
         }
 
         // Wireframe building beside the runway, with measurement notes
@@ -344,16 +331,19 @@
         const intro = text3d('AGENTIZED', 2.3, 0.35); intro.rotation.y = Math.PI / 2 - 0.1; // reads along the runway, standing up
         const ib = intro.geometry.boundingBox; intro.position.set(-W / 2 + 1.0, 0, 0);
         const ig = place(new THREE.Group(), s, 0, 0); ig.add(intro, (() => { const sh = shadow(3.4, ib.max.x + 2, 0.9); sh.position.set(-W / 2 + 2.2, 0.012, -ib.max.x / 2); return sh; })());
-        const bookTex = await loadTex(IMG('book-cover-agent-shock'));
+        const bookTex = (() => { const c = document.createElement('canvas'); c.width = 400; c.height = 600; const g = c.getContext('2d');
+            g.fillStyle = '#0b1230'; g.fillRect(0, 0, 400, 600); g.fillStyle = '#ffffff'; g.font = F(800, 92); g.fillText('AGENT', 30, 210);
+            g.fillStyle = '#3d8bff'; g.fillText('SHOCK', 30, 305); g.fillStyle = 'rgba(255,255,255,0.8)'; g.font = F(500, 26);
+            g.fillText('Jas Dhillon', 32, 500); g.fillText('Mark Fidelman', 32, 536); g.fillStyle = '#ff6b1a'; g.fillRect(32, 340, 90, 6); return tex(c); })();
         const book = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.26, 0.22), [side, side, side, side, new THREE.MeshBasicMaterial({ map: bookTex }), side]);
         const bg2 = place(new THREE.Group(), s + 3.5, -W / 2 + 6, 0); book.position.y = 1.13; book.rotation.y = 0.35; bg2.add(book, shadow(2.4, 1.6, 0.9));
         const shelf = (ss, w2, d2, h) => { const gg = place(new THREE.Group(), ss, -W / 2 + 6, 0); const b = new THREE.Mesh(new THREE.BoxGeometry(w2, h, d2), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.12, depthWrite: false })); b.position.y = h / 2; gg.add(b, wire(new THREE.BoxGeometry(w2, h, d2), 0.5).translateY(h / 2)); };
         shelf(s + 6.4, 3.2, 2.6, 0.5); shelf(s + 9.4, 3.2, 2.6, 0.25);
         // the big cluster: one sub-cluster per step, wired to a centre
         const centre = place(new THREE.Group(), s + 11, 2.6, 0);
-        const subs = CHAPTERS.map((ch, i) => { const a = -Math.PI * 0.9 + i * 0.45 * Math.PI, rr = 4.2; return { x: 2.6 + Math.cos(a) * rr, ds: Math.sin(a) * rr * 0.9, ch, i }; });
+        const subs = CHAPTERS.map((ch, i) => { const a = -Math.PI * 0.85 + i * 0.34 * Math.PI, rr = 5; return { x: 2.6 + Math.cos(a) * rr, ds: Math.sin(a) * rr * 0.9, ch, i }; });
         centre.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(subs.flatMap((p) => [new THREE.Vector3(0, 0.9, 0), new THREE.Vector3(p.x - 2.6, 0.9, -p.ds)])), lineMat(0.5)));
-        subs.forEach((p) => cluster(s + 11 + p.ds, p.x, p.ch.thumbs.slice(0, 3), `0${p.i + 1} ${p.ch.name}`, 1.7));
+        subs.forEach((p) => cluster(s + 11 + p.ds, p.x, p.ch.tags.slice(0, 3), `0${p.i + 1} ${p.ch.name}`, 1.7));
         // an exponential curve of dots on the floor
         const ex = []; for (let k = 0; k <= 26; k++) { const u = k / 26; ex.push(at(s + 17.5 - Math.pow(u, 2.6) * 7, -4 + u * 10, 0.02)); }
         scene.add(new THREE.Points(new THREE.BufferGeometry().setFromPoints(ex), new THREE.PointsMaterial({ color: '#ffffff', size: 0.16 })));
@@ -363,7 +353,7 @@
         const chapterStart = [];
         for (const [i, ch] of CHAPTERS.entries()) {
             const s0 = s; chapterStart.push(s0);
-            cluster(s0 + 1.5, 1.2, ch.thumbs, ch.name, 2.4);
+            cluster(s0 + 1.5, 1.2, ch.tags, ch.name, 2.4);
             const t = text3d(ch.name, 1.7, 0.45); t.rotation.x = -Math.PI / 2; const tb = t.geometry.boundingBox;
             const tg = place(new THREE.Group(), s0 + 7.2, 0, 0); t.position.set(-W / 2 + 1.6, 0.02, 0); tg.add(t);
             const sh = shadow(tb.max.x + 1.6, 3, 0.9); sh.position.set(-W / 2 + 1.6 + tb.max.x / 2 + 0.4, 0.012, -0.6); tg.add(sh);
