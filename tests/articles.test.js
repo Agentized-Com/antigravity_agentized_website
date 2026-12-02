@@ -11,7 +11,7 @@ mock.module("@vercel/blob", {
     async put(pathname, body, opts) {
       if (blobs.has(pathname) && !opts.allowOverwrite) throw new Error(`blob exists: ${pathname}`);
       const data = typeof body === "string" ? Buffer.from(body) : Buffer.from(body);
-      const host = opts.access === "private" ? "x.private.blob.vercel-storage.com" : "x.public.blob.vercel-storage.com";
+      const host = `x.${opts.access}.blob.vercel-storage.com`;
       const b = { pathname, url: `https://${host}/${pathname}`, downloadUrl: `https://${host}/${pathname}?download=1`, data, contentType: opts.contentType, access: opts.access, uploadedAt: new Date(Date.now() + n++) };
       blobs.set(pathname, b);
       return { pathname, url: b.url, downloadUrl: b.downloadUrl, contentType: b.contentType };
@@ -22,7 +22,7 @@ mock.module("@vercel/blob", {
     async get(pathname, { access }) {
       const b = blobs.get(pathname);
       if (!b || b.access !== access) return null;
-      return { statusCode: 200, stream: new Response(b.data).body, blob: { pathname } };
+      return { statusCode: 200, stream: new Response(b.data).body, blob: { pathname, contentType: b.contentType } };
     },
     async del(url) { for (const [k, b] of blobs) if (b.url === url) blobs.delete(k); },
     async head() { throw new Error("not used"); },
@@ -81,7 +81,7 @@ test("REST: author lookup, code email, image upload, publish, single use", async
   const code = codeFrom(emails[0]);
   assert.match(code, /^[A-Z2-9]{8}$/);
   const pending = [...blobs.values()].find((b) => b.pathname.startsWith("pending/MARK/"));
-  assert.equal(pending.access, "private", "codes must be stored privately");
+  assert.ok([...blobs.values()].every((b) => b.access === "private"), "everything is stored privately");
   assert.ok(!pending.data.toString().includes(code), "the plain code must not be stored");
 
   const imgReq = { author_first_name: "Mark", request_id: rc.json.request_id };
@@ -126,13 +126,20 @@ test("REST: reading, and the rendered article page", async () => {
   assert.match(html.text, /<h2>The short version<\/h2>/);
   assert.ok(!html.text.includes("<script>alert"), "raw HTML from markdown must not run");
   assert.match(html.text, /&lt;script&gt;alert/);
-  assert.match(html.text, /<img src="https:\/\/x\.public\.blob\.vercel-storage\.com\/images\/[^"]+\.png" alt="chart" loading="lazy">/);
+  assert.match(html.text, /<img src="https:\/\/www\.agentized\.com\/media\/images\/[^"]+\.png" alt="chart" loading="lazy">/);
   assert.match(html.text, /<a href="\/scorecard">Read the scorecard<\/a>/);
   assert.match(html.text, /<a href="https:\/\/example\.com" rel="noopener" target="_blank">/);
   assert.match(html.text, /"@type": "Article"/);
   assert.match(html.text, /By Mark Fidelman · /);
   assert.match(html.text, /<a href="\/articles" class="active">Articles<\/a>/);
   assert.equal((await call(page, req("/api/article-page?slug=missing"))).status, 404);
+
+  const media = await import("../api/media.js");
+  const imgPath = [...blobs.keys()].find((k) => k.startsWith("images/"));
+  const m = await media.default.fetch(new Request(`https://www.agentized.com/api/media?path=${imgPath}`));
+  assert.equal(m.status, 200);
+  assert.equal(m.headers.get("content-type"), "image/png");
+  assert.equal((await media.default.fetch(new Request("https://www.agentized.com/api/media?path=pending/MARK/x.json"))).status, 404, "only images are served");
 
   const sm = await call(sitemap, req("/api/articles-sitemap"));
   assert.match(sm.text, /<loc>https:\/\/www\.agentized\.com\/articles\/what-mid-size-companies-get-wrong-about-ai-agents<\/loc>/);

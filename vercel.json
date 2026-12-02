@@ -71,6 +71,10 @@
     {
       "source": "/articles-sitemap.xml",
       "destination": "/api/articles-sitemap"
+    },
+    {
+      "source": "/media/:path*",
+      "destination": "/api/media?path=:path*"
     }
   ],
   "redirects": [
