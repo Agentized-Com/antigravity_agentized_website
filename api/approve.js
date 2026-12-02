@@ -1,6 +1,6 @@
 // /approve (vercel.json rewrites it here): the author's approval page.
 //   GET  ?a=<author>&d=<draft id>&t=<token>  -> preview with Publish / Don't publish buttons (opening it changes nothing)
-//   POST a, d, t, action=publish|decline|delete|keep
+//   POST a, d, t, action=publish|publish_trust|decline|delete|keep   (publish also applies an edit request)
 //        publish -> live (redirects to the article); publish_trust -> same, and this agent may publish without asking
 //        from now on; delete -> removed; decline / keep -> nothing changes
 //   GET  ?a=<author>&g=<agent>&t=<token>  -> "Stop auto-publishing" page (link in each auto-post email); POST action=revoke
@@ -43,16 +43,19 @@ export default {
           return page(messagePage("Auto-publishing is off", "This agent will need your approval by email before it can publish again.", { href: "/articles", label: "See all articles" }));
         }
         if (action === "decline" || action === "keep") {
-          await rejectDraft(params, { store });
-          return action === "keep"
-            ? page(messagePage("Kept", "The article was not deleted. It is still on the site.", { href: "/articles", label: "See all articles" }))
-            : page(messagePage("Not published", "The article was declined and will not appear on the site.", { href: "/articles", label: "See all articles" }));
+          const { status } = await rejectDraft(params, { store });
+          const all = { href: "/articles", label: "See all articles" };
+          if (status === "kept") return page(messagePage("Kept", "The article was not deleted. It is still on the site.", all));
+          if (status === "unchanged") return page(messagePage("Not changed", "The changes were declined. The live article stays as it was.", all));
+          return page(messagePage("Not published", "The article was declined and will not appear on the site.", all));
         }
+        if (!["publish", "publish_trust", "delete"].includes(action)) return page(messagePage("Unknown action", "Please use the buttons on the preview page."), 400);
         const result = await approveDraft({ ...params, trust: action === "publish_trust" }, { store });
         const changed = result.status === "deleted" ? `https://www.agentized.com/articles/${result.slug}` : result.url;
         await notifySearchEngines([changed, "https://www.agentized.com/articles"]);
         if (result.status === "deleted") {
-          return page(messagePage("Deleted", "The article was removed from agentized.com. It may take a minute or two to disappear everywhere.", { href: "/articles", label: "See all articles" }));
+          return page(messagePage("Deleted", "The article was removed from agentized.com. It may take a minute or two to disappear everywhere." +
+            (result.trusted ? " This agent can now publish, change and delete your articles without asking." : ""), { href: "/articles", label: "See all articles" }));
         }
         return new Response(null, { status: 303, headers: { Location: result.url, "Cache-Control": "no-store" } });
       }

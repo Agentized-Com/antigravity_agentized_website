@@ -1,6 +1,14 @@
 {
   "rewrites": [
     {
+      "source": "/api/edit",
+      "destination": "/api/articles?op=edit"
+    },
+    {
+      "source": "/api/reset-key",
+      "destination": "/api/submissions?op=reset"
+    },
+    {
       "source": "/solutions",
       "destination": "/solutions.html"
     },

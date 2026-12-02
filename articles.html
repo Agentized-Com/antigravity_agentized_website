@@ -44,34 +44,58 @@
         .news-sub { display: flex; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; font-size: 0.78rem; letter-spacing: 0.04em;
             text-transform: uppercase; color: var(--graphite); padding: 8px 0; border-top: 3px double var(--graphite); border-bottom: 1px solid var(--graphite); }
         .news-sub a { color: inherit; }
+        .news-tagline { font-family: var(--font-editorial); font-style: italic; font-size: 1.15rem; color: #444; text-align: center; max-width: none; margin: -6px auto var(--space-4); }
         .news-front { background: #fff; padding: var(--space-6) 0 var(--space-8); }
         .news-front[hidden] { display: none; }
-        .news-top { display: grid; grid-template-columns: 2fr 1fr; gap: 0; }
-        .news-lead { padding-right: var(--space-6); border-right: 1px solid rgba(23,32,42,0.18); }
-        .news-side { padding-left: var(--space-6); }
-        .news-item { padding: var(--space-4) 0; border-bottom: 1px solid rgba(23,32,42,0.18); }
-        .news-side .news-item:first-child { padding-top: 0; }
-        .news-side .news-item:last-child { border-bottom: 0; }
-        .news-front a.news-link { color: inherit; text-decoration: none; display: block; }
+        .news-front a.news-link { color: inherit; text-decoration: none; }
         .news-front a.news-link:hover h2, .news-front a.news-link:hover h3 { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
-        .news-kicker { display: block; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--agent-blue-deep); margin-bottom: 6px; }
-        .news-lead img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; margin-bottom: var(--space-4); }
-        .news-lead h2 { font-family: var(--font-editorial); font-weight: 700; font-size: clamp(1.9rem, 3.2vw, 2.7rem); line-height: 1.12; margin: 0 0 var(--space-3); color: var(--graphite); }
-        .news-item h3 { font-family: var(--font-editorial); font-weight: 600; font-size: 1.25rem; line-height: 1.22; margin: 0 0 6px; color: var(--graphite); }
-        .news-item img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; margin-bottom: var(--space-3); }
-        .news-dek { font-family: var(--font-editorial); font-size: 1.15rem; line-height: 1.5; color: #333; margin: 0 0 var(--space-3); }
-        .news-item .news-dek { font-size: 0.98rem; margin-bottom: 6px; }
-        .news-byline { font-size: 0.75rem; letter-spacing: 0.03em; text-transform: uppercase; color: var(--slate); margin: 0; }
-        .news-more { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: var(--space-6); border-top: 3px double var(--graphite); }
-        .news-more .news-item { padding: var(--space-4) var(--space-5); border-bottom: 0; border-right: 1px solid rgba(23,32,42,0.18); }
-        .news-more .news-item:nth-child(4n) { border-right: 0; padding-right: 0; }
-        .news-more .news-item:nth-child(4n+1) { padding-left: 0; }
-        @media (max-width: 900px) {
-            .news-top { grid-template-columns: 1fr; }
-            .news-lead { padding-right: 0; border-right: 0; border-bottom: 1px solid rgba(23,32,42,0.18); padding-bottom: var(--space-5); }
-            .news-side { padding-left: 0; padding-top: var(--space-4); }
-            .news-more { grid-template-columns: repeat(2, 1fr); }
-            .news-more .news-item, .news-more .news-item:nth-child(n) { padding: var(--space-4) var(--space-4) var(--space-4) 0; border-right: 0; border-bottom: 1px solid rgba(23,32,42,0.18); }
+        .news-rule { border-right: 1px solid rgba(23,32,42,0.18); }
+
+        /* Top: lead text | lead image | right column */
+        .news-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr); }
+        .news-top.no-image { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+        .news-lead-text { padding-right: var(--space-5); }
+        .news-lead-media { padding-right: var(--space-5); }
+        .news-top.no-image .news-lead-text { padding-right: var(--space-6); }
+        .news-lead-media img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; display: block; }
+        .news-lead-text h2 { font-family: var(--font-editorial); font-weight: 400; font-size: clamp(1.7rem, 2.4vw, 2.2rem); line-height: 1.15; margin: 0 0 var(--space-3); color: #111; }
+        .news-top.no-image .news-lead-text h2 { font-size: clamp(2rem, 3.4vw, 3rem); }
+        .news-dek { font-size: 1rem; line-height: 1.5; color: #555; margin: 0 0 var(--space-3); }
+        .news-top.no-image .news-dek { font-size: 1.15rem; }
+        .news-byline { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; line-height: 1.35; color: #444; margin: 0; max-width: none; }
+        .news-byline time { color: var(--slate); }
+        .news-kicker { display: block; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--agent-blue-deep); margin-bottom: 8px; }
+
+        /* Author photos: round; initials when there is no photo */
+        .news-face { flex: none; border-radius: 50%; object-fit: cover; background: #e9eef3; color: var(--graphite); display: inline-flex; align-items: center; justify-content: center; font-weight: 700; }
+        .news-face-sm { width: 26px; height: 26px; font-size: 0.62rem; }
+        .news-face-lg { width: 60px; height: 60px; font-size: 1rem; }
+
+        .news-side { padding-left: var(--space-5); }
+        .news-side-label { display: inline-block; font-weight: 700; font-size: 0.95rem; color: var(--graphite); text-decoration: underline; text-underline-offset: 4px; margin-bottom: var(--space-4); }
+        .news-side-item { display: flex; gap: var(--space-3); justify-content: space-between; padding: var(--space-4) 0; border-bottom: 1px solid rgba(23,32,42,0.15); }
+        .news-side-item:first-of-type { padding-top: 0; }
+        .news-side-item:last-child { border-bottom: 0; }
+        .news-author { display: block; font-size: 0.85rem; color: #555; margin-bottom: 4px; }
+        .news-side-item h3 { font-family: var(--font-editorial); font-weight: 400; font-size: 1.2rem; line-height: 1.22; margin: 0; color: #111; }
+        .news-side-item time { display: block; font-size: 0.8rem; color: var(--slate); margin-top: 8px; }
+
+        /* Below: the rest, four across */
+        .news-more { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: var(--space-6); border-top: 1px solid var(--graphite); padding-top: var(--space-5); }
+        .news-card { padding: 0 var(--space-5); border-right: 1px solid rgba(23,32,42,0.15); }
+        .news-card:nth-child(4n) { border-right: 0; padding-right: 0; }
+        .news-card:nth-child(4n+1) { padding-left: 0; }
+        .news-card img.news-thumb { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; display: block; margin-bottom: var(--space-3); }
+        .news-card h3 { font-family: var(--font-editorial); font-weight: 400; font-size: 1.2rem; line-height: 1.22; margin: 0 0 var(--space-3); color: #111; }
+
+        @media (max-width: 1000px) {
+            .news-top, .news-top.no-image { grid-template-columns: 1fr; }
+            .news-lead-media { order: -1; padding-right: 0; margin-bottom: var(--space-4); }
+            .news-lead-text { padding-right: 0; padding-bottom: var(--space-5); }
+            .news-rule { border-right: 0; }
+            .news-side { padding-left: 0; border-top: 1px solid var(--graphite); padding-top: var(--space-5); }
+            .news-more { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--space-5); }
+            .news-card, .news-card:nth-child(n) { padding: 0 var(--space-4) 0 0; border-right: 0; }
         }
         @media (max-width: 560px) { .news-more { grid-template-columns: 1fr; } .news-topline input[type=email] { width: 160px; } }
     </style>
@@ -113,8 +137,9 @@
                 </form>
             </div>
             <h1 class="news-title">Agentized Articles</h1>
+            <p class="news-tagline">Plain answers about AI agents for business</p>
             <div class="news-sub">
-                <span>AI agents for business: strategy, costs and how to start</span>
+                <span>Strategy · Costs · Getting started · Governance</span>
                 <span><a href="#guides">Guides and rankings</a> · <a href="/articles/feed.xml">RSS</a></span>
             </div>
         </div>

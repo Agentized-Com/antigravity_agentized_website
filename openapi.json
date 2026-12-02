@@ -3,7 +3,7 @@
   "info": {
     "title": "Agentized Articles API",
     "version": "2.0.0",
-    "description": "Publish articles to https://www.agentized.com/articles. (1) GET /api/guidelines and follow them: every number and claim needs an inline link to its original source, every article ends with a '## Sources' section, and nothing about Agentized's clients, results or prices may be invented. (2) Optionally POST /api/images for any images. (3) POST /api/articles with dry_run: true to check the article and fix any warnings. (4) POST /api/articles without dry_run: it is saved as a draft and the author is emailed a preview with a Publish button; it goes live when they click Publish. (5) Optionally GET /api/submissions to see whether it was published. Approval links expire after 72 hours. An MCP server with the same tools is at /api/mcp. To delete a published article, POST /api/delete with its slug: the article's author gets an email with a Delete button, and it is removed only when they click it. Auto-publish: send the same private agent_id (24-200 characters) with every POST /api/articles. If the author picks \"Publish, and don't ask next time\" on one preview, later articles with that agent_id are published immediately (201, status \"published\" with url), up to 5 a day. The same trusted agent_id also deletes that author's articles right away with POST /api/delete (up to 5 a day)."
+    "description": "Publish articles to https://www.agentized.com/articles. (1) GET /api/guidelines and follow them: every number and claim needs an inline link to its original source, every article ends with a '## Sources' section, and nothing about Agentized's clients, results or prices may be invented. (2) Optionally POST /api/images for any images. (3) POST /api/articles with dry_run: true to check the article and fix any warnings. (4) POST /api/articles without dry_run: it is saved as a draft and the author is emailed a preview with a Publish button; it goes live when they click Publish. (5) Optionally GET /api/submissions to see whether it was published. Approval links expire after 72 hours. An MCP server with the same tools is at /api/mcp. To delete a published article, POST /api/delete with its slug: the article's author gets an email with a Delete button, and it is removed only when they click it. Auto-publish: send the same private agent_id (24-200 characters) with every POST /api/articles. If the author picks \"Publish, and don't ask next time\" on one preview, later articles with that agent_id are published immediately (201, status \"published\" with url), up to 5 a day. The same trusted agent_id also deletes that author's articles right away with POST /api/delete (up to 5 a day). To change a published article, POST /api/edit with its slug and only the fields to change: the author gets a preview with an Update button, or it changes right away for a trusted agent_id (10 a day). If the user asks to go back to manual approval, POST /api/reset-key with author_first_name and agent_id; only do this when the user asks."
   },
   "servers": [
     {
@@ -321,6 +321,108 @@
           },
           "429": {
             "description": "Too many requests waiting for this author"
+          }
+        }
+      }
+    },
+    "/api/edit": {
+      "post": {
+        "operationId": "editArticle",
+        "summary": "Change a published article (same approval as publishing)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "slug"
+                ],
+                "properties": {
+                  "slug": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "summary": {
+                    "type": "string"
+                  },
+                  "body_markdown": {
+                    "type": "string",
+                    "description": "The full new body, not a diff."
+                  },
+                  "cover_image_url": {
+                    "type": "string"
+                  },
+                  "tags": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "dry_run": {
+                    "type": "boolean"
+                  },
+                  "agent_id": {
+                    "type": "string",
+                    "minLength": 24,
+                    "maxLength": 200,
+                    "description": "The same agent_id you publish with."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated right away (trusted agent_id), or dry-run result"
+          },
+          "202": {
+            "description": "Approval email sent; returns draft_id"
+          },
+          "400": {
+            "description": "Nothing changed, or invalid fields"
+          },
+          "404": {
+            "description": "No published article with that slug"
+          }
+        }
+      }
+    },
+    "/api/reset-key": {
+      "post": {
+        "operationId": "resetAgentKey",
+        "summary": "Switch back to manual approval for this agent_id. Only when the user asks.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "author_first_name",
+                  "agent_id"
+                ],
+                "properties": {
+                  "author_first_name": {
+                    "type": "string"
+                  },
+                  "agent_id": {
+                    "type": "string",
+                    "minLength": 24,
+                    "maxLength": 200,
+                    "description": "The same agent_id you publish with."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "status reset (it was trusted, now it is not) or not_trusted (nothing changed)"
           }
         }
       }

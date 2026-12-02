@@ -165,7 +165,7 @@ test("MCP: handshake, tools, submit and publish; duplicate titles get new slugs"
   assert.equal((await mcp.default.fetch(req("/api/mcp", { method: "POST", body: { jsonrpc: "2.0", method: "notifications/initialized" } }))).status, 202);
 
   const tools = await rpc({ jsonrpc: "2.0", id: 2, method: "tools/list" });
-  assert.deepEqual(tools.json.result.tools.map((t) => t.name), ["get_writing_guidelines", "upload_image", "submit_article", "get_submission", "request_delete_article", "list_articles", "get_article"]);
+  assert.deepEqual(tools.json.result.tools.map((t) => t.name), ["get_writing_guidelines", "upload_image", "submit_article", "get_submission", "edit_article", "reset_agent_key", "request_delete_article", "list_articles", "get_article"]);
   const g = await rpc({ jsonrpc: "2.0", id: 9, method: "tools/call", params: { name: "get_writing_guidelines", arguments: {} } });
   assert.match(g.json.result.structuredContent.guidelines, /## 1\. Sources and facts/);
 
@@ -362,4 +362,58 @@ test("Auto-publish: approve once with \"don't ask next time\", then the agent po
   const off = await call(approve, form({ a: "mark", g: stop.searchParams.get("g"), t: stop.searchParams.get("t"), action: "revoke" }));
   assert.match(off.text, /Auto-publishing is off/);
   assert.equal([...blobs.keys()].filter((k) => k.startsWith("trust/")).length, 0);
+});
+
+test("Edit: email preview → Update (same URL, updated date); trusted agent edits directly; reset_agent_key; videos", async () => {
+  for (const b of [...blobs.keys()]) if (b.startsWith("drafts/") || b.startsWith("trust/")) blobs.delete(b);
+  const AGENT = "edit-test-private-agent-id-000000001";
+  const body = (extra = "") => "## Intro\n\nA plain article about agents.\n\n" + extra + "\n\n## Sources\n\n- [Example](https://example.com)";
+  const pub = await call(mcp, req("/api/mcp", { method: "POST", body: { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "submit_article",
+    arguments: { author_first_name: "Mark", title: "Edit Me Article", summary: "Before.", body_markdown: body(), agent_id: AGENT } } } }));
+  assert.ok(!pub.json.result.isError, pub.text);
+  await call(approve, form({ ...paramsFrom(linkFrom(emails.at(-1))), action: "publish" })); // plain Publish: not trusted
+  const slug = "edit-me-article";
+  const editReq = (fields) => call(articles, req("/api/articles?op=edit", { method: "POST", body: { slug, ...fields } }));
+
+  assert.equal((await editReq({ summary: "Before." })).status, 400, "nothing changed");
+  assert.equal((await editReq({ summary: "x", dry_run: true })).json.changed[0], "summary");
+
+  // Not trusted: email with a preview of the new version; the live page does not change until Update.
+  const video = "https://www.youtube.com/watch?v=dQw4w9WgXcQ\n\n<iframe src=\"https://evil.example/x\"></iframe>";
+  const e1 = await editReq({ summary: "After.", body_markdown: body(video), agent_id: AGENT });
+  assert.equal(e1.status, 202, e1.text);
+  assert.match(e1.json.warnings.join(" "), /Only YouTube, Vimeo and Loom/);
+  assert.match(emails.at(-1).subject, /^Approve changes: Edit Me Article/);
+  const link = new URL(emails.at(-1).text.match(/Review the changes: (\S+)/)[1]);
+  const preview = await call(approve, new Request(link));
+  assert.match(preview.text, /Update this article\? Changed: summary, text\./);
+  assert.match(preview.text, /Update, and don&#39;t ask next time|Update, and don't ask next time/);
+  assert.match(preview.text, /youtube-nocookie\.com\/embed\/dQw4w9WgXcQ/, "the preview shows the video");
+  assert.match((await call(page, req(`/api/article-page?slug=${slug}`))).text, /Before\./, "live page unchanged before Update");
+  const ok = await call(approve, form({ ...paramsFrom(link), action: "publish_trust" }));
+  assert.equal(ok.status, 303);
+  assert.equal(ok.headers.get("location"), `${SITE}/articles/${slug}`, "same URL");
+  const live = await call(page, req(`/api/article-page?slug=${slug}`));
+  assert.match(live.text, /After\./);
+  assert.match(live.text, /<iframe src="https:\/\/www\.youtube-nocookie\.com\/embed\/dQw4w9WgXcQ"/);
+  assert.match(live.text, /&lt;iframe src=&quot;https:\/\/evil\.example/, "other iframes are text");
+  assert.match(live.text, /"dateModified": "20/);
+  assert.match((await call(page, req(`/api/article-page?slug=${slug}.md`))).text, /\[YouTube video\]|https:\/\/www\.youtube\.com\/watch\?v=dQw4w9WgXcQ/);
+  assert.match((await call(approve, new Request(link))).text, /already live/, "used link");
+
+  // Trusted now (picked "don't ask next time"): edits go live right away.
+  const e2 = await editReq({ title: "Edit Me Article, Revised", agent_id: AGENT });
+  assert.equal(e2.status, 200, e2.text);
+  assert.equal(e2.json.status, "updated");
+  assert.match(emails.at(-1).subject, /^Updated: Edit Me Article, Revised/);
+  assert.match((await call(page, req(`/api/article-page?slug=${slug}`))).text, /Edit Me Article, Revised/);
+
+  // reset_agent_key (MCP): back to manual approval; the author is told.
+  const reset = await call(mcp, req("/api/mcp", { method: "POST", body: { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "reset_agent_key",
+    arguments: { author_first_name: "Mark", agent_id: AGENT } } } }));
+  assert.equal(reset.json.result.structuredContent.status, "reset", reset.text);
+  assert.equal(emails.at(-1).subject, "Auto-publishing is off");
+  assert.equal((await editReq({ summary: "Again.", agent_id: AGENT })).status, 202, "needs approval again");
+  const again = await call(submissions, new Request(`${SITE}/api/submissions?op=reset`, { method: "POST", body: JSON.stringify({ author_first_name: "Mark", agent_id: AGENT }) }));
+  assert.equal(again.json.status, "not_trusted");
 });

@@ -2,7 +2,7 @@
 // No API key: every article waits for its author to click Publish on the emailed preview, unless the author has
 // allowed that agent_id to publish without asking (see lib/articles.js).
 import {
-  ApiError, getArticle, getSubmission, listArticles, requestDeletion, submitArticle, uploadImage,
+  ApiError, editArticle, getArticle, getSubmission, listArticles, requestDeletion, resetAgentKey, submitArticle, uploadImage,
 } from "../lib/articles.js";
 import { GUIDELINES } from "../lib/guidelines.js";
 import { CORS, json, mailer, store } from "../lib/runtime.js";
@@ -18,14 +18,18 @@ const INSTRUCTIONS = `Publish articles to agentized.com/articles.
 4. submit_article (without dry_run). It is saved as a draft and the author gets an email with a "Review and publish"
    button. Nothing more is needed from you or the author besides that click.
 5. (optional) get_submission with the draft_id to see whether it has been published, and its URL.
+To change a published article, call edit_article with its slug and only the fields to change (dry_run works too).
+The author gets a preview of the new version with an Update button; the URL stays the same.
 To remove a published article, call request_delete_article with its slug. The article's author gets an email with a
 Delete button; it is removed only when they click it.
 Approval links expire after 72 hours.
 Auto-publish: send the same agent_id (a long random string you make once and keep private) with every submit_article.
 If the author picks "Publish, and don't ask next time" on one preview, your later articles go live right away
 (status "published" with its url), up to 5 a day. A dry run tells you whether auto_publish is on. Store the agent_id
-somewhere you will find it again; a new one means asking again. The same agent_id also lets you delete that
-author's articles right away with request_delete_article (up to 5 a day).`
+somewhere you will find it again; a new one means asking again. The same agent_id also lets you edit (10 a day) and
+delete (5 a day) that author's articles right away.
+If the user asks to go back to approving everything by email (manual approval), call reset_agent_key. Only call it
+when the user asks.`
 
 const TOOLS = [
   {
@@ -75,6 +79,32 @@ const TOOLS = [
     },
   },
   {
+    name: "edit_article",
+    description: "Change a published article. Send its slug and only the fields to change. The author is emailed a preview of the new version with an Update button, unless they already allowed your agent_id to act without asking: then it changes right away. The URL stays the same.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        slug: { type: "string", description: "The article's slug, from list_articles or its URL." },
+        title: { type: "string" }, summary: { type: "string" },
+        body_markdown: { type: "string", description: "The full new body (not a diff). Get the current one with get_article first." },
+        cover_image_url: { type: "string" },
+        tags: { type: "array", items: { type: "string" } },
+        dry_run: { type: "boolean", description: "true = only check the new version and return warnings and what changed; nothing is saved or emailed." },
+        agent_id: { type: "string", description: "The same agent_id you publish with." },
+      },
+      required: ["slug"],
+    },
+  },
+  {
+    name: "reset_agent_key",
+    description: "Turn off auto-publishing for your agent_id, so every article, edit and delete needs the author's approval by email again. Call this ONLY when the user asks to switch back to manual approval. The author is emailed that it is off.",
+    inputSchema: {
+      type: "object",
+      properties: { author_first_name: { type: "string" }, agent_id: { type: "string", description: "The agent_id you publish with." } },
+      required: ["author_first_name", "agent_id"],
+    },
+  },
+  {
     name: "request_delete_article",
     description: "Delete a published article. Its author is emailed a Delete button and it is removed when they click it, unless the author already allowed your agent_id to act without asking: then it is deleted right away.",
     inputSchema: { type: "object", properties: { slug: { type: "string", description: "The article's slug, from list_articles or its URL." }, agent_id: { type: "string", description: "Optional. The same agent_id you publish with. If the author already allowed it to act without asking, the article is deleted right away." } }, required: ["slug"] },
@@ -97,6 +127,8 @@ const RUN = {
   submit_article: (a) => submitArticle(a, { store, mailer }),
   get_submission: (a) => getSubmission(a, { store }),
   request_delete_article: (a) => requestDeletion(a, { store, mailer }),
+  edit_article: (a) => editArticle(a, { store, mailer }),
+  reset_agent_key: (a) => resetAgentKey(a, { store, mailer }),
   list_articles: async () => ({ articles: await listArticles({ store }) }),
   get_article: async (a) => (await getArticle(a.slug, { store })) || Promise.reject(new ApiError(404, "No article with that slug.")),
 };
