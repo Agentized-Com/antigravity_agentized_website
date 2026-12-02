@@ -16,6 +16,7 @@
 # Pages (services.html is retired: /services and /services.html redirect to /consulting)
 !/index.html
 !/about.html
+!/archive-home.html
 !/articles.html
 !/assessment.html
 !/best-ai-consultants-small-business.html
@@ -30,10 +31,10 @@
 !/introduction.html
 !/platform.html
 !/resources.html
+!/pricing.html
 !/scorecard.html
 !/solutions.html
 !/thanks.html
-!/test1.html
 !/webmcp-test.html
 
 # Site assets
@@ -44,6 +45,7 @@
 !/llms-base.txt
 !/632f4c4b108de3261d07167e6a9d8fa3.txt
 !/openapi.json
+!/services.json
 !/og-image.png
 !/favicon.svg
 !/favicon.ico

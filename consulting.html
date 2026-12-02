@@ -30,6 +30,7 @@
     <link
         href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500&display=swap"
         rel="stylesheet">
+    <link rel="alternate" type="application/json" href="/services.json" title="Agentized services (machine-readable)">
     <link rel="stylesheet" href="style.css?v=59">
     <script type="application/ld+json">
     {
@@ -45,40 +46,126 @@
       "hasOfferCatalog": {
         "@type": "OfferCatalog",
         "name": "Agentized engagements",
+        "url": "https://www.agentized.com/pricing",
         "itemListElement": [
           {
             "@type": "Offer",
+            "url": "https://www.agentized.com/assessment",
+            "availability": "https://schema.org/InStock",
+            "priceSpecification": {
+              "@type": "PriceSpecification",
+              "description": "Pricing on request"
+            },
             "itemOffered": {
               "@type": "Service",
-              "name": "Agentic Value Assessment"
+              "@id": "https://www.agentized.com/pricing#assessment",
+              "name": "Agentic Value Assessment",
+              "description": "A paid diagnostic. It produces an opportunity map, a financial case, an architecture, a governance plan and a pilot plan.",
+              "provider": {
+                "@id": "https://www.agentized.com/#organization"
+              },
+              "areaServed": "US",
+              "additionalProperty": {
+                "@type": "PropertyValue",
+                "name": "Duration",
+                "value": "4–6 weeks"
+              }
             }
           },
           {
             "@type": "Offer",
+            "url": "https://www.agentized.com/consulting#offers",
+            "availability": "https://schema.org/InStock",
+            "priceSpecification": {
+              "@type": "PriceSpecification",
+              "description": "Pricing on request"
+            },
             "itemOffered": {
               "@type": "Service",
-              "name": "90-Day Agentic Value Pilot"
+              "@id": "https://www.agentized.com/pricing#pilot",
+              "name": "90-Day Agentic Value Pilot",
+              "description": "Builds and launches one to three production workflows with defined business and quality targets.",
+              "provider": {
+                "@id": "https://www.agentized.com/#organization"
+              },
+              "areaServed": "US",
+              "additionalProperty": {
+                "@type": "PropertyValue",
+                "name": "Duration",
+                "value": "12–14 weeks"
+              }
             }
           },
           {
             "@type": "Offer",
+            "url": "https://www.agentized.com/consulting#offers",
+            "availability": "https://schema.org/InStock",
+            "priceSpecification": {
+              "@type": "PriceSpecification",
+              "description": "Pricing on request"
+            },
             "itemOffered": {
               "@type": "Service",
-              "name": "Enterprise Agentization Program"
+              "@id": "https://www.agentized.com/pricing#enterprise",
+              "name": "Enterprise Agentization Program",
+              "description": "Deploys agents across several functions and sets up the operating model and governance to scale them.",
+              "provider": {
+                "@id": "https://www.agentized.com/#organization"
+              },
+              "areaServed": "US",
+              "additionalProperty": {
+                "@type": "PropertyValue",
+                "name": "Duration",
+                "value": "6–18 months"
+              }
             }
           },
           {
             "@type": "Offer",
+            "url": "https://www.agentized.com/consulting#offers",
+            "availability": "https://schema.org/InStock",
+            "priceSpecification": {
+              "@type": "PriceSpecification",
+              "description": "Pricing on request"
+            },
             "itemOffered": {
               "@type": "Service",
-              "name": "Managed Agentic Operations"
+              "@id": "https://www.agentized.com/pricing#managed",
+              "name": "Managed Agentic Operations",
+              "description": "Monitoring, improvement, governance, new workflows and reporting for agents already in production.",
+              "provider": {
+                "@id": "https://www.agentized.com/#organization"
+              },
+              "areaServed": "US",
+              "additionalProperty": {
+                "@type": "PropertyValue",
+                "name": "Duration",
+                "value": "12-month minimum"
+              }
             }
           },
           {
             "@type": "Offer",
+            "url": "https://www.agentized.com/consulting#offers",
+            "availability": "https://schema.org/InStock",
+            "priceSpecification": {
+              "@type": "PriceSpecification",
+              "description": "Pricing on request"
+            },
             "itemOffered": {
               "@type": "Service",
-              "name": "Board and CEO Advisory"
+              "@id": "https://www.agentized.com/pricing#advisory",
+              "name": "Board and CEO Advisory",
+              "description": "Strategic guidance, investment review, governance and roadmap oversight for the board and CEO.",
+              "provider": {
+                "@id": "https://www.agentized.com/#organization"
+              },
+              "areaServed": "US",
+              "additionalProperty": {
+                "@type": "PropertyValue",
+                "name": "Duration",
+                "value": "Annual"
+              }
             }
           }
         ]

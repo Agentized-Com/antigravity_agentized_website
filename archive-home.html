@@ -1,0 +1,1110 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agentized | Agentic AI Consulting and Transformation</title>
+    <meta name="description"
+        content="Agentized helps mid-market companies redesign high-value revenue and operating workflows around governed AI agents, then build, integrate and measure the result.">
+
+
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png">
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://www.agentized.com/">
+    <meta property="og:title" content="Agentized | Agentic AI Consulting and Transformation">
+    <meta property="og:description" content="Agentized helps mid-market companies redesign high-value revenue and operating workflows around governed AI agents, then build, integrate and measure the result.">
+    <meta property="og:image" content="https://www.agentized.com/og-image.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Agentized | Agentic AI Consulting and Transformation">
+    <meta name="twitter:description" content="Agentized helps mid-market companies redesign high-value revenue and operating workflows around governed AI agents, then build, integrate and measure the result.">
+    <meta name="twitter:image" content="https://www.agentized.com/og-image.png">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="style.css?v=59">
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "Organization",
+          "@id": "https://www.agentized.com/#organization",
+          "name": "Agentized",
+          "url": "https://www.agentized.com/",
+          "logo": "https://www.agentized.com/favicon-512.png",
+          "slogan": "Agentic Business Transformation for the Mid-Market.",
+          "description": "Agentized helps mid-market companies redesign high-value revenue and operating workflows around governed AI agents, then build, integrate and measure the result.",
+          "founder": [
+            {
+              "@id": "https://www.agentized.com/about#jas-dhillon"
+            },
+            {
+              "@id": "https://www.agentized.com/about#mark-fidelman"
+            }
+          ]
+        },
+        {
+          "@type": "Person",
+          "@id": "https://www.agentized.com/about#jas-dhillon",
+          "name": "Jas Dhillon",
+          "url": "https://www.agentized.com/about",
+          "image": "https://www.agentized.com/Jas%20Dhillon%20Photo%20July%2022.PNG",
+          "worksFor": {
+            "@id": "https://www.agentized.com/#organization"
+          },
+          "knowsAbout": [
+            "Technology strategy",
+            "Enterprise transformation",
+            "Enterprise systems",
+            "Agentic AI implementation"
+          ]
+        },
+        {
+          "@type": "Person",
+          "@id": "https://www.agentized.com/about#mark-fidelman",
+          "name": "Mark Fidelman",
+          "url": "https://www.agentized.com/about",
+          "image": "https://www.agentized.com/Mark%20Fidelman.jpeg",
+          "worksFor": {
+            "@id": "https://www.agentized.com/#organization"
+          },
+          "knowsAbout": [
+            "Revenue strategy",
+            "Marketing",
+            "Category strategy",
+            "Leadership adoption of AI"
+          ]
+        },
+        {
+          "@type": "WebSite",
+          "@id": "https://www.agentized.com/#website",
+          "name": "Agentized",
+          "url": "https://www.agentized.com/",
+          "publisher": {
+            "@id": "https://www.agentized.com/#organization"
+          }
+        }
+      ]
+    }
+    </script>
+    <meta name="robots" content="noindex, nofollow">
+</head>
+
+<body>
+
+    <!-- H01 Announcement bar -->
+    <!-- H02 Navigation -->
+    <nav class="navbar">
+        <div class="container">
+            <a href="/" class="logo"><span class="agent">AGENT</span><span class="ized">IZED</span></a>
+            <button class="mobile-menu-btn" aria-label="Toggle navigation" aria-expanded="false">
+                <span></span><span></span><span></span>
+            </button>
+            <ul class="nav-links">
+                <li><a href="/solutions">Solutions</a></li>
+                <li><a href="/consulting">Consulting</a></li>
+                <li><a href="/platform">Platform</a></li>
+                <li><a href="/articles">Articles</a></li>
+                <li><a href="/book">Book</a></li>
+                <li><a href="/about">About</a></li>
+                <li><a href="/faq">FAQ</a></li>
+                <li class="nav-cta-mobile"><a href="/scorecard" class="btn btn-primary">Fill Out the Scorecard</a></li>
+            </ul>
+            <a href="/scorecard" class="btn btn-primary nav-cta">Fill Out the Scorecard</a>
+        </div>
+    </nav>
+
+    <!-- H03 Hero -->
+    <header class="hero">
+        <!-- ambient background field: grid + breathing glows + randomized blinking cells/streaks, bled across the full hero -->
+        <div class="hero-field" aria-hidden="true">
+            <!-- populated by script.js: one real <line> per grid line, drawn from the
+                 same coordinate model spawnCell/spawnStreak read from — not a CSS
+                 background pattern guessed into alignment separately -->
+            <svg class="hero-field-grid" aria-hidden="true"></svg>
+            <div class="hero-glow hero-glow-left"></div>
+            <div class="hero-glow hero-glow-right"></div>
+            <!-- focused light behind where the diagram sits — lives here in the
+                 ambient field (behind everything) instead of inside the
+                 diagram's own svg, so it never sits on top of the crisp lines -->
+            <div class="hero-glow hero-glow-diagram"></div>
+
+            <!-- hero-cell (grid squares) and hero-streak (grid lines) elements are spawned
+                 here at runtime by script.js from an explicit grid model (exact line/cell
+                 coordinates, not loose randoms) — see the "Hero ambient field" block in
+                 script.js. Each plays a blink-on/hold/blink-off animation once, then removes
+                 itself. -->
+        </div>
+        <div class="container hero-grid">
+            <div class="hero-copy">
+                <h1>AI agents that move the P&amp;L.</h1>
+                <p class="lead">Agentized helps mid-market companies redesign high-value revenue and operating
+                    workflows around governed AI agents. We identify where value exists, build and integrate the
+                    systems, and measure the effect on revenue, margin, capacity and execution speed.</p>
+                <div class="cta-row">
+                    <a href="/assessment" class="btn btn-primary">Apply for an Agentic Value Assessment</a>
+                    <a href="#value-system" class="btn btn-secondary">See the Agentized Value System</a>
+                </div>
+                <div class="hero-strip">
+                    <span>Strategy</span><span>Workflow Redesign</span><span>Implementation</span><span>Governance</span><span>Software</span>
+                </div>
+            </div>
+            <div class="hero-visual">
+                <!-- ============================================================
+                     MOBILE-ONLY: a fully vertical rebuild of the diagram below,
+                     shown only under the 767px breakpoint. Same SVG technique as
+                     the desktop version (hf-node/hf-line/hf-tile-slot, animated
+                     by the same script.js sequence) so it gets the identical
+                     hex-tile build animation, just laid out in one column.
+                     ============================================================ -->
+                <svg class="handoff-svg-mobile" viewBox="0 0 340 824" role="img" aria-label="The Agentized Handoff, mobile layout: the same human objective, research, proposal and compliance agents, human gate, measured outcome and governance layer as the desktop diagram, arranged top to bottom. Illustrative workflow, not client data.">
+
+                        <!-- n1 -->
+<clipPath id="clip-mob-n1"><rect x="10" y="14" width="320" height="96" rx="10"/></clipPath>
+<g class="hf-node n1 mob highlight">
+  <rect x="10" y="14" width="320" height="96" rx="10" fill="#0B2239" stroke="#FF6800" stroke-width="2"/>
+  <g class="hf-tile-slot n1-slot" clip-path="url(#clip-mob-n1)"></g>
+  <g class="hf-node-content">
+    <circle cx="36" cy="40" r="13" fill="#FF6800"/><circle cx="36" cy="40" r="7" fill="none" stroke="#0B2239" stroke-width="2"/><circle cx="36" cy="40" r="2.4" fill="#0B2239"/>
+    <text x="62" y="35" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="700" fill="#FFB27A" letter-spacing="0.6">HUMAN OBJECTIVE</text>
+    <text x="62" y="55.5" font-family="Inter, sans-serif" font-size="16" font-weight="700" fill="#F7F5F0">Increase proposal win rate</text>
+    <text x="62" y="79.5" font-family="Inter, sans-serif" font-size="11.5" font-weight="400" fill="#8CA0B3">Owner: Chief Revenue Officer</text>
+  </g>
+</g>
+<path class="hf-line l1" d="M170.0,110 V136" fill="none" stroke="#10A9F4" stroke-width="1.6" opacity="0.7"/>
+<path class="hf-line l1" d="M166.0,132 L170.0,140 L174.0,132" fill="none" stroke="#10A9F4" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.7"/>
+
+                        <!-- n2 -->
+<clipPath id="clip-mob-n2"><rect x="10" y="144" width="320" height="72" rx="10"/></clipPath>
+<g class="hf-node n2 mob">
+  <rect x="10" y="144" width="320" height="72" rx="10" fill="#0B2239" stroke="none" stroke-width="0"/>
+  <g class="hf-tile-slot n2-slot" clip-path="url(#clip-mob-n2)"></g>
+  <g class="hf-node-content">
+    <circle cx="36" cy="170" r="13" fill="#10A9F4"/><circle cx="34" cy="168" r="4.5" fill="none" stroke="#fff" stroke-width="1.8"/><path d="M37.2,171.2 L41,175" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>
+    <text x="62" y="168" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="700" fill="#7FCBFA" letter-spacing="0.6">RESEARCH AGENT</text>
+    <text x="62" y="188" font-family="Inter, sans-serif" font-size="15" font-weight="400" fill="#F7F5F0">Account research</text>
+  </g>
+</g>
+<path class="hf-line l2" d="M170.0,216 V242" fill="none" stroke="#10A9F4" stroke-width="1.6" opacity="0.7"/>
+<path class="hf-line l2" d="M166.0,238 L170.0,246 L174.0,238" fill="none" stroke="#10A9F4" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.7"/>
+
+                        <!-- n3 -->
+<clipPath id="clip-mob-n3"><rect x="10" y="250" width="320" height="72" rx="10"/></clipPath>
+<g class="hf-node n3 mob">
+  <rect x="10" y="250" width="320" height="72" rx="10" fill="#0B2239" stroke="none" stroke-width="0"/>
+  <g class="hf-tile-slot n3-slot" clip-path="url(#clip-mob-n3)"></g>
+  <g class="hf-node-content">
+    <circle cx="36" cy="276" r="13" fill="#10A9F4"/><rect x="31" y="270" width="10" height="12" rx="1.5" fill="none" stroke="#fff" stroke-width="1.6"/><path d="M33,274.5 H39 M33,278 H37" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/>
+    <text x="62" y="274" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="700" fill="#7FCBFA" letter-spacing="0.6">PROPOSAL AGENT</text>
+    <text x="62" y="294" font-family="Inter, sans-serif" font-size="15" font-weight="400" fill="#F7F5F0">Draft + assemble</text>
+  </g>
+</g>
+<path class="hf-line l3" d="M170.0,322 V348" fill="none" stroke="#10A9F4" stroke-width="1.6" opacity="0.7"/>
+<path class="hf-line l3" d="M166.0,344 L170.0,352 L174.0,344" fill="none" stroke="#10A9F4" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.7"/>
+
+                        <!-- n4 -->
+<clipPath id="clip-mob-n4"><rect x="10" y="356" width="320" height="72" rx="10"/></clipPath>
+<g class="hf-node n4 mob">
+  <rect x="10" y="356" width="320" height="72" rx="10" fill="#0B2239" stroke="none" stroke-width="0"/>
+  <g class="hf-tile-slot n4-slot" clip-path="url(#clip-mob-n4)"></g>
+  <g class="hf-node-content">
+    <circle cx="36" cy="382" r="13" fill="#10A9F4"/><path d="M36,375 L42,377 V383 C42,387 39,389 36,390 C33,389 30,387 30,383 V377 Z" fill="none" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/>
+    <text x="62" y="380" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="700" fill="#7FCBFA" letter-spacing="0.6">COMPLIANCE AGENT</text>
+    <text x="62" y="400" font-family="Inter, sans-serif" font-size="15" font-weight="400" fill="#F7F5F0">Review + flag</text>
+  </g>
+</g>
+<path class="hf-line l4" d="M170.0,428 V454" fill="none" stroke="#10A9F4" stroke-width="1.6" opacity="0.7"/>
+<path class="hf-line l4" d="M166.0,450 L170.0,458 L174.0,450" fill="none" stroke="#10A9F4" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.7"/>
+
+                        <!-- n5 -->
+<clipPath id="clip-mob-n5"><rect x="10" y="462" width="320" height="96" rx="10"/></clipPath>
+<g class="hf-node n5 mob highlight">
+  <rect x="10" y="462" width="320" height="96" rx="10" fill="#0B2239" stroke="#FF6800" stroke-width="2"/>
+  <g class="hf-tile-slot n5-slot" clip-path="url(#clip-mob-n5)"></g>
+  <g class="hf-node-content">
+    <circle cx="36" cy="488" r="13" fill="#FF6800"/><path d="M31,488 L34.5,492 L41.5,483.5" fill="none" stroke="#0B2239" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="62" y="483" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="700" fill="#FFB27A" letter-spacing="0.6">HUMAN GATE</text>
+    <text x="62" y="503.5" font-family="Inter, sans-serif" font-size="16" font-weight="700" fill="#F7F5F0">Final approval</text>
+    <text x="62" y="527.5" font-family="Inter, sans-serif" font-size="11.5" font-weight="400" fill="#8CA0B3">Exceptions escalate</text>
+  </g>
+</g>
+<path class="hf-line l5" d="M170.0,558 V584" fill="none" stroke="#10A9F4" stroke-width="1.6" opacity="0.7"/>
+<path class="hf-line l5" d="M166.0,580 L170.0,588 L174.0,580" fill="none" stroke="#10A9F4" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.7"/>
+
+                        <!-- n6 -->
+<clipPath id="clip-mob-n6"><rect x="10" y="592" width="320" height="106" rx="10"/></clipPath>
+<g class="hf-node n6 mob end">
+  <rect x="10" y="592" width="320" height="106" rx="10" fill="#F7F5F0" stroke="none" stroke-width="0"/>
+  <g class="hf-tile-slot n6-slot" clip-path="url(#clip-mob-n6)"></g>
+  <g class="hf-node-content">
+    <text x="28" y="613" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="700" fill="#687586" letter-spacing="0.6">MEASURED OUTCOME</text>
+    <text x="28" y="633" font-family="Inter, sans-serif" font-size="21" font-weight="800" fill="#07182B">Faster. Better.</text>
+    <text x="28" y="662" font-family="Inter, sans-serif" font-size="12" font-weight="400" fill="#687586">Cycle time / quality / win rate</text>
+    <text x="316" y="608" text-anchor="end" font-family="IBM Plex Mono, monospace" font-size="8.5" letter-spacing="0.6" fill="rgba(104,117,134,0.6)">OUTCOME</text>
+  </g>
+</g>
+<path class="hf-line l6" d="M170.0,698 V724" fill="none" stroke="#10A9F4" stroke-width="1.6" opacity="0.7"/>
+<path class="hf-line l6" d="M166.0,720 L170.0,728 L174.0,720" fill="none" stroke="#10A9F4" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.7"/>
+
+                        <!-- n7 -->
+<clipPath id="clip-mob-n7"><rect x="10" y="732" width="320" height="78" rx="10"/></clipPath>
+<g class="hf-node n7 mob system">
+  <rect x="10" y="732" width="320" height="78" rx="10" fill="#0B2239" stroke="rgba(16,169,244,0.4)" stroke-width="1" stroke-dasharray="4 3"/>
+  <g class="hf-tile-slot n7-slot" clip-path="url(#clip-mob-n7)"></g>
+  <g class="hf-node-content">
+    <circle cx="36" cy="758" r="13" fill="none" stroke="#10A9F4" stroke-width="1.5" stroke-dasharray="2 2"/><circle cx="33" cy="761" r="3.2" fill="none" stroke="#7FCBFA" stroke-width="1.5"/><path d="M35.3,758.7 L42,752 M38.3,754.3 L40,756 M40,752 L42,754" stroke="#7FCBFA" stroke-width="1.4" stroke-linecap="round"/>
+    <text x="62" y="753" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="700" fill="#7FCBFA" letter-spacing="0.6">GOVERNANCE LAYER</text>
+    <text x="62" y="773" font-family="Inter, sans-serif" font-size="11.5" font-weight="400" fill="#B9C6D2">Identity / permissions / logs /</text>
+    <text x="62" y="792.5" font-family="Inter, sans-serif" font-size="11.5" font-weight="400" fill="#B9C6D2">policy / audit</text>
+    <text x="316" y="748" text-anchor="end" font-family="IBM Plex Mono, monospace" font-size="8.5" letter-spacing="0.6" fill="rgba(127,203,250,0.5)">SYSTEM</text>
+  </g>
+</g>
+                </svg>
+
+                <svg class="handoff-svg" viewBox="0 0 980 650" role="img" aria-label="The Agentized Handoff: a human objective on the left fans out to research, proposal and compliance agents in the center, which converge into a human approval gate on the right at the compliance agent's level, resolving in a measured outcome below it, with a governance layer visible throughout. Illustrative workflow, not client data.">
+                    <!-- diagram has no background of its own — the ambient .hero-field layer
+                         behind the whole hero (grid + focused glow) shows through it. No blurred
+                         duplicate line layer any more: at this line density (3 curves fanning
+                         out from one point, converging back into 3 y-targets a few px apart) a
+                         blurred underlay smeared into one blob right where the lines are closest
+                         together, reading as a disconnected fuzzy patch instead of a glow. Crisp
+                         lines only, and they carry a bit more contrast to compensate. -->
+                    <defs>
+                        <!-- clips each node's hex-tile mosaic to that node's own rounded-rect
+                             silhouette, so tiles never poke out past the box's edges/corners -->
+                        <clipPath id="clip-n1"><rect x="20" y="26" width="300" height="100" rx="12"/></clipPath>
+                        <clipPath id="clip-n2"><rect x="390" y="26" width="270" height="76" rx="10"/></clipPath>
+                        <clipPath id="clip-n3"><rect x="390" y="150" width="270" height="76" rx="10"/></clipPath>
+                        <clipPath id="clip-n4"><rect x="390" y="274" width="270" height="76" rx="10"/></clipPath>
+                        <clipPath id="clip-n5"><rect x="700" y="257" width="260" height="110" rx="10"/></clipPath>
+                        <clipPath id="clip-n6"><rect x="700" y="387" width="260" height="130" rx="10"/></clipPath>
+                    </defs>
+                    <g fill="none" stroke="#10A9F4" stroke-width="2" opacity="0.85">
+                        <!-- objective fans out to each agent — each gets its own class so the
+                             reveal animation can sequence them: to-r, then to-p, then to-c -->
+                        <path class="hf-line to-r" d="M320,76 H355 V64 H390" />
+                        <path class="hf-line to-p" d="M320,76 H355 V188 H390" />
+                        <path class="hf-line to-c" d="M320,76 H355 V312 H390" />
+                        <!-- Compliance sits level with the Gate now, so it's the only agent
+                             with a direct visible line into it — Research and Proposal's work
+                             is understood to feed Compliance's review, not draw separately -->
+                        <path class="hf-line to-gate" d="M660,312 H700" />
+                        <!-- gate to measured outcome -->
+                        <path class="hf-line to-outcome" d="M830,367 V387" />
+                    </g>
+
+                    <!-- Human Objective: bullseye instead of a plain plus -->
+                                        <g class="hf-node n1">
+                        <rect x="20" y="26" width="300" height="100" rx="12" fill="#0B2239" stroke="none"/>
+                        <g class="hf-node-content">
+                        <circle cx="52" cy="60" r="17" fill="#FF6800"/>
+                        <circle cx="52" cy="60" r="9" fill="none" stroke="#0B2239" stroke-width="2.2"/>
+                        <circle cx="52" cy="60" r="3" fill="#0B2239"/>
+                        <text x="82" y="52" font-family="IBM Plex Mono, monospace" font-size="11" letter-spacing="1" fill="#FFB27A">HUMAN OBJECTIVE</text>
+                        <text x="82" y="76" font-size="17" font-weight="700" fill="#F7F5F0">Increase proposal win rate</text>
+                        <text x="52" y="104" font-size="12.5" fill="#8CA0B3">Owner: Chief Revenue Officer</text>
+                    </g>
+                    </g>
+
+                    <!-- Research Agent: magnifying glass -->
+                                        <g class="hf-node n2">
+                        <rect x="390" y="26" width="270" height="76" rx="10" fill="#0B2239" stroke="none"/>
+                        <g class="hf-node-content">
+                        <circle cx="422" cy="64" r="16" fill="#10A9F4"/>
+                        <circle cx="417" cy="63" r="5" fill="none" stroke="#FFFFFF" stroke-width="2"/>
+                        <path d="M421,67 L426,72" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+                        <text x="450" y="55" font-family="IBM Plex Mono, monospace" font-size="10.5" letter-spacing="1" fill="#7FCBFA">RESEARCH AGENT</text>
+                        <text x="450" y="76" font-size="15.5" fill="#F7F5F0">Account research</text>
+                    </g>
+                    </g>
+
+                    <!-- Proposal Agent: draft document -->
+                                        <g class="hf-node n3">
+                        <rect x="390" y="150" width="270" height="76" rx="10" fill="#0B2239" stroke="none"/>
+                        <g class="hf-node-content">
+                        <circle cx="422" cy="188" r="16" fill="#10A9F4"/>
+                        <rect x="414" y="180" width="16" height="16" rx="2" fill="none" stroke="#FFFFFF" stroke-width="1.8"/>
+                        <path d="M417,185 H427 M417,190 H424" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>
+                        <text x="450" y="179" font-family="IBM Plex Mono, monospace" font-size="10.5" letter-spacing="1" fill="#7FCBFA">PROPOSAL AGENT</text>
+                        <text x="450" y="200" font-size="15.5" fill="#F7F5F0">Draft + assemble</text>
+                    </g>
+                    </g>
+
+                    <!-- Compliance Agent: shield with a check -->
+                                        <g class="hf-node n4">
+                        <rect x="390" y="274" width="270" height="76" rx="10" fill="#0B2239" stroke="none"/>
+                        <g class="hf-node-content">
+                        <circle cx="422" cy="312" r="16" fill="#10A9F4"/>
+                        <path d="M422,302 L430,305 V312 C430,317 426,320 422,322 C418,320 414,317 414,312 V305 Z" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linejoin="round"/>
+                        <path d="M418,313 L421,316 L427,309" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        <text x="450" y="303" font-family="IBM Plex Mono, monospace" font-size="10.5" letter-spacing="1" fill="#7FCBFA">COMPLIANCE AGENT</text>
+                        <text x="450" y="324" font-size="15.5" fill="#F7F5F0">Review + flag</text>
+                    </g>
+                    </g>
+
+                    <!-- Human Gate: third column, on the right, now dropped down to sit level
+                         with the Compliance Agent (both centered at y=312) instead of the middle
+                         (Proposal) row — the trunk still collects all three agents, it just exits
+                         into the gate lower down, at the Compliance row -->
+                                        <g class="hf-node n5">
+                        <rect x="700" y="257" width="260" height="110" rx="10" fill="#0B2239" stroke="none"/>
+                        <g class="hf-node-content">
+                        <circle cx="734" cy="312" r="17" fill="#FF6800"/>
+                        <path d="M725,312 L732,320 L747,302" fill="none" stroke="#0B2239" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+                        <text x="762" y="301" font-family="IBM Plex Mono, monospace" font-size="10.5" letter-spacing="1" fill="#FFB27A">HUMAN GATE</text>
+                        <text x="762" y="323" font-size="17" font-weight="700" fill="#F7F5F0">Final approval</text>
+                        <text x="762" y="343" font-size="12" fill="#8CA0B3">Exceptions escalate</text>
+                    </g>
+                    </g>
+
+                    <!-- Measured outcome: one level further down, below the relocated gate -->
+                                        <g class="hf-node n6">
+                        <!-- this card keeps a solid fill — it's the one node with dark text,
+                             and outline-only hexes would let the dark hero background show
+                             through and kill that text's contrast. The hex outlines still
+                             draw on top, as texture, over a safe solid backing. -->
+                        <rect x="700" y="387" width="260" height="130" rx="10" fill="#F7F5F0" stroke="none"/>
+                        <g class="hf-node-content">
+                        <text x="726" y="422" font-family="IBM Plex Mono, monospace" font-size="10.5" letter-spacing="1" fill="#687586">MEASURED OUTCOME</text>
+                        <text x="726" y="456" font-size="23" font-weight="800" fill="#07182B">Faster. Better.</text>
+                        <text x="726" y="481" font-size="13" fill="#687586">Cycle time / quality / win rate</text>
+                    </g>
+                    </g>
+
+                    <!-- Governance bar: pushed down to clear the taller right-hand column -->
+                    <rect x="20" y="547" width="940" height="66" rx="10" fill="#0B2239" stroke="#1B3A56"/>
+                    <text x="46" y="576" font-family="IBM Plex Mono, monospace" font-size="10.5" letter-spacing="1" fill="#7FCBFA">GOVERNANCE LAYER</text>
+                    <text x="46" y="598" font-size="13" fill="#B9C6D2">Identity / permissions / logs / policy / audit</text>
+                </svg>
+                <p class="diagram-caption">Illustrative workflow, not client data</p>
+            </div>
+        </div>
+    </header>
+
+    <!-- H04 Proof bar -->
+    <section class="section-tight bg-warm text-center">
+        <div class="container-narrow">
+            <p class="lead" style="margin: 0 auto; color: var(--graphite); font-weight: 500;">Built for leadership
+                teams that need measurable operating results, not another AI demonstration.</p>
+        </div>
+    </section>
+
+    <!-- H05 Business problem -->
+    <section class="section bg-warm" id="problem" data-reveal>
+        <div class="container-narrow text-center">
+            <span class="eyebrow">The gap is not access to AI</span>
+            <h2>Most companies have AI tools. Very few have an agentic operating model.</h2>
+            <p class="lead" style="margin: 0 auto var(--space-5);">Employees are experimenting. Departments are
+                buying disconnected applications. Pilots are multiplying. But the economics of the business have not
+                materially changed because the workflows, decision rights, systems, incentives and accountability
+                surrounding the technology remain the same.</p>
+            <p style="margin: 0 auto var(--space-3); color: var(--graphite); font-weight: 600;">Agentized turns
+                scattered experimentation into governed business systems.</p>
+            <p style="margin: 0 auto var(--space-3); color: var(--slate);">Adding AI to a broken workflow only makes
+                the broken workflow move faster.</p>
+            <p style="margin: 0 auto; color: var(--slate);">The real opportunity is to redesign the process from end
+                to end around what humans should lead, what agents should execute and where the two should work
+                together.</p>
+        </div>
+        <div class="container" style="margin-top: var(--space-7);">
+            <!-- ============================================================
+     CHAOS DIAGRAM COMPONENT
+     ============================================================ -->
+<div class="cvad">
+
+<!-- SVG ICON LIBRARY (defs only, renders nothing itself) -->
+<svg width="0" height="0" style="position:absolute">
+<defs>
+<symbol id="ic-megaphone" viewBox="0 0 24 24"><path d="M3 11v2a2 2 0 0 0 2 2h1l2 6h2l-1-6h2l7 4V5l-7 4H5a2 2 0 0 0-2 2Z"/></symbol>
+<symbol id="ic-trending" viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 6h6v6"/></symbol>
+<symbol id="ic-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 0 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 0 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 0 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9a1.7 1.7 0 0 0 1.55 1H21a2 2 0 0 1 0 4h-.09a1.7 1.7 0 0 0-1.55 1Z"/></symbol>
+<symbol id="ic-dollar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v12M15 9.5c0-1.4-1.3-2.5-3-2.5s-3 1.1-3 2.5 1.3 2 3 2.5 3 1.1 3 2.5-1.3 2.5-3 2.5-3-1.1-3-2.5"/></symbol>
+<symbol id="ic-headset" viewBox="0 0 24 24"><path d="M3 14v-2a9 9 0 0 1 18 0v2"/><path d="M21 15a2 2 0 0 1-2 2h-1v-5h1a2 2 0 0 1 2 2v1Z"/><path d="M3 15a2 2 0 0 0 2 2h1v-5H5a2 2 0 0 0-2 2v1Z"/><path d="M18 19a2 2 0 0 1-2 2h-2"/></symbol>
+<symbol id="ic-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M2 20c0-3.3 3.1-6 7-6s7 2.7 7 6"/><circle cx="18" cy="9" r="2.5"/><path d="M16.5 14.2c2.3.4 4.5 1.9 4.5 4.3"/></symbol>
+<symbol id="ic-mail" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m2 6 10 7 10-7"/></symbol>
+<symbol id="ic-doc" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/></symbol>
+<symbol id="ic-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="1"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></symbol>
+<symbol id="ic-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+<symbol id="ic-person" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></symbol>
+<symbol id="ic-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+<symbol id="ic-bot" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M12 2v6M9 13h.01M15 13h.01"/><path d="M2 14h2M20 14h2"/></symbol>
+<symbol id="ic-id" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="8" cy="12" r="2"/><path d="M14 10h6M14 14h4"/></symbol>
+<symbol id="ic-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m10.5 12.5 9-9M17 6l2 2M14 9l2 2"/></symbol>
+<symbol id="ic-check-user" viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><path d="M2 21c0-3.9 3.1-7 7-7s7 3.1 7 7"/><path d="m16 11 2 2 4-4"/></symbol>
+<symbol id="ic-file-check" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="m9 15 2 2 4-4"/></symbol>
+<symbol id="ic-clipboard" viewBox="0 0 24 24"><rect x="6" y="4" width="12" height="17" rx="1.5"/><rect x="9" y="2" width="6" height="4" rx="1"/></symbol>
+<symbol id="ic-eye" viewBox="0 0 24 24"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7Z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="ic-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></symbol>
+<symbol id="ic-box" viewBox="0 0 24 24"><path d="m3 8 9-5 9 5-9 5-9-5Z"/><path d="M3 8v9l9 5 9-5V8"/><path d="M12 13v9"/></symbol>
+<symbol id="ic-book" viewBox="0 0 24 24"><path d="M4 4h13a2 2 0 0 1 2 2v14H6a2 2 0 0 1-2-2Z"/><path d="M4 4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2"/></symbol>
+<symbol id="ic-link" viewBox="0 0 24 24"><path d="M9 15 15 9"/><path d="M13 6l1.5-1.5a3.5 3.5 0 0 1 5 5L18 11"/><path d="M11 18l-1.5 1.5a3.5 3.5 0 0 1-5-5L6 13"/></symbol>
+<symbol id="ic-pie" viewBox="0 0 24 24"><path d="M21.2 15A10 10 0 1 1 9 2.8"/><path d="M22 12A10 10 0 0 0 12 2v10Z"/></symbol>
+<symbol id="ic-zap" viewBox="0 0 24 24"><path d="M13 2 3 14h7l-1 8 10-12h-7Z"/></symbol>
+</defs>
+</svg>
+
+<!-- 01 Title block -->
+<div class="cvad-title-block">
+    <h2 class="cvad-title">From AI Chaos to the Agentized Enterprise<sup>™</sup></h2>
+    <p class="cvad-subtitle">Most companies have AI tools. Few have an operating model.</p>
+</div>
+
+<!-- 02 Two-column grid: TODAY (chaos) | arrow | WITH AGENTIZED -->
+<div class="cvad-grid">
+
+    <!-- ===================== LEFT COLUMN: TODAY (AI CHAOS) ===================== -->
+    <div class="cvad-col today">
+
+        <!-- 03 Column header -->
+        <div class="cvad-col-header">
+            <span class="tag">TODAY: AI CHAOS</span>
+            <h3>Disconnected tools. Isolated pilots. No measurable impact.</h3>
+        </div>
+
+        <!-- 04 Department row -->
+        <div class="cvad-dept-row">
+            <div class="cvad-dept"><div class="cvad-icon-wrap"><svg class="cvad-icon"><use href="#ic-megaphone"/></svg></div><span>MARKETING</span></div>
+            <div class="cvad-dept"><div class="cvad-icon-wrap"><svg class="cvad-icon"><use href="#ic-trending"/></svg></div><span>SALES</span></div>
+            <div class="cvad-dept"><div class="cvad-icon-wrap"><svg class="cvad-icon"><use href="#ic-gear"/></svg></div><span>OPERATIONS</span></div>
+            <div class="cvad-dept"><div class="cvad-icon-wrap"><svg class="cvad-icon"><use href="#ic-dollar"/></svg></div><span>FINANCE</span></div>
+            <div class="cvad-dept"><div class="cvad-icon-wrap"><svg class="cvad-icon"><use href="#ic-headset"/></svg></div><span>CUSTOMER SERVICE</span></div>
+            <div class="cvad-dept"><div class="cvad-icon-wrap"><svg class="cvad-icon"><use href="#ic-users"/></svg></div><span>HR</span></div>
+        </div>
+
+        <!-- 05 Scattered tool-icon clusters (one dashed box per dept, random chip colors = "disconnected tools") -->
+        <div class="cvad-tool-row">
+            <div class="cvad-tool-cluster">
+                <div class="cvad-tool-chip chip-blue"><svg class="cvad-icon"><use href="#ic-bot"/></svg></div>
+                <div class="cvad-tool-chip chip-cyan"><svg class="cvad-icon"><use href="#ic-doc"/></svg></div>
+            </div>
+            <div class="cvad-tool-cluster">
+                <div class="cvad-tool-chip chip-purple"><svg class="cvad-icon"><use href="#ic-bot"/></svg></div>
+                <div class="cvad-tool-chip chip-green"><svg class="cvad-icon"><use href="#ic-trending"/></svg></div>
+                <div class="cvad-tool-chip chip-teal"><svg class="cvad-icon"><use href="#ic-grid"/></svg></div>
+            </div>
+            <div class="cvad-tool-cluster">
+                <div class="cvad-tool-chip chip-green"><svg class="cvad-icon"><use href="#ic-gear"/></svg></div>
+                <div class="cvad-tool-chip chip-blue"><svg class="cvad-icon"><use href="#ic-bot"/></svg></div>
+            </div>
+            <div class="cvad-tool-cluster">
+                <div class="cvad-tool-chip chip-teal"><svg class="cvad-icon"><use href="#ic-grid"/></svg></div>
+                <div class="cvad-tool-chip chip-orange"><svg class="cvad-icon"><use href="#ic-dollar"/></svg></div>
+            </div>
+            <div class="cvad-tool-cluster">
+                <div class="cvad-tool-chip chip-pink"><svg class="cvad-icon"><use href="#ic-headset"/></svg></div>
+                <div class="cvad-tool-chip chip-green"><svg class="cvad-icon"><use href="#ic-bot"/></svg></div>
+            </div>
+            <div class="cvad-tool-cluster">
+                <div class="cvad-tool-chip chip-red"><svg class="cvad-icon"><use href="#ic-bot"/></svg></div>
+                <div class="cvad-tool-chip chip-purple"><svg class="cvad-icon"><use href="#ic-users"/></svg></div>
+            </div>
+        </div>
+
+        <!-- 06 Manual handoff row: person icons + connector glyphs + tangled dotted line overlay -->
+        <div class="cvad-handoff-area">
+            <svg width="100%" height="34" viewBox="0 0 560 34" preserveAspectRatio="none" style="position:absolute; top:-14px; left:0;">
+                <path d="M20,30 C60,4 90,4 100,26 S170,6 190,24 S270,4 285,20 S360,2 380,22 S450,6 470,26 S520,4 540,18" stroke="rgba(255,104,0,0.35)" stroke-width="1.5" stroke-dasharray="3 4" fill="none"/>
+            </svg>
+            <div class="cvad-handoff-row">
+                <div class="cvad-person"><svg class="cvad-icon"><use href="#ic-person"/></svg></div>
+                <span class="cvad-handoff-glyph"><svg class="cvad-icon" style="color:rgba(255,255,255,.4)"><use href="#ic-mail"/></svg></span>
+                <div class="cvad-person"><svg class="cvad-icon"><use href="#ic-person"/></svg></div>
+                <span class="cvad-handoff-glyph"><svg class="cvad-icon" style="color:rgba(255,255,255,.4)"><use href="#ic-grid"/></svg></span>
+                <div class="cvad-person"><svg class="cvad-icon"><use href="#ic-person"/></svg></div>
+                <span class="cvad-handoff-glyph"><svg class="cvad-icon" style="color:#EF4444"><use href="#ic-x"/></svg></span>
+                <div class="cvad-person"><svg class="cvad-icon"><use href="#ic-person"/></svg></div>
+                <span class="cvad-handoff-glyph"><svg class="cvad-icon" style="color:rgba(255,255,255,.4)"><use href="#ic-doc"/></svg></span>
+                <div class="cvad-person"><svg class="cvad-icon"><use href="#ic-person"/></svg></div>
+            </div>
+            <div class="cvad-handoff-label">MANUAL HANDOFFS &amp; INFORMATION TRANSFERS</div>
+        </div>
+
+        <!-- 07 X-list of chaos symptoms -->
+        <div class="cvad-x-panel">
+            <div class="cvad-x-grid">
+                <div class="cvad-x-item"><svg class="cvad-icon"><use href="#ic-x"/></svg>Disconnected Tools</div>
+                <div class="cvad-x-item"><svg class="cvad-icon"><use href="#ic-x"/></svg>No Ownership</div>
+                <div class="cvad-x-item"><svg class="cvad-icon"><use href="#ic-x"/></svg>Unclear ROI</div>
+                <div class="cvad-x-item"><svg class="cvad-icon"><use href="#ic-x"/></svg>Isolated Pilots</div>
+                <div class="cvad-x-item"><svg class="cvad-icon"><use href="#ic-x"/></svg>No Common Governance</div>
+                <div class="cvad-x-item"><svg class="cvad-icon"><use href="#ic-x"/></svg>Security &amp; Compliance Risk</div>
+                <div class="cvad-x-item"><svg class="cvad-icon"><use href="#ic-x"/></svg>Duplicate Work</div>
+                <div class="cvad-x-item"><svg class="cvad-icon"><use href="#ic-x"/></svg>Data Silos</div>
+                <div class="cvad-x-item"><svg class="cvad-icon"><use href="#ic-x"/></svg>Slow Decision Making</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================== 08 CENTER ARROW ===================== -->
+    <div class="cvad-center-arrow">
+        <svg class="cvad-icon"><use href="#ic-arrow-right"/></svg>
+    </div>
+
+    <!-- ===================== RIGHT COLUMN: WITH AGENTIZED ===================== -->
+    <div class="cvad-col after">
+
+        <!-- 03 Column header -->
+        <div class="cvad-col-header">
+            <span class="tag">WITH AGENTIZED: THE AGENTIZED ENTERPRISE™</span>
+            <h3>Coordinated agents. Governed execution. Measurable results.</h3>
+        </div>
+
+        <div class="cvad-after-body">
+        <div class="cvad-after-main">
+
+        <!-- 04 Department row (same six, same order — deliberate mirror of the left column) -->
+        <div class="cvad-dept-row">
+            <div class="cvad-dept"><div class="cvad-icon-wrap"><svg class="cvad-icon"><use href="#ic-megaphone"/></svg></div><span>MARKETING</span></div>
+            <div class="cvad-dept"><div class="cvad-icon-wrap"><svg class="cvad-icon"><use href="#ic-trending"/></svg></div><span>SALES</span></div>
+            <div class="cvad-dept"><div class="cvad-icon-wrap"><svg class="cvad-icon"><use href="#ic-gear"/></svg></div><span>OPERATIONS</span></div>
+            <div class="cvad-dept"><div class="cvad-icon-wrap"><svg class="cvad-icon"><use href="#ic-dollar"/></svg></div><span>FINANCE</span></div>
+            <div class="cvad-dept"><div class="cvad-icon-wrap"><svg class="cvad-icon"><use href="#ic-headset"/></svg></div><span>CUSTOMER SERVICE</span></div>
+            <div class="cvad-dept"><div class="cvad-icon-wrap"><svg class="cvad-icon"><use href="#ic-users"/></svg></div><span>HR</span></div>
+        </div>
+
+        <!-- 09 One named agent per department -->
+        <div class="cvad-agent-row">
+            <div class="cvad-agent-box"><div class="cvad-icon-wrap"><svg class="cvad-icon"><use href="#ic-bot"/></svg></div><span>Market Intelligence Agent</span></div>
+            <div class="cvad-agent-box"><div class="cvad-icon-wrap"><svg class="cvad-icon"><use href="#ic-bot"/></svg></div><span>Account Research Agent</span></div>
+            <div class="cvad-agent-box"><div class="cvad-icon-wrap"><svg class="cvad-icon"><use href="#ic-bot"/></svg></div><span>Operations Optimization Agent</span></div>
+            <div class="cvad-agent-box"><div class="cvad-icon-wrap"><svg class="cvad-icon"><use href="#ic-bot"/></svg></div><span>Financial Analysis Agent</span></div>
+            <div class="cvad-agent-box"><div class="cvad-icon-wrap"><svg class="cvad-icon"><use href="#ic-bot"/></svg></div><span>Customer Success Agent</span></div>
+            <div class="cvad-agent-box"><div class="cvad-icon-wrap"><svg class="cvad-icon"><use href="#ic-bot"/></svg></div><span>People Experience Agent</span></div>
+        </div>
+
+        <!-- 10 Six vertical drop-lines converging into the orchestration layer -->
+        <div class="cvad-drop-lines">
+            <svg viewBox="0 0 600 12" preserveAspectRatio="none">
+                <line x1="50" y1="0" x2="50" y2="12" stroke="rgba(16,169,244,0.4)" stroke-width="1.5"/>
+                <line x1="150" y1="0" x2="150" y2="12" stroke="rgba(16,169,244,0.4)" stroke-width="1.5"/>
+                <line x1="250" y1="0" x2="250" y2="12" stroke="rgba(16,169,244,0.4)" stroke-width="1.5"/>
+                <line x1="350" y1="0" x2="350" y2="12" stroke="rgba(16,169,244,0.4)" stroke-width="1.5"/>
+                <line x1="450" y1="0" x2="450" y2="12" stroke="rgba(16,169,244,0.4)" stroke-width="1.5"/>
+                <line x1="550" y1="0" x2="550" y2="12" stroke="rgba(16,169,244,0.4)" stroke-width="1.5"/>
+            </svg>
+        </div>
+
+        <!-- 11a Orchestration layer -->
+        <div class="cvad-layer orchestration">
+            <span class="cvad-layer-label">AGENTIZED ORCHESTRATION LAYER</span>
+            <div class="cvad-orch-items"><span>Workflows</span><span>Memory</span><span>Tools</span><span>Policy</span><span>Security</span></div>
+        </div>
+
+        <!-- 11b Governance layer (Human Approval is the one highlighted node) -->
+        <div class="cvad-layer governance">
+            <span class="cvad-layer-label">GOVERNANCE &amp; HUMAN AUTHORITY</span>
+            <div class="cvad-gov-row">
+                <div class="cvad-gov-item"><div class="cvad-icon-wrap"><svg class="cvad-icon"><use href="#ic-id"/></svg></div><span>Identity</span></div>
+                <div class="cvad-gov-item"><div class="cvad-icon-wrap"><svg class="cvad-icon"><use href="#ic-key"/></svg></div><span>Permissions</span></div>
+                <div class="cvad-gov-item highlight"><div class="cvad-icon-wrap"><svg class="cvad-icon"><use href="#ic-check-user"/></svg></div><span>Human Approval</span></div>
+                <div class="cvad-gov-item"><div class="cvad-icon-wrap"><svg class="cvad-icon"><use href="#ic-file-check"/></svg></div><span>Policy</span></div>
+                <div class="cvad-gov-item"><div class="cvad-icon-wrap"><svg class="cvad-icon"><use href="#ic-clipboard"/></svg></div><span>Audit</span></div>
+                <div class="cvad-gov-item"><div class="cvad-icon-wrap"><svg class="cvad-icon"><use href="#ic-eye"/></svg></div><span>Monitoring</span></div>
+            </div>
+        </div>
+
+        <!-- 11c Enterprise systems & data layer -->
+        <div class="cvad-layer systems">
+            <span class="cvad-layer-label">ENTERPRISE SYSTEMS &amp; DATA</span>
+            <div class="cvad-sys-row">
+                <div class="cvad-sys-item"><div class="cvad-icon-wrap"><svg class="cvad-icon"><use href="#ic-database"/></svg></div><span>CRM</span></div>
+                <div class="cvad-sys-item"><div class="cvad-icon-wrap"><svg class="cvad-icon"><use href="#ic-box"/></svg></div><span>ERP</span></div>
+                <div class="cvad-sys-item"><div class="cvad-icon-wrap"><svg class="cvad-icon"><use href="#ic-database"/></svg></div><span>Data Platform</span></div>
+                <div class="cvad-sys-item"><div class="cvad-icon-wrap"><svg class="cvad-icon"><use href="#ic-mail"/></svg></div><span>Email</span></div>
+                <div class="cvad-sys-item"><div class="cvad-icon-wrap"><svg class="cvad-icon"><use href="#ic-book"/></svg></div><span>Knowledge Base</span></div>
+                <div class="cvad-sys-item"><div class="cvad-icon-wrap"><svg class="cvad-icon"><use href="#ic-dollar"/></svg></div><span>Finance Systems</span></div>
+                <div class="cvad-sys-item"><div class="cvad-icon-wrap"><svg class="cvad-icon"><use href="#ic-link"/></svg></div><span>Collaboration</span></div>
+            </div>
+        </div>
+
+        </div> <!-- /.cvad-after-main -->
+
+        <!-- 12 Right sidebar: measurable business outcomes -->
+        <div class="cvad-outcomes">
+            <div class="cvad-outcomes-label">MEASURABLE<br>BUSINESS OUTCOMES</div>
+            <div class="cvad-outcome-item oc-revenue"><div class="cvad-icon-wrap"><svg class="cvad-icon"><use href="#ic-trending"/></svg></div>Revenue</div>
+            <div class="cvad-outcome-item oc-margin"><div class="cvad-icon-wrap"><svg class="cvad-icon"><use href="#ic-pie"/></svg></div>Margin</div>
+            <div class="cvad-outcome-item oc-capacity"><div class="cvad-icon-wrap"><svg class="cvad-icon"><use href="#ic-users"/></svg></div>Capacity</div>
+            <div class="cvad-outcome-item oc-speed"><div class="cvad-icon-wrap"><svg class="cvad-icon"><use href="#ic-zap"/></svg></div>Speed</div>
+        </div>
+        </div> <!-- /.cvad-after-body -->
+    </div>
+</div>
+
+<!-- ===================== 13 Bottom FROM / TO bar ===================== -->
+<div class="cvad-bottom-bar">
+    <div class="cvad-badge-a">A</div>
+    <span class="from-label">FROM:</span>
+    <span class="from-items">Tool Sprawl &nbsp;•&nbsp; Manual Work &nbsp;•&nbsp; Uncertain Value &nbsp;•&nbsp; No Scale</span>
+    <span class="divider">|</span>
+    <span class="to-label">TO:</span>
+    <span class="to-items">Agentic Systems &nbsp;•&nbsp; Automated Work &nbsp;•&nbsp; Measurable Impact &nbsp;•&nbsp; Sustainable Advantage</span>
+</div>
+
+</div> <!-- /.cvad -->
+        </div>
+    </section>
+
+    <!-- H06 Three business outcomes -->
+    <section class="section bg-cool" id="outcomes" data-reveal>
+        <div class="container">
+            <div class="text-center" style="margin-bottom: var(--space-7);">
+                <span class="eyebrow">Business value before technology</span>
+                <h2>What should become materially better?</h2>
+            </div>
+            <div class="grid-3">
+                <div class="card-outcome orange">
+                    <span class="card-label">01 / Grow revenue</span>
+                    <h3>More intelligence in every customer motion.</h3>
+                    <p style="color: var(--slate); font-size: 0.95rem;">Deploy agents across account research, lead
+                        qualification, personalization, proposals, pipeline intelligence, marketing execution,
+                        customer expansion and retention.</p>
+                    <div class="card-measure">Measure: conversion, pipeline, sales cycle, win rate, expansion and
+                        retention.</div>
+                </div>
+                <div class="card-outcome blue">
+                    <span class="card-label">02 / Increase margin</span>
+                    <h3>More capacity without proportional headcount.</h3>
+                    <p style="color: var(--slate); font-size: 0.95rem;">Redesign customer support, finance,
+                        reporting, document processing, internal knowledge, procurement, quality assurance and
+                        repetitive service-delivery work.</p>
+                    <div class="card-measure">Measure: cost per case, throughput, labor leverage, error rate and
+                        employee time returned.</div>
+                </div>
+                <div class="card-outcome">
+                    <span class="card-label">03 / Move faster</span>
+                    <h3>Compress the time between decision and delivery.</h3>
+                    <p style="color: var(--slate); font-size: 0.95rem;">Compress customer onboarding, research,
+                        analysis, product development, campaign production, executive reporting, approvals and
+                        project delivery.</p>
+                    <div class="card-measure">Measure: cycle time, time to decision, time to launch, service level and
+                        right-first-time quality.</div>
+                </div>
+            </div>
+            <div style="margin-top: var(--space-7);">
+                <!-- ============================================================
+                     THREE OUTCOMES DIAGRAM — vector, mirrors the three cards above
+                     ============================================================ -->
+                <div class="mbb">
+                    <svg width="0" height="0" style="position:absolute">
+                        <defs>
+                            <symbol id="ic-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/></symbol>
+                            <symbol id="ic-search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m21 21-4.35-4.35"/></symbol>
+                            <symbol id="ic-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
+                            <symbol id="ic-filter" viewBox="0 0 24 24"><path d="M4 4h16l-6 8v6l-4 2v-8Z"/></symbol>
+                            <symbol id="ic-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></symbol>
+                            <symbol id="ic-warning" viewBox="0 0 24 24"><path d="M12 3 2 20h20Z"/><path d="M12 10v4"/><path d="M12 17h.01"/></symbol>
+                            <symbol id="ic-rocket" viewBox="0 0 24 24"><path d="M12 2c3 2 5 6 5 10 0 2-1 4-2 5l-3-1-3 1c-1-1-2-3-2-5 0-4 2-8 5-10Z"/><path d="M9 15l-3 3M15 15l3 3"/><circle cx="12" cy="9" r="1.5"/></symbol>
+                        </defs>
+                    </svg>
+
+                    <div class="mbb-head">
+                        <h3>What should become materially better?</h3>
+                        <p>Three business outcomes, each with an illustrative agent workflow.</p>
+                    </div>
+
+                    <!-- shared key so every icon/box style means the same thing in all three
+                         columns below — read top to bottom, left to right in each column -->
+                    <div class="mbb-legend">
+                        <span><i class="mbb-legend-swatch agent"></i>AI agent — does a task</span>
+                        <span><i class="mbb-legend-swatch human"></i>Human decision point</span>
+                        <span><i class="mbb-legend-swatch system"></i>System of record (not an agent)</span>
+                        <span><i class="mbb-legend-arrow">→</i>Order work moves in</span>
+                    </div>
+
+                    <div class="mbb-cols">
+                        <!-- ===== 01 Grow Revenue — a linear chain from signal to revenue ===== -->
+                        <div class="mbb-col">
+                            <div class="mbb-col-head orange"><span class="mbb-num">01</span><h4>Grow Revenue</h4></div>
+                            <p class="mbb-col-caption">A signal starts the chain. Five agents build the pitch. A
+                                person approves it before it reaches the CRM.</p>
+                            <div class="mbb-stage">
+                                <span class="mbb-stage-label">1 · A signal fires</span>
+                                <div class="mbb-signal"><div class="mbb-icon-circle"><svg class="mbb-icon"><use href="#ic-target"/></svg></div><span>Market Signal</span></div>
+                            </div>
+                            <div class="mbb-drop-arrow">↓</div>
+                            <div class="mbb-stage">
+                                <span class="mbb-stage-label">2 · Five agents build the pitch, in order</span>
+                                <div class="mbb-chain">
+                                    <div class="mbb-node"><svg class="mbb-icon"><use href="#ic-search"/></svg>Research Agent</div>
+                                    <span class="mbb-arrow-down">↓</span>
+                                    <div class="mbb-node"><svg class="mbb-icon"><use href="#ic-users"/></svg>Account Intelligence Agent</div>
+                                    <span class="mbb-arrow-down">↓</span>
+                                    <div class="mbb-node"><svg class="mbb-icon"><use href="#ic-person"/></svg>Personalization Agent</div>
+                                    <span class="mbb-arrow-down">↓</span>
+                                    <div class="mbb-node"><svg class="mbb-icon"><use href="#ic-trending"/></svg>Sales Agent</div>
+                                    <span class="mbb-arrow-down">↓</span>
+                                    <div class="mbb-node"><svg class="mbb-icon"><use href="#ic-doc"/></svg>Proposal Agent</div>
+                                </div>
+                            </div>
+                            <div class="mbb-drop-arrow">↓</div>
+                            <div class="mbb-stage">
+                                <span class="mbb-stage-label">3 · A person approves it</span>
+                                <div class="mbb-chain">
+                                    <div class="mbb-node highlight"><svg class="mbb-icon"><use href="#ic-person"/></svg>Human Approval</div>
+                                </div>
+                            </div>
+                            <div class="mbb-drop-arrow">↓</div>
+                            <div class="mbb-stage">
+                                <span class="mbb-stage-label">4 · Logged as a result</span>
+                                <div class="mbb-chain">
+                                    <div class="mbb-node system"><svg class="mbb-icon"><use href="#ic-database"/></svg>CRM<span class="mbb-node-tag">system</span></div>
+                                    <span class="mbb-arrow-down">↓</span>
+                                    <div class="mbb-node end"><svg class="mbb-icon"><use href="#ic-users"/></svg>Customer / Revenue<span class="mbb-node-tag">outcome</span></div>
+                                </div>
+                            </div>
+                            <div class="mbb-stats">
+                                <div><svg class="mbb-icon"><use href="#ic-filter"/></svg>Pipeline</div>
+                                <div><svg class="mbb-icon"><use href="#ic-target"/></svg>Conversion</div>
+                                <div><svg class="mbb-icon"><use href="#ic-clock"/></svg>Sales Cycle</div>
+                                <div><svg class="mbb-icon"><use href="#ic-trending"/></svg>Win Rate</div>
+                                <div><svg class="mbb-icon"><use href="#ic-trending"/></svg>Expansion</div>
+                            </div>
+                        </div>
+
+                        <!-- ===== 02 Increase Margin & Capacity — inputs -> agents -> exception routing ===== -->
+                        <div class="mbb-col">
+                            <div class="mbb-col-head blue"><span class="mbb-num">02</span><h4>Increase Margin &amp; Capacity</h4></div>
+                            <p class="mbb-col-caption">Every input type routes through the same five-agent line.
+                                Whatever an agent can't resolve on its own escalates to a person, instead of
+                                shipping wrong.</p>
+                            <div class="mbb-stage">
+                                <span class="mbb-stage-label">1 · Six input types arrive</span>
+                                <div class="mbb-inputs-row">
+                                    <div><svg class="mbb-icon"><use href="#ic-doc"/></svg>Documents</div>
+                                    <div><svg class="mbb-icon"><use href="#ic-mail"/></svg>Requests</div>
+                                    <div><svg class="mbb-icon"><use href="#ic-box"/></svg>Cases</div>
+                                    <div><svg class="mbb-icon"><use href="#ic-clipboard"/></svg>Tickets</div>
+                                    <div><svg class="mbb-icon"><use href="#ic-dollar"/></svg>Invoices</div>
+                                    <div><svg class="mbb-icon"><use href="#ic-trending"/></svg>Reports</div>
+                                </div>
+                            </div>
+                            <div class="mbb-drop-arrow">↓</div>
+                            <div class="mbb-stage">
+                                <span class="mbb-stage-label">2 · Routed through five agents, in order</span>
+                                <div class="mbb-chain">
+                                    <div class="mbb-node"><svg class="mbb-icon"><use href="#ic-filter"/></svg>Classification Agent</div>
+                                    <span class="mbb-arrow-down">↓</span>
+                                    <div class="mbb-node"><svg class="mbb-icon"><use href="#ic-search"/></svg>Research Agent</div>
+                                    <span class="mbb-arrow-down">↓</span>
+                                    <div class="mbb-node"><svg class="mbb-icon"><use href="#ic-gear"/></svg>Processing Agent</div>
+                                    <span class="mbb-arrow-down">↓</span>
+                                    <div class="mbb-node"><svg class="mbb-icon"><use href="#ic-file-check"/></svg>QA Agent</div>
+                                    <span class="mbb-arrow-down">↓</span>
+                                    <div class="mbb-node"><svg class="mbb-icon"><use href="#ic-trending"/></svg>Reporting Agent</div>
+                                </div>
+                            </div>
+                            <div class="mbb-drop-arrow">↓</div>
+                            <div class="mbb-stage">
+                                <span class="mbb-stage-label">3 · Anything uncertain escalates</span>
+                                <div class="mbb-chain">
+                                    <div class="mbb-node highlight"><svg class="mbb-icon"><use href="#ic-person"/></svg>Human Intervention<span class="mbb-node-tag">exceptions only</span></div>
+                                </div>
+                            </div>
+                            <div class="mbb-stats">
+                                <div><svg class="mbb-icon"><use href="#ic-clock"/></svg>Throughput</div>
+                                <div><svg class="mbb-icon"><use href="#ic-dollar"/></svg>Lower Cost / Outcome</div>
+                                <div><svg class="mbb-icon"><use href="#ic-warning"/></svg>Exception Handling</div>
+                                <div><svg class="mbb-icon"><use href="#ic-users"/></svg>Higher Capacity</div>
+                            </div>
+                        </div>
+
+                        <!-- ===== 03 Move Faster — sequential vs. parallel, side by side ===== -->
+                        <div class="mbb-col">
+                            <div class="mbb-col-head"><span class="mbb-num">03</span><h4>Move Faster</h4></div>
+                            <p class="mbb-col-caption">Same seven steps, done by four agents at once instead of one
+                                person in sequence. Cycle time compresses; a person still makes the final call.</p>
+                            <div class="mbb-stage">
+                                <span class="mbb-stage-label">Traditional — one step at a time</span>
+                                <div class="mbb-chain">
+                                    <div class="mbb-node"><svg class="mbb-icon"><use href="#ic-search"/></svg>Research</div>
+                                    <span class="mbb-arrow-down">↓</span>
+                                    <div class="mbb-node"><svg class="mbb-icon"><use href="#ic-users"/></svg>Meeting</div>
+                                    <span class="mbb-arrow-down">↓</span>
+                                    <div class="mbb-node"><svg class="mbb-icon"><use href="#ic-doc"/></svg>Draft</div>
+                                    <span class="mbb-arrow-down">↓</span>
+                                    <div class="mbb-node"><svg class="mbb-icon"><use href="#ic-eye"/></svg>Review</div>
+                                    <span class="mbb-arrow-down">↓</span>
+                                    <div class="mbb-node"><svg class="mbb-icon"><use href="#ic-edit"/></svg>Revision</div>
+                                    <span class="mbb-arrow-down">↓</span>
+                                    <div class="mbb-node"><svg class="mbb-icon"><use href="#ic-check-user"/></svg>Approval</div>
+                                    <span class="mbb-arrow-down">↓</span>
+                                    <div class="mbb-node end"><svg class="mbb-icon"><use href="#ic-box"/></svg>Delivery<span class="mbb-node-tag">outcome</span></div>
+                                </div>
+                            </div>
+                            <div class="mbb-stage" style="margin-top: 14px;">
+                                <span class="mbb-stage-label">Agentized — four agents at once, then one decision</span>
+                                <div class="mbb-parallel-agents">
+                                    <div class="mbb-node sm"><svg class="mbb-icon"><use href="#ic-search"/></svg>Research Agent</div>
+                                    <div class="mbb-node sm"><svg class="mbb-icon"><use href="#ic-edit"/></svg>Drafting Agent</div>
+                                    <div class="mbb-node sm"><svg class="mbb-icon"><use href="#ic-trending"/></svg>Analysis Agent</div>
+                                    <div class="mbb-node sm"><svg class="mbb-icon"><use href="#ic-doc"/></svg>Preparation Agent</div>
+                                </div>
+                                <div class="mbb-chain" style="margin-top: 2px;">
+                                    <span class="mbb-arrow-down">↓ all four, at once</span>
+                                    <div class="mbb-node highlight"><svg class="mbb-icon"><use href="#ic-person"/></svg>Human Decision</div>
+                                    <span class="mbb-arrow-down">↓</span>
+                                    <div class="mbb-node end"><svg class="mbb-icon"><use href="#ic-box"/></svg>Delivery<span class="mbb-node-tag">outcome</span></div>
+                                </div>
+                            </div>
+                            <div class="mbb-stats">
+                                <div><svg class="mbb-icon"><use href="#ic-clock"/></svg>Compressed Cycle Time</div>
+                                <div><svg class="mbb-icon"><use href="#ic-clock"/></svg>Time to Decision</div>
+                                <div><svg class="mbb-icon"><use href="#ic-rocket"/></svg>Time to Launch</div>
+                                <div><svg class="mbb-icon"><use href="#ic-file-check"/></svg>Service Level</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mbb-footer">
+                        <span>Revenue Growth</span><span class="mbb-dot">•</span><span>Margin &amp; Capacity</span><span class="mbb-dot">•</span><span>Execution Speed</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- H07 The Step-Change Standard -->
+    <section class="section bg-warm" id="tenx" data-reveal>
+        <div class="container-narrow">
+            <span class="eyebrow">The Step-Change Standard</span>
+            <h2>One workflow that matters, measured all the way through.</h2>
+            <p class="lead" style="margin-bottom: var(--space-4);">We identify workflows where agentic systems can
+                create a step-change in speed, capacity, personalization or marginal cost. Then we establish the
+                baseline, redesign the work, deploy the system and verify the result.</p>
+            <h3 style="margin-top: var(--space-6);">Every engagement is measured against six questions:</h3>
+            <ol style="padding-left: 20px; color: var(--graphite); line-height: 2; margin-bottom: var(--space-5);">
+                <li>Did it generate or protect revenue?</li>
+                <li>Did it reduce the cost of producing the outcome?</li>
+                <li>Did it increase throughput or capacity?</li>
+                <li>Did it compress cycle time?</li>
+                <li>Did it maintain or improve quality?</li>
+                <li>Did employees and customers adopt it?</li>
+            </ol>
+            <a href="/consulting#measure" class="btn btn-tertiary">See How We Measure Value</a>
+        </div>
+    </section>
+
+    <!-- H08 The Ladder (the book's framework, applied) -->
+    <section class="section bg-white" id="the-ladder" data-reveal>
+        <div class="container-narrow">
+            <span class="eyebrow">The Ladder — from the book</span>
+            <h2>Every workflow sits on a rung. We find yours, then put a boat on it.</h2>
+            <p class="lead" style="margin-bottom: var(--space-6);">AGENT SHOCK names the framework; we run it inside
+                your company. Machine capability rises like a tide — the Waterline. The Ladder is what's above it:
+                five rungs, from routine tasks up to purpose and trust. We diagnose which of your rungs are already
+                flooded, then put a governed boat — a papered, owned, accountable agent — on every one of them.</p>
+            <div class="layer-list">
+                <div class="layer-item"><span class="layer-num">01</span><div><strong>Tasks</strong><span>Single actions, done alone: draft, extract, classify, respond.</span></div></div>
+                <div class="layer-item"><span class="layer-num">02</span><div><strong>Workflows</strong><span>A sequence of tasks with handoffs and an outcome — where most agentic deployments actually run today.</span></div></div>
+                <div class="layer-item"><span class="layer-num">03</span><div><strong>Fleets</strong><span>Multiple coordinated agents working a process end-to-end, each with its own papers and owner.</span></div></div>
+                <div class="layer-item"><span class="layer-num">04</span><div><strong>Direction</strong><span>Setting goals, priorities and tradeoffs for the fleets below — judgment work, still human-held almost everywhere.</span></div></div>
+                <div class="layer-item"><span class="layer-num">05</span><div><strong>Purpose &amp; Trust</strong><span>Why the organization exists and what it won't compromise to win — the rung machines don't climb.</span></div></div>
+            </div>
+            <div class="cta-row" style="margin-top: var(--space-6);">
+                <a href="/consulting" class="btn btn-tertiary">Explore Consulting</a>
+                <a href="/governance" class="btn btn-tertiary">Review Governance</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- H09 The Agentized Value System -->
+    <section class="section bg-ink" id="value-system" data-reveal>
+        <div class="container">
+            <div style="max-width: 640px; margin-bottom: var(--space-7);">
+                <span class="eyebrow">The Agentized Value System</span>
+                <h2>Five steps from a business opportunity to an agent running in production.</h2>
+            </div>
+            <div class="stage-list">
+                <div class="stage-item"><span class="stage-num">01</span><div><h3>Diagnose</h3><p>Map the value chain, systems, data, bottlenecks and economics.</p></div></div>
+                <div class="stage-item"><span class="stage-num">02</span><div><h3>Redesign</h3><p>Rebuild the priority workflow around human judgment, agent execution and explicit decision rights.</p></div></div>
+                <div class="stage-item"><span class="stage-num">03</span><div><h3>Deploy</h3><p>Build, configure, integrate, evaluate and launch agents in a controlled production environment.</p></div></div>
+                <div class="stage-item"><span class="stage-num">04</span><div><h3>Prove</h3><p>Measure the result against the baseline, including operating and technology costs.</p></div></div>
+                <div class="stage-item"><span class="stage-num">05</span><div><h3>Scale</h3><p>Expand what works and establish the governance and operating model required for continued adoption.</p></div></div>
+            </div>
+            <div style="margin-top: var(--space-6);">
+                <a href="/consulting" class="btn btn-primary">Explore Consulting</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- H10 Consulting offers -->
+    <section class="section bg-warm" id="offers" data-reveal>
+        <div class="container-narrow">
+            <span class="eyebrow">Strategy that reaches production</span>
+            <h2>Start where the economic case is strongest.</h2>
+            <div class="offer-ladder" style="margin-top: var(--space-6);">
+                <div class="offer-item">
+                    <div><span class="offer-duration">Entry point</span><h3>Agentic Value Assessment</h3><p>A four- to six-week executive engagement that identifies, quantifies and prioritizes the highest-value opportunities.</p></div>
+                </div>
+                <div class="offer-item">
+                    <div><h3>90-Day Agentic Value Pilot</h3><p>Redesign and deploy one to three priority workflows with defined business, quality and governance targets.</p></div>
+                </div>
+                <div class="offer-item">
+                    <div><h3>Enterprise Agentization Program</h3><p>Scale successful agentic systems across functions, teams and business units.</p></div>
+                </div>
+                <div class="offer-item">
+                    <div><h3>Managed Agentic Operations</h3><p>Continuously monitor, govern, improve and expand the agent portfolio.</p></div>
+                </div>
+            </div>
+            <p class="mono" style="margin-top: var(--space-5);">Engagements begin with a paid assessment.</p>
+        </div>
+    </section>
+
+    <!-- H11 Agentized Command -->
+    <section class="section bg-midnight" id="command" data-reveal>
+        <div class="container-narrow">
+            <span class="eyebrow">Agentized Command</span>
+            <h2>One screen that shows every agent your company runs, what it costs, and who owns it.</h2>
+            <p class="lead" style="margin-bottom: var(--space-4);">As companies deploy more agents across more
+                systems, leaders lose track of what those agents are doing, what they cost, who is accountable, and
+                whether they are producing business value.</p>
+            <p class="lead" style="margin-bottom: var(--space-4);">Agentized Command is our answer to that problem:
+                a single value, governance and management layer for every agent in the Agentized Enterprise. It is in
+                use with Agentized clients today, tracking cost, owner, approvals and ROI for every agent they run.</p>
+            <p class="lead" style="margin-bottom: var(--space-6);">Initial areas of focus include agent and workflow
+                inventory, human approval points, policy and permission management, performance and exception
+                monitoring, cost and ROI reporting, audit history, model and vendor visibility and executive
+                portfolio reporting.</p>
+            <div class="cta-row">
+                <a href="/contact#partnership" class="btn btn-primary">Discuss a Design Partnership</a>
+                <a href="/platform" class="btn btn-secondary">Explore the Product Direction</a>
+            </div>
+        </div>
+        <div class="container" style="margin-top: var(--space-7);">
+            <img src="Images/spec-figure6-command-dashboard-source_APPROVED-labeled.png" alt="Agentized Command sample view: an executive portfolio view showing active agents, governed workflows, estimated value, open exceptions, value by workflow, human approvals awaiting an accountable owner, and the agent portfolio with owner, authority and status. Sample data, not client data." style="width: 100%; border-radius: var(--radius-lg); border: 1px solid rgba(16,169,244,0.15);">
+        </div>
+    </section>
+
+    <!-- H12 Governance -->
+    <section class="section bg-cool" id="governance" data-reveal>
+        <div class="container-narrow">
+            <span class="eyebrow">Responsible agentic AI</span>
+            <h2>No agent goes live without an owner, a defined scope, and a way to shut it off.</h2>
+            <p class="lead" style="margin-bottom: var(--space-4);">Every Agentized deployment defines what the agent
+                is allowed to do, which data it can access, which decisions require human approval, who owns the
+                outcome, how quality is tested, how activity is recorded, how incidents are handled and how the
+                system is changed or retired.</p>
+            <h3 style="font-size: 1.4rem; margin-bottom: var(--space-5);">We build these rules into the workflow
+                before launch, not into a policy document after it.</h3>
+            <a href="/governance" class="btn btn-tertiary">Review Governance</a>
+        </div>
+    </section>
+
+    <!-- H13 Results (pre-case-study copy) -->
+    <section class="section bg-warm" id="results" data-reveal>
+        <div class="container-narrow">
+            <span class="eyebrow">Proof before scale</span>
+            <h2>We don't call an engagement a success until the numbers prove it.</h2>
+            <p class="lead" style="margin-bottom: var(--space-4);">Every Agentized engagement begins with a baseline
+                and ends with an evidence review. We measure revenue, margin, capacity, speed, quality and adoption,
+                then compare what we projected against what actually happened.</p>
+            <p class="lead" style="margin-bottom: var(--space-5);">A projection is not a result. It becomes one only
+                when it shows up in your operating numbers and your financials.</p>
+            <a href="/consulting#results" class="btn btn-tertiary">View the Results</a>
+        </div>
+    </section>
+
+    <!-- H14 Book -->
+    <section class="section bg-white" id="book-preview" data-reveal>
+        <div class="container book-hero-grid">
+            <div class="book-cover-frame">
+                <img src="Images/book-cover-agent-shock.jpg" alt="AGENT SHOCK: Surviving and Profiting from the Rise of AI Agents and Robots, book cover, by Jas Dhillon and Mark Fidelman">
+            </div>
+            <div>
+                <span class="eyebrow">The intellectual foundation</span>
+                <h2>The book explains the framework. The consulting practice runs it inside your company.</h2>
+                <p class="lead" style="margin-bottom: var(--space-3);">AGENT SHOCK explains why AI agents change the
+                    economics and structure of work, how leaders can respond, and what it takes to build an
+                    organization where humans and agents operate as one coordinated system.</p>
+                <p class="lead" style="margin-bottom: var(--space-5);">Agentized, the consulting business, applies
+                    those principles to a specific company: your workflows, your systems, and results you can
+                    measure.</p>
+                <div class="cta-row">
+                    <a href="/book" class="btn btn-primary">Explore the Book</a>
+                    <a href="/book#corporate-orders" class="btn btn-secondary">Corporate and Conference Orders</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- H15 Speaking -->
+    <section class="section bg-white" id="guides" data-reveal>
+        <div class="container text-center">
+            <span class="eyebrow">Guides and rankings</span>
+            <h2 style="margin-bottom: var(--space-6);">Choosing an AI consulting partner.</h2>
+            <div class="guides-grid">
+                <a class="card" href="/scorecard" style="display: block; color: inherit;"><span class="eyebrow" style="font-size: 0.75rem;">Free scorecard</span><h3>Where AI Actually Pays: 7-Point Scorecard</h3><p style="color: var(--slate);">Free scorecard. Score seven places AI pays off, get a total out of 14, and see where to start.</p></a>
+                <a class="card" href="/best-ai-consulting-firms-mid-size-companies" style="display: block; color: inherit;"><h3>Best AI Consulting Firms for Mid-Size Companies (2026)</h3><p style="color: var(--slate);">9 firms compared on who each is best for, how it works and where it falls short.</p></a>
+                <a class="card" href="/best-ai-consultants-small-business" style="display: block; color: inherit;"><h3>Best AI Consultants for Small Businesses (2026)</h3><p style="color: var(--slate);">Free options first, costs, red flags and 7 options compared.</p></a>
+                <a class="card" href="/faq" style="display: block; color: inherit;"><span class="eyebrow" style="font-size: 0.75rem;">FAQ</span><h3>Agentic AI Consulting FAQ</h3><p style="color: var(--slate);">Every question we answer on the site in one place: cost, timelines, fit and the book.</p></a>
+            </div>
+        </div>
+    </section>
+
+    <section class="section bg-cool" id="speaking-preview" data-reveal>
+        <div class="container-narrow">
+            <span class="eyebrow">Keynotes, board briefings and executive workshops</span>
+            <h2>Book Jas Dhillon and Mark Fidelman to brief your leadership team directly.</h2>
+            <p class="lead" style="margin-bottom: var(--space-4);">Jas Dhillon and Mark Fidelman speak to corporate
+                leaders, boards, technology conferences, industry associations, universities and executive-education
+                programs about the strategic, operational and human consequences of agentic AI.</p>
+            <p class="lead" style="margin-bottom: var(--space-5);">Programs can include keynotes, board briefings,
+                executive workshops, leadership off-sites, corporate book programs and agentic opportunity sessions.</p>
+            <div class="cta-row">
+                <a href="/about#speaking" class="btn btn-primary">Explore Speaking</a>
+                <a href="/about#speaking#inquiry" class="btn btn-secondary">Request Availability</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- H16 Final CTA -->
+    <section class="section bg-ink text-center" data-reveal>
+        <div class="container-narrow">
+            <span class="eyebrow">Find the economic case</span>
+            <h2>Which workflows should your company agentize first?</h2>
+            <p class="lead" style="margin: 0 auto var(--space-3);">An Agentic Value Assessment identifies where
+                agentic AI can produce the strongest economic result, evaluates feasibility and risk and produces a
+                governed roadmap to production.</p>
+            <p style="color: rgba(247,245,240,0.6); margin-bottom: var(--space-6);">Paid assessments are designed for
+                qualified mid-market and enterprise organizations.</p>
+            <div class="cta-row" style="justify-content: center;">
+                <a href="/assessment" class="btn btn-primary">Apply for an Agentic Value Assessment</a>
+                <a href="/scorecard" class="btn btn-secondary">Fill Out the Scorecard</a>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <div class="container">
+            <div class="footer-grid">
+                <div class="footer-brand">
+                    <a href="/" class="logo"><span class="agent">AGENT</span><span class="ized">IZED</span></a>
+                    <p>Agentic Business Transformation for the Mid-Market.</p>
+                </div>
+                <div><h4>Company</h4><ul><li><a href="/solutions">Solutions</a></li><li><a href="/consulting">Consulting</a></li><li><a href="/platform">Platform</a></li><li><a href="/governance">Governance</a></li><li><a href="/about">About</a></li><li><a href="/faq">FAQ</a></li></ul></div>
+                <div><h4>Authority</h4><ul><li><a href="/consulting#results">Results</a></li><li><a href="/articles">Articles</a></li><li><a href="/articles#guides">AI Consulting Rankings</a></li><li><a href="/book">Book</a></li><li><a href="/resources">Resources</a></li><li><a href="/about#speaking">Speaking</a></li></ul></div>
+                <div><h4>Get in touch</h4><ul><li><a href="/scorecard">Free AI Scorecard</a></li><li><a href="/assessment">Agentic Value Assessment</a></li><li><a href="/contact">Contact</a></li></ul></div>
+                <div><h4>For AI Agents</h4><ul><li><a href="/llms.txt">llms.txt</a></li></ul></div>
+            </div>
+            <div class="footer-bottom">
+                <span>Copyright 2026 Agentized. All rights reserved.</span>
+                <span></span>
+            </div>
+        </div>
+    </footer>
+
+    <script src="script.js?v=55"></script>
+    <script defer src="/_vercel/insights/script.js"></script>
+</body>
+
+</html>

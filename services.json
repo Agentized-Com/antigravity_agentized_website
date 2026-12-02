@@ -1,0 +1,220 @@
+{
+  "name": "Agentized",
+  "url": "https://www.agentized.com",
+  "updated": "2026-12-02",
+  "summary": "Agentized helps mid-size companies redesign high-value revenue and operating workflows around governed AI agents, then build, integrate and measure the result.",
+  "pricing": {
+    "published": false,
+    "note": "Agentized does not publish fixed prices. Every engagement starts with a paid Agentic Value Assessment. Pricing for the assessment and the pilot is on request.",
+    "page": "https://www.agentized.com/pricing"
+  },
+  "fit": [
+    "At least $1 million in revenue, or a comparably complex operating environment.",
+    "A senior executive who will sponsor the work and give access to functional leaders.",
+    "Enough operating data to set a baseline (how the work runs today, in numbers).",
+    "A defined revenue, cost, capacity or speed problem worth real money.",
+    "Leadership prepared to fund a pilot if the evidence supports it."
+  ],
+  "not_a_fit": "Businesses under about $1 million in revenue, or without a defined problem. Free help: SCORE and local Small Business Development Centers.",
+  "offers": [
+    {
+      "id": "assessment",
+      "name": "Agentic Value Assessment",
+      "duration": "4–6 weeks",
+      "description": "A paid diagnostic. It produces an opportunity map, a financial case, an architecture, a governance plan and a pilot plan.",
+      "url": "https://www.agentized.com/assessment",
+      "start": "Apply at /assessment. Every engagement starts here.",
+      "price": "On request"
+    },
+    {
+      "id": "pilot",
+      "name": "90-Day Agentic Value Pilot",
+      "duration": "12–14 weeks",
+      "description": "Builds and launches one to three production workflows with defined business and quality targets.",
+      "url": "https://www.agentized.com/consulting#offers",
+      "start": "Follows the Agentic Value Assessment.",
+      "price": "On request"
+    },
+    {
+      "id": "enterprise",
+      "name": "Enterprise Agentization Program",
+      "duration": "6–18 months",
+      "description": "Deploys agents across several functions and sets up the operating model and governance to scale them.",
+      "url": "https://www.agentized.com/consulting#offers",
+      "start": "Follows a pilot that met its targets.",
+      "price": "On request"
+    },
+    {
+      "id": "managed",
+      "name": "Managed Agentic Operations",
+      "duration": "12-month minimum",
+      "description": "Monitoring, improvement, governance, new workflows and reporting for agents already in production.",
+      "url": "https://www.agentized.com/consulting#offers",
+      "start": "For companies with agents in production.",
+      "price": "On request"
+    },
+    {
+      "id": "advisory",
+      "name": "Board and CEO Advisory",
+      "duration": "Annual",
+      "description": "Strategic guidance, investment review, governance and roadmap oversight for the board and CEO.",
+      "url": "https://www.agentized.com/consulting#offers",
+      "start": "Contact Agentized.",
+      "price": "On request"
+    }
+  ],
+  "how_to_start": {
+    "free_first_step": {
+      "name": "Where AI Actually Pays: 7-Point Scorecard",
+      "url": "https://www.agentized.com/scorecard"
+    },
+    "apply": {
+      "name": "Agentic Value Assessment application",
+      "url": "https://www.agentized.com/assessment#apply",
+      "note": "A person must submit this form in a browser (it has a CAPTCHA). An agent can collect these answers and hand the person the link.",
+      "fields": [
+        {
+          "name": "first_name",
+          "required": true,
+          "type": "text"
+        },
+        {
+          "name": "last_name",
+          "required": true,
+          "type": "text"
+        },
+        {
+          "name": "email",
+          "required": true,
+          "type": "email"
+        },
+        {
+          "name": "title",
+          "required": true,
+          "type": "text"
+        },
+        {
+          "name": "company",
+          "required": true,
+          "type": "text"
+        },
+        {
+          "name": "company_revenue",
+          "required": true,
+          "options": [
+            "<$1M",
+            "$1–10M",
+            "$10–25M",
+            "$25–50M",
+            "$50–100M",
+            "$100–250M",
+            "$250–500M",
+            "$500M–1B",
+            "$1B+"
+          ]
+        },
+        {
+          "name": "employee_count",
+          "required": true,
+          "options": [
+            "<100",
+            "100–249",
+            "250–499",
+            "500–999",
+            "1,000–2,499",
+            "2,500–5,000",
+            "5,000+"
+          ]
+        },
+        {
+          "name": "industry",
+          "required": true,
+          "type": "text"
+        },
+        {
+          "name": "priority_outcome",
+          "required": true,
+          "options": [
+            "Grow revenue",
+            "Increase margin / capacity",
+            "Move faster",
+            "Governance",
+            "Other"
+          ]
+        },
+        {
+          "name": "functions_in_scope[]",
+          "required": false,
+          "type": "checkboxes (pick any)",
+          "options": [
+            "Revenue / Sales",
+            "Operations / Support",
+            "Finance",
+            "Product / Delivery"
+          ]
+        },
+        {
+          "name": "ai_maturity",
+          "required": true,
+          "options": [
+            "Exploring",
+            "Pilots",
+            "Limited production",
+            "Scaled production"
+          ]
+        },
+        {
+          "name": "executive_sponsor",
+          "required": true,
+          "options": [
+            "Yes, identified",
+            "Likely",
+            "Not yet"
+          ]
+        },
+        {
+          "name": "desired_timeline",
+          "required": true,
+          "options": [
+            "0–90 days",
+            "3–6 months",
+            "6–12 months",
+            "Exploring"
+          ]
+        },
+        {
+          "name": "investment_range",
+          "required": true,
+          "options": [
+            "<$100K",
+            "$100–250K",
+            "$250–500K",
+            "$500K–1M",
+            "$1M+"
+          ]
+        },
+        {
+          "name": "key_systems",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "name": "priority_bottleneck",
+          "required": true,
+          "type": "text (max 500 characters)"
+        },
+        {
+          "name": "consent",
+          "required": true,
+          "type": "checkbox (consent)"
+        }
+      ]
+    },
+    "contact": "https://www.agentized.com/contact"
+  },
+  "more": {
+    "llms_txt": "https://www.agentized.com/llms.txt",
+    "faq": "https://www.agentized.com/faq",
+    "articles_api": "https://www.agentized.com/api/articles"
+  }
+}

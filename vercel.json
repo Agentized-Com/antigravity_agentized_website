@@ -1,8 +1,12 @@
 {
   "rewrites": [
     {
-      "source": "/test1",
-      "destination": "/test1.html"
+      "source": "/archive/home",
+      "destination": "/archive-home.html"
+    },
+    {
+      "source": "/pricing",
+      "destination": "/pricing.html"
     },
     {
       "source": "/api/edit",
@@ -181,6 +185,46 @@
       "source": "/insights.html",
       "destination": "/articles",
       "permanent": true
+    },
+    {
+      "source": "/pricing.html",
+      "destination": "/pricing",
+      "permanent": true
+    },
+    {
+      "source": "/cost",
+      "destination": "/pricing",
+      "permanent": true
+    },
+    {
+      "source": "/pilot",
+      "destination": "/pricing#pilot",
+      "permanent": true
+    },
+    {
+      "source": "/enterprise",
+      "destination": "/pricing#enterprise",
+      "permanent": true
+    },
+    {
+      "source": "/managed-operations",
+      "destination": "/pricing#managed",
+      "permanent": true
+    },
+    {
+      "source": "/advisory",
+      "destination": "/pricing#advisory",
+      "permanent": true
+    },
+    {
+      "source": "/executive-briefing",
+      "destination": "/contact#briefing",
+      "permanent": true
+    },
+    {
+      "source": "/test1",
+      "destination": "/",
+      "permanent": false
     }
   ],
   "functions": {
