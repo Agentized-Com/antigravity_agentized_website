@@ -52,12 +52,12 @@
         .news-rule { border-right: 1px solid rgba(23,32,42,0.18); }
 
         /* Top: lead text | lead image | right column */
-        .news-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr); }
+        .news-top { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.7fr) minmax(0, 1fr); align-items: start; }
         .news-top.no-image { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
         .news-lead-text { padding-right: var(--space-5); }
         .news-lead-media { padding-right: var(--space-5); }
         .news-top.no-image .news-lead-text { padding-right: var(--space-6); }
-        .news-lead-media img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; display: block; }
+        .news-lead-media img { width: 100%; height: auto; max-height: 560px; object-fit: contain; display: block; } /* whole image, never cropped (charts, scorecards) */
         .news-lead-text h2 { font-family: var(--font-editorial); font-weight: 400; font-size: clamp(1.7rem, 2.4vw, 2.2rem); line-height: 1.15; margin: 0 0 var(--space-3); color: #111; }
         .news-top.no-image .news-lead-text h2 { font-size: clamp(2rem, 3.4vw, 3rem); }
         .news-dek { font-size: 1rem; line-height: 1.5; color: #555; margin: 0 0 var(--space-3); }
@@ -85,7 +85,7 @@
         .news-card { padding: 0 var(--space-5); border-right: 1px solid rgba(23,32,42,0.15); }
         .news-card:nth-child(4n) { border-right: 0; padding-right: 0; }
         .news-card:nth-child(4n+1) { padding-left: 0; }
-        .news-card img.news-thumb { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; display: block; margin-bottom: var(--space-3); }
+        .news-card img.news-thumb { width: 100%; height: auto; max-height: 220px; object-fit: contain; object-position: left top; display: block; margin-bottom: var(--space-3); }
         .news-card h3 { font-family: var(--font-editorial); font-weight: 400; font-size: 1.2rem; line-height: 1.22; margin: 0 0 var(--space-3); color: #111; }
 
         @media (max-width: 1000px) {
