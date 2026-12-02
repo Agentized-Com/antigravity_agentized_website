@@ -6,10 +6,17 @@
 
 # Config
 !/vercel.json
+!/package.json
+!/package-lock.json
+
+# Serverless functions (articles API, MCP server) and their shared code
+!/api
+!/lib
 
 # Pages (services.html is retired: /services and /services.html redirect to /consulting)
 !/index.html
 !/about.html
+!/articles.html
 !/assessment.html
 !/best-ai-consultants-small-business.html
 !/best-ai-consulting-firms-mid-size-companies.html
@@ -20,7 +27,6 @@
 !/contact.html
 !/faq.html
 !/governance.html
-!/insights.html
 !/introduction.html
 !/platform.html
 !/resources.html
@@ -35,6 +41,7 @@
 !/robots.txt
 !/sitemap.xml
 !/llms.txt
+!/openapi.json
 !/og-image.png
 !/favicon.svg
 !/favicon.ico

@@ -17,10 +17,6 @@
       "destination": "/platform.html"
     },
     {
-      "source": "/insights",
-      "destination": "/insights.html"
-    },
-    {
       "source": "/governance",
       "destination": "/governance.html"
     },
@@ -63,6 +59,18 @@
     {
       "source": "/scorecard",
       "destination": "/scorecard.html"
+    },
+    {
+      "source": "/articles",
+      "destination": "/articles.html"
+    },
+    {
+      "source": "/articles/:slug",
+      "destination": "/api/article-page?slug=:slug"
+    },
+    {
+      "source": "/articles-sitemap.xml",
+      "destination": "/api/articles-sitemap"
     }
   ],
   "redirects": [
@@ -135,6 +143,21 @@
       "source": "/services-mid-size-companies.html",
       "destination": "/consulting",
       "permanent": true
+    },
+    {
+      "source": "/insights",
+      "destination": "/articles",
+      "permanent": true
+    },
+    {
+      "source": "/insights.html",
+      "destination": "/articles",
+      "permanent": true
     }
-  ]
+  ],
+  "functions": {
+    "api/article-page.js": {
+      "includeFiles": "consulting.html"
+    }
+  }
 }

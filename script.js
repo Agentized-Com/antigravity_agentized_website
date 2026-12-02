@@ -39,18 +39,34 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    /* ---------- Section reveal (respects prefers-reduced-motion) ---------- */
+    /* ---------- Section reveal (respects prefers-reduced-motion) ----------
+       Each [data-reveal] section's content fades up in a short stagger when it scrolls into view.
+       Sections already on screen at load are left alone, so nothing flashes. */
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const REVEAL_ITEMS = 'h1, h2, h3, p, .eyebrow, .card, .card-outcome, .layer-item, .stage-item, .offer-item, '
+        + '.faq-item, .person-card, .form-card, .cta-row, li, img, table, .cmp-wrap, .mbb';
     if (!prefersReducedMotion && 'IntersectionObserver' in window) {
+        // Each item is watched on its own (a tall section, like the Solutions diagram, could never reach a
+        // section-level threshold). Items that come into view together are staggered.
         const observer = new IntersectionObserver((entries) => {
-            entries.forEach((entry) => {
-                if (entry.isIntersecting) {
-                    entry.target.classList.add('is-visible');
-                    observer.unobserve(entry.target);
-                }
+            entries.filter((e) => e.isIntersecting).forEach((entry, i) => {
+                entry.target.style.setProperty('--reveal-delay', `${Math.min(i, 8) * 70}ms`);
+                entry.target.classList.add('is-visible');
+                observer.unobserve(entry.target);
             });
-        }, { threshold: 0.12 });
-        document.querySelectorAll('[data-reveal]').forEach((el) => observer.observe(el));
+        }, { threshold: 0, rootMargin: '0px 0px -8% 0px' });
+        document.querySelectorAll('[data-reveal]').forEach((section) => {
+            // Outermost matching elements only, so a card and the heading inside it don't animate twice.
+            // Anything already on screen at load is left alone, so nothing flashes.
+            const items = [...section.querySelectorAll(REVEAL_ITEMS)]
+                .filter((el) => !el.parentElement.closest(REVEAL_ITEMS) || !section.contains(el.parentElement.closest(REVEAL_ITEMS)))
+                .filter((el) => el.getBoundingClientRect().top > window.innerHeight);
+            items.forEach((el) => {
+                el.classList.add('reveal-item');
+                observer.observe(el);
+            });
+            section.classList.add('reveal-armed');
+        });
     } else {
         document.querySelectorAll('[data-reveal]').forEach((el) => el.classList.add('is-visible'));
     }

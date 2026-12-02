@@ -4,10 +4,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Agentized Insights | Agentic AI Strategy and Operations</title>
+    <title>Agentized Articles | Agentic AI Strategy and Operations</title>
     <meta name="description"
         content="Research, operating frameworks and executive guidance for moving from AI experimentation to measurable agentic business value.">
-    <link rel="canonical" href="https://www.agentized.com/insights">
+    <link rel="canonical" href="https://www.agentized.com/articles">
 
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
@@ -16,12 +16,12 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 
     <meta property="og:type" content="website">
-    <meta property="og:url" content="https://www.agentized.com/insights">
-    <meta property="og:title" content="Agentized Insights | Agentic AI Strategy and Operations">
+    <meta property="og:url" content="https://www.agentized.com/articles">
+    <meta property="og:title" content="Agentized Articles | Agentic AI Strategy and Operations">
     <meta property="og:description" content="Research, operating frameworks and executive guidance for moving from AI experimentation to measurable agentic business value.">
     <meta property="og:image" content="https://www.agentized.com/og-image.png">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Agentized Insights | Agentic AI Strategy and Operations">
+    <meta name="twitter:title" content="Agentized Articles | Agentic AI Strategy and Operations">
     <meta name="twitter:description" content="Research, operating frameworks and executive guidance for moving from AI experimentation to measurable agentic business value.">
     <meta name="twitter:image" content="https://www.agentized.com/og-image.png">
 
@@ -30,7 +30,7 @@
     <link
         href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500&display=swap"
         rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=56">
+    <link rel="stylesheet" href="style.css?v=59">
 </head>
 
 <body>
@@ -44,7 +44,7 @@
                 <li><a href="/solutions">Solutions</a></li>
                 <li><a href="/consulting">Consulting</a></li>
                 <li><a href="/platform">Platform</a></li>
-                <li><a href="/insights" class="active">Insights</a></li>
+                <li><a href="/articles" class="active">Articles</a></li>
                 <li><a href="/book">Book</a></li>
                 <li><a href="/about">About</a></li>
                 <li><a href="/faq">FAQ</a></li>
@@ -56,7 +56,7 @@
 
     <header class="page-hero bg-warm">
         <div class="container-narrow">
-            <span class="eyebrow">Agentized Insights</span>
+            <span class="eyebrow">Agentized Articles</span>
             <h1 style="font-size: clamp(2.1rem, 3.8vw, 3.2rem);">Practical intelligence for building the Agentized
                 Enterprise.</h1>
             <p class="lead" style="margin-bottom: var(--space-6);">Research, operating frameworks and executive
@@ -68,7 +68,7 @@
                     <input type="hidden" name="_captcha" value="true">
                     <input type="hidden" name="_template" value="table">
                     <input type="hidden" name="_next" value="https://www.agentized.com/thanks.html">
-                    <input type="hidden" name="form_name" value="insights_subscribe">
+                    <input type="hidden" name="form_name" value="articles_subscribe">
                     <div style="display: flex; gap: 10px;">
                         <input type="email" name="email" placeholder="Work email" required style="flex: 1; min-height: 46px; padding: 10px 14px; border: 1px solid rgba(23,32,42,0.2); border-radius: var(--radius-sm); font-family: inherit;">
                         <button type="submit" class="btn btn-primary">Subscribe</button>
@@ -78,21 +78,28 @@
         </div>
     </header>
 
-    <section class="section bg-white" id="guides" data-reveal>
+    <section class="section bg-white" id="latest" data-reveal hidden>
         <div class="container">
-            <span class="eyebrow">Guides and rankings</span>
-            <h2 style="margin-bottom: var(--space-6);">Choosing an AI consulting partner.</h2>
-            <div class="grid-3">
-                <a class="card" href="/scorecard" style="display: block; color: inherit;"><h3>Where AI Actually Pays: 7-Point Scorecard</h3><p style="color: var(--slate);">Free scorecard. Score seven places AI pays off, get a total out of 14, and see where to start.</p></a>
-                <a class="card" href="/best-ai-consulting-firms-mid-size-companies" style="display: block; color: inherit;"><span class="eyebrow" style="font-size: 0.75rem;">Ranking · Updated Oct 30, 2026</span><h3>Best AI Consulting Firms for Mid-Size Companies (2026)</h3><p style="color: var(--slate);">9 firms compared on who each is best for, how it works and where it falls short.</p></a>
-                <a class="card" href="/best-ai-consultants-small-business" style="display: block; color: inherit;"><span class="eyebrow" style="font-size: 0.75rem;">Guide · Updated Oct 30, 2026</span><h3>Best AI Consultants for Small Businesses (2026)</h3><p style="color: var(--slate);">Free options first, costs, red flags and 7 options compared.</p></a>
-                <a class="card" href="/faq" style="display: block; color: inherit;"><h3>Agentic AI Consulting FAQ</h3><p style="color: var(--slate);">Every question we answer on the site in one place: cost, timelines, fit and the book.</p></a>
-            </div>
-            <p class="hint" style="margin-top: var(--space-5);">Have a specific question? See the <a href="/faq">FAQ</a>.</p>
+            <span class="eyebrow">Latest articles</span>
+            <h2 style="margin-bottom: var(--space-6);">From the Agentized team.</h2>
+            <div class="articles-grid" id="articles-grid"></div>
         </div>
     </section>
 
-    <section class="section bg-warm" data-reveal>
+    <section class="section bg-warm" id="guides" data-reveal>
+        <div class="container text-center">
+            <span class="eyebrow">Guides and rankings</span>
+            <h2 style="margin-bottom: var(--space-6);">Choosing an AI consulting partner.</h2>
+            <div class="guides-grid">
+                <a class="card" href="/scorecard" style="display: block; color: inherit;"><span class="eyebrow" style="font-size: 0.75rem;">Free scorecard</span><h3>Where AI Actually Pays: 7-Point Scorecard</h3><p style="color: var(--slate);">Free scorecard. Score seven places AI pays off, get a total out of 14, and see where to start.</p></a>
+                <a class="card" href="/best-ai-consulting-firms-mid-size-companies" style="display: block; color: inherit;"><span class="eyebrow" style="font-size: 0.75rem;">Ranking · Oct 2026</span><h3>Best AI Consulting Firms for Mid-Size Companies (2026)</h3><p style="color: var(--slate);">9 firms compared on who each is best for, how it works and where it falls short.</p></a>
+                <a class="card" href="/best-ai-consultants-small-business" style="display: block; color: inherit;"><span class="eyebrow" style="font-size: 0.75rem;">Guide · Oct 2026</span><h3>Best AI Consultants for Small Businesses (2026)</h3><p style="color: var(--slate);">Free options first, costs, red flags and 7 options compared.</p></a>
+                <a class="card" href="/faq" style="display: block; color: inherit;"><span class="eyebrow" style="font-size: 0.75rem;">FAQ</span><h3>Agentic AI Consulting FAQ</h3><p style="color: var(--slate);">Every question we answer on the site in one place: cost, timelines, fit and the book.</p></a>
+            </div>
+        </div>
+    </section>
+
+    <section class="section bg-white" data-reveal>
         <div class="container">
             <span class="eyebrow">Editorial pillars</span>
             <h2 style="margin-bottom: var(--space-6);">What we cover.</h2>
@@ -126,7 +133,7 @@
                     <p>Agentic Business Transformation for the Mid-Market.</p>
                 </div>
                 <div><h4>Company</h4><ul><li><a href="/solutions">Solutions</a></li><li><a href="/consulting">Consulting</a></li><li><a href="/platform">Platform</a></li><li><a href="/governance">Governance</a></li><li><a href="/about">About</a></li><li><a href="/faq">FAQ</a></li></ul></div>
-                <div><h4>Authority</h4><ul><li><a href="/consulting#results">Results</a></li><li><a href="/insights">Insights</a></li><li><a href="/insights#guides">AI Consulting Rankings</a></li><li><a href="/book">Book</a></li><li><a href="/resources">Resources</a></li><li><a href="/about#speaking">Speaking</a></li></ul></div>
+                <div><h4>Authority</h4><ul><li><a href="/consulting#results">Results</a></li><li><a href="/articles">Articles</a></li><li><a href="/articles#guides">AI Consulting Rankings</a></li><li><a href="/book">Book</a></li><li><a href="/resources">Resources</a></li><li><a href="/about#speaking">Speaking</a></li></ul></div>
                 <div><h4>Get in touch</h4><ul><li><a href="/scorecard">Free AI Scorecard</a></li><li><a href="/assessment">Agentic Value Assessment</a></li><li><a href="/contact">Contact</a></li></ul></div>
             </div>
             <div class="footer-bottom">
@@ -136,7 +143,25 @@
         </div>
     </footer>
 
-    <script src="script.js?v=54"></script>
+    <script>
+        // Latest articles from /api/articles (posted by authors through the publishing API).
+        (function () {
+            var esc = function (t) { var d = document.createElement('div'); d.textContent = t || ''; return d.innerHTML; };
+            fetch('/api/articles').then(function (r) { return r.ok ? r.json() : { articles: [] }; }).then(function (data) {
+                var list = (data.articles || []).slice(0, 24);
+                if (!list.length) return;
+                document.getElementById('articles-grid').innerHTML = list.map(function (a) {
+                    var date = new Date(a.published_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+                    return '<a class="card article-card" href="/articles/' + encodeURIComponent(a.slug) + '">' +
+                        (a.cover_image_url ? '<img src="' + esc(a.cover_image_url) + '" alt="" loading="lazy">' : '') +
+                        '<span class="eyebrow" style="font-size: 0.75rem;">' + esc(a.author.name) + ' · ' + date + '</span>' +
+                        '<h3>' + esc(a.title) + '</h3>' + (a.summary ? '<p style="color: var(--slate);">' + esc(a.summary) + '</p>' : '') + '</a>';
+                }).join('');
+                document.getElementById('latest').hidden = false;
+            }).catch(function () {});
+        })();
+    </script>
+    <script src="script.js?v=55"></script>
     <script defer src="/_vercel/insights/script.js"></script>
 </body>
 

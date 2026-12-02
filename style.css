@@ -1115,3 +1115,53 @@ footer a:hover { color: var(--white); }
 .faq-item { padding: var(--space-5) 0; border-bottom: 1px solid rgba(23, 32, 42, 0.1); }
 .faq-item h3 { font-size: 1.125rem; }
 .faq-item p { margin: 0; color: var(--slate); }
+
+/* Guides and rankings cards: one even row on desktop, 2x2 on tablet, stacked on phones. */
+.guides-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-5); text-align: left; }
+.guides-grid .card { height: 100%; }
+@media (max-width: 1100px) { .guides-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 640px) { .guides-grid { grid-template-columns: 1fr; } }
+
+/* =====================
+   Motion: scroll reveal, page-load hero, page-to-page transitions.
+   All of it is off for prefers-reduced-motion.
+   ===================== */
+@media (prefers-reduced-motion: no-preference) {
+    /* Content of sections below the fold fades up as the section scrolls in (script.js arms these). */
+    .reveal-armed .reveal-item {
+        opacity: 0;
+        transform: translateY(18px);
+        transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1), transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+        transition-delay: var(--reveal-delay, 0ms);
+    }
+    .reveal-armed .reveal-item.is-visible { opacity: 1; transform: none; }
+
+    /* Hero content on page load */
+    .page-hero .eyebrow, .page-hero h1, .page-hero .lead, .page-hero .cta-row, .page-hero .byline, .page-hero .mono, .page-hero .form-card {
+        animation: heroIn 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .page-hero h1 { animation-delay: 0.06s; }
+    .page-hero .lead { animation-delay: 0.14s; }
+    .page-hero .cta-row, .page-hero .byline, .page-hero .form-card { animation-delay: 0.22s; }
+    .page-hero .mono { animation-delay: 0.3s; }
+
+    /* Cards lift slightly on hover */
+    a.card { transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease; }
+    a.card:hover { transform: translateY(-3px); box-shadow: 0 12px 28px rgba(23, 32, 42, 0.10); }
+
+    /* Page-to-page: cross-fade with a small lift (Chrome, Edge, Safari 18.2+; others just navigate) */
+    @view-transition { navigation: auto; }
+    ::view-transition-old(root) { animation: vtOut 0.22s ease both; }
+    ::view-transition-new(root) { animation: vtIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .navbar { view-transition-name: site-nav; }
+}
+@keyframes heroIn { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@keyframes vtOut { to { opacity: 0; transform: translateY(-6px); } }
+@keyframes vtIn { from { opacity: 0; transform: translateY(10px); } }
+
+/* Articles hub: latest posts from the publishing API */
+.articles-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-5); }
+@media (max-width: 1000px) { .articles-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 640px) { .articles-grid { grid-template-columns: 1fr; } }
+.article-card { display: block; color: inherit; overflow: hidden; }
+.article-card img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; border-radius: var(--radius-sm); margin-bottom: var(--space-4); }

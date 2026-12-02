@@ -37,7 +37,7 @@ Key facts:
 
 - [About](https://www.agentized.com/about): Founders Jas Dhillon and Mark Fidelman, and operating principles.
 - [Speaking](https://www.agentized.com/about#speaking): Keynotes, board briefings and executive workshops.
-- [Insights](https://www.agentized.com/insights): Research and executive guidance.
+- [Articles](https://www.agentized.com/articles): Articles by the Agentized team, plus guides and rankings. Each article is at /articles/<slug>; the list is at /api/articles.
 - [FAQ](https://www.agentized.com/faq): Every FAQ on the site in one place: consulting, the assessment, choosing an AI consultant and the book.
 - [Contact](https://www.agentized.com/contact): Briefing, partnership, media and general inquiries.
 

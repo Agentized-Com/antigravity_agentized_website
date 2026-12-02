@@ -1,0 +1,16 @@
+{
+  "name": "agentized-website",
+  "private": true,
+  "type": "module",
+  "description": "agentized.com: static pages plus Vercel functions for the articles API and MCP server.",
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@vercel/blob": "^2.9.0",
+    "marked": "^18.4.0"
+  },
+  "scripts": {
+    "test": "node --test --experimental-test-module-mocks tests/articles.test.js"
+  }
+}
