@@ -62,7 +62,11 @@
     },
     {
       "source": "/articles",
-      "destination": "/articles.html"
+      "destination": "/api/articles-index"
+    },
+    {
+      "source": "/articles/feed.xml",
+      "destination": "/api/articles-feed"
     },
     {
       "source": "/articles/:slug",
@@ -79,6 +83,10 @@
     {
       "source": "/approve",
       "destination": "/api/approve"
+    },
+    {
+      "source": "/llms.txt",
+      "destination": "/api/llms"
     }
   ],
   "redirects": [
@@ -169,6 +177,12 @@
     },
     "api/approve.js": {
       "includeFiles": "consulting.html"
+    },
+    "api/articles-index.js": {
+      "includeFiles": "articles.html"
+    },
+    "api/llms.js": {
+      "includeFiles": "llms-base.txt"
     }
   }
 }

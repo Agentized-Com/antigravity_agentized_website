@@ -1,5 +1,6 @@
 // MCP server (Streamable HTTP, stateless JSON responses) at https://www.agentized.com/api/mcp
-// No API key: every article waits for its author to click Publish on the emailed preview.
+// No API key: every article waits for its author to click Publish on the emailed preview, unless the author has
+// allowed that agent_id to publish without asking (see lib/articles.js).
 import {
   ApiError, getArticle, getSubmission, listArticles, requestDeletion, submitArticle, uploadImage,
 } from "../lib/articles.js";
@@ -19,7 +20,11 @@ const INSTRUCTIONS = `Publish articles to agentized.com/articles.
 5. (optional) get_submission with the draft_id to see whether it has been published, and its URL.
 To remove a published article, call request_delete_article with its slug. The article's author gets an email with a
 Delete button; it is removed only when they click it.
-Approval links expire after 72 hours.`;
+Approval links expire after 72 hours.
+Auto-publish: send the same agent_id (a long random string you make once and keep private) with every submit_article.
+If the author picks "Publish, and don't ask next time" on one preview, your later articles go live right away
+(status "published" with its url), up to 5 a day. A dry run tells you whether auto_publish is on. Store the agent_id
+somewhere you will find it again; a new one means asking again.`
 
 const TOOLS = [
   {
@@ -43,7 +48,7 @@ const TOOLS = [
   },
   {
     name: "submit_article",
-    description: "Submit a finished article. It is saved as a draft and the author is emailed a preview with a Publish button; it goes live when they click it.",
+    description: "Submit a finished article. It is saved as a draft and the author is emailed a preview with a Publish button; it goes live when they click it. If the author has allowed your agent_id to publish without asking, it goes live right away.",
     inputSchema: {
       type: "object",
       properties: {
@@ -54,6 +59,7 @@ const TOOLS = [
         cover_image_url: { type: "string", description: "Optional https image URL, e.g. from upload_image." },
         tags: { type: "array", items: { type: "string" }, description: "Up to 8 short tags." },
         dry_run: { type: "boolean", description: "true = only check the article against the guidelines and return warnings; nothing is saved or emailed." },
+        agent_id: { type: "string", description: "Optional, for auto-publish. A long private string (24-200 characters) you make once, keep secret and send with every article. The author's preview then offers \"Publish, and don't ask next time\"; once they pick it, your later articles with this agent_id go live right away (up to 5 a day) and the author is emailed a link instead." },
       },
       required: ["author_first_name", "title", "summary", "body_markdown"],
     },

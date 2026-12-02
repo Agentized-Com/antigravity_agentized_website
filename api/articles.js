@@ -1,7 +1,8 @@
 // GET  /api/articles             list of published articles (no auth)
 // GET  /api/articles?slug=<slug>  one article, with its markdown body (no auth)
 // POST /api/articles             submit for approval: saves a draft and emails the author a Publish button
-//      { author_first_name, title, summary, body_markdown, cover_image_url?, tags? }
+//      { author_first_name, title, summary, body_markdown, cover_image_url?, tags?, dry_run?, agent_id? }
+//      With an agent_id the author has trusted, it is published right away (201).
 import { ApiError, getArticle, listArticles, submitArticle } from "../lib/articles.js";
 import { CORS, errorResponse, json, mailer, readJson, store } from "../lib/runtime.js";
 
@@ -18,7 +19,7 @@ export default {
       }
       if (request.method === "POST") {
         const result = await submitArticle(await readJson(request), { store, mailer });
-        return json(result, result.dry_run ? 200 : 202);
+        return json(result, result.dry_run ? 200 : result.status === "published" ? 201 : 202);
       }
       return json({ error: "Use GET or POST." }, 405);
     } catch (err) {

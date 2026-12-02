@@ -25,10 +25,11 @@ mock.module("@vercel/blob", {
   },
 });
 
-const emails = [];
+const emails = [], pings = [];
 const realFetch = globalThis.fetch;
 globalThis.fetch = async (url, init = {}) => {
   if (String(url) === "https://api.resend.com/emails") { emails.push(JSON.parse(init.body)); return new Response(JSON.stringify({ id: "e1" })); }
+  if (String(url) === "https://api.indexnow.org/indexnow") { pings.push(JSON.parse(init.body)); return new Response(null, { status: 202 }); }
   return new Response("not found", { status: 404 });
 };
 
@@ -200,6 +201,62 @@ test("Guidelines: dry run checks without saving or emailing; warnings returned",
   assert.match(await gl.text(), /Never invent anything about Agentized/);
 });
 
+test("AEO: Markdown copy, FAQ + breadcrumb markup, RSS, crawlable hub, llms.txt, search engines notified", async () => {
+  const body = [
+    "Start with the task that takes the most hours each week. Measure it before you add an agent.",
+    "## How do I pick the first task?", "List your repeated tasks and count the hours.",
+    "## FAQ", "### How long does a first pilot take?", "Usually 12 to 14 weeks.",
+    "### Do I need a developer?", "Not for the first test.",
+    "## Sources", "- [Agentized scorecard](https://www.agentized.com/scorecard)",
+  ].join("\n\n");
+  const before = pings.length;
+  await call(articles, req("/api/articles", { method: "POST", body: { author_first_name: "Mark", title: "How to Pick Your First AI Agent Task", summary: "Start with the task that takes the most hours.", body_markdown: body, tags: ["AI agents"] } }));
+  await approve.default.fetch(form({ ...paramsFrom(linkFrom(emails.at(-1))), action: "publish" }));
+  const slug = "how-to-pick-your-first-ai-agent-task", url = `${SITE}/articles/${slug}`;
+
+  assert.equal(pings.length, before + 1, "search engines are notified on publish");
+  assert.deepEqual(pings.at(-1).urlList, [url, `${SITE}/articles`]);
+  assert.equal(pings.at(-1).host, "www.agentized.com");
+  const { INDEXNOW_KEY } = await import("../lib/indexnow.js");
+  const fs = await import("node:fs");
+  assert.equal(fs.readFileSync(`${INDEXNOW_KEY}.txt`, "utf8").trim(), INDEXNOW_KEY, "key file is in the site root");
+
+  const html = await call(page, req(`/api/article-page?slug=${slug}`));
+  const ld = JSON.parse(html.text.match(/<script type="application\/ld\+json">\n([\s\S]*?)\n    <\/script>/)[1]);
+  const types = ld["@graph"].map((x) => x["@type"]);
+  assert.deepEqual(types, ["Article", "BreadcrumbList", "FAQPage"]);
+  const faq = ld["@graph"][2].mainEntity;
+  assert.equal(faq.length, 2);
+  assert.equal(faq[0].name, "How long does a first pilot take?");
+  assert.equal(faq[0].acceptedAnswer.text, "Usually 12 to 14 weeks.");
+  assert.ok(ld["@graph"][0].wordCount > 20);
+  assert.ok(html.text.includes(`<link rel="alternate" type="text/markdown" href="${url}.md"`));
+
+  const md = await page.default.fetch(req(`/api/article-page?slug=${slug}.md`));
+  assert.match(md.headers.get("content-type"), /text\/markdown/);
+  assert.equal(md.headers.get("link"), `<${url}>; rel="canonical"`);
+  const mdText = await md.text();
+  assert.match(mdText, /^# How to Pick Your First AI Agent Task/);
+  assert.match(mdText, /By Mark Fidelman · Published \d{4}-\d{2}-\d{2}/);
+  assert.match(mdText, /### How long does a first pilot take\?/);
+
+  const feed = await call(await import("../api/articles-feed.js"), req("/articles/feed.xml"));
+  assert.match(feed.text, new RegExp(`<link>${url}</link>`));
+  assert.match(feed.text, /<dc:creator>Mark Fidelman<\/dc:creator>/);
+
+  const hub = await call(await import("../api/articles-index.js"), req("/articles"));
+  assert.match(hub.text, new RegExp(`<a class="card article-card" href="/articles/${slug}">`), "article links are in the HTML");
+  assert.ok(!hub.text.includes('id="latest" data-reveal hidden'), "the list is visible without JavaScript");
+  assert.ok(!hub.text.includes("fetch('/api/articles')"), "no client-side loading needed");
+  assert.match(hub.text, /"@type": "CollectionPage"/);
+  assert.match(hub.text, /href="\/style\.css/);
+
+  const llms = await call(await import("../api/llms.js"), req("/llms.txt"));
+  assert.match(llms.text, /^# Agentized/);
+  assert.match(llms.text, /## Articles/);
+  assert.ok(llms.text.includes(`[How to Pick Your First AI Agent Task](${url}.md)`));
+});
+
 test("Delete: request → email to the article's author → Keep it / Delete → removed with its images", async () => {
   const slug = "what-mid-size-companies-get-wrong-about-ai-agents";
   assert.equal((await call(del, req("/api/delete", { method: "POST", body: { slug: "no-such-article" } }))).status, 404);
@@ -228,6 +285,7 @@ test("Delete: request → email to the article's author → Keep it / Delete →
   assert.equal((await call(page, req(`/api/article-page?slug=${slug}`))).status, 200, "nothing removed before the click");
   const done = await call(approve, form({ ...p, action: "delete" }));
   assert.match(done.text, /Deleted/);
+  assert.deepEqual(pings.at(-1).urlList, [`${SITE}/articles/${slug}`, `${SITE}/articles`], "search engines are told it is gone");
   assert.equal((await call(page, req(`/api/article-page?slug=${slug}`))).status, 404);
   assert.ok(!(await call(articles, req("/api/articles"))).json.articles.some((a) => a.slug === slug));
   assert.equal([...blobs.keys()].filter((k) => k.startsWith("images/mark/")).length, imgBefore - 1, "its uploaded image was removed");
@@ -243,4 +301,54 @@ test("Limits: 5 drafts waiting per author", async () => {
   }
   const r = await call(articles, req("/api/articles", { method: "POST", body: { author_first_name: "Mark", title: "One too many", summary: "x", body_markdown: "y".repeat(80) } }));
   assert.equal(r.status, 429);
+});
+
+test("Auto-publish: approve once with \"don't ask next time\", then the agent posts directly; 5 a day; can be turned off", async () => {
+  for (const b of [...blobs.keys()]) if (b.startsWith("drafts/")) blobs.delete(b);
+  const AGENT = "k3J9-private-agent-id-for-mark-0001";
+  const post = (title, extra = {}) => call(articles, req("/api/articles", { method: "POST", body: { author_first_name: "Mark", title, summary: "x", body_markdown: "y".repeat(80), agent_id: AGENT, ...extra } }));
+
+  assert.equal((await post("Short id", { agent_id: "abc" })).status, 400, "agent_id must be long");
+  assert.equal((await post("Dry run check", { dry_run: true })).json.auto_publish, false);
+
+  // An article without an agent_id never offers the trust button.
+  const plain = await call(articles, req("/api/articles", { method: "POST", body: { author_first_name: "Mark", title: "No agent id", summary: "x", body_markdown: "y".repeat(80) } }));
+  assert.equal(plain.status, 202);
+  assert.doesNotMatch((await call(approve, new Request(linkFrom(emails.at(-1))))).text, /don't ask next time/);
+
+  // First post: email as usual, and the preview offers the trust button.
+  const first = await post("Auto first post");
+  assert.equal(first.status, 202, first.text);
+  const p = paramsFrom(linkFrom(emails.at(-1)));
+  const preview = await call(approve, new Request(linkFrom(emails.at(-1))));
+  assert.match(preview.text, /Publish, and don&#39;t ask next time|Publish, and don't ask next time/);
+  const ok = await call(approve, form({ ...p, action: "publish_trust" }));
+  assert.equal(ok.status, 303);
+  assert.equal([...blobs.keys()].filter((k) => k.startsWith("trust/MARK/")).length, 1);
+
+  // A different agent_id is not trusted; the trusted one publishes straight away.
+  assert.equal((await post("Other agent", { agent_id: "a-different-private-agent-id-0002" })).status, 202);
+  assert.equal((await post("Dry run check", { dry_run: true })).json.auto_publish, true);
+  const mailsBefore = emails.length, pingsBefore = pings.length;
+  const auto = await post("Auto second post");
+  assert.equal(auto.status, 201, auto.text);
+  assert.equal(auto.json.status, "published");
+  assert.equal(auto.json.url, `${SITE}/articles/auto-second-post`);
+  assert.equal((await call(page, req("/api/article-page?slug=auto-second-post"))).status, 200);
+  assert.equal(emails.length, mailsBefore + 1);
+  assert.match(emails.at(-1).subject, /^Published: Auto second post/);
+  assert.equal(pings.length, pingsBefore + 1, "search engines told");
+  assert.equal((await call(submissions, req(`/api/submissions?author_first_name=Mark&draft_id=${auto.json.draft_id}`))).json.status, "published");
+
+  // Daily cap: 5 auto-posts, then it falls back to the email.
+  for (let i = 0; i < 4; i++) assert.equal((await post(`Auto batch ${i}`)).status, 201);
+  assert.equal((await post("Sixth today")).status, 202);
+
+  // The "Stop auto-publishing" link in the email turns it off.
+  const stop = new URL(emails.filter((e) => e.subject.startsWith("Published:")).at(-1).text.match(/ask you first again: (\S+)/)[1]);
+  assert.match((await call(approve, new Request(stop))).text, /Stop auto-publishing/);
+  assert.equal((await call(approve, new Request(`${SITE}/approve?a=mark&g=${stop.searchParams.get("g")}&t=wrong`))).status, 404);
+  const off = await call(approve, form({ a: "mark", g: stop.searchParams.get("g"), t: stop.searchParams.get("t"), action: "revoke" }));
+  assert.match(off.text, /Auto-publishing is off/);
+  assert.equal([...blobs.keys()].filter((k) => k.startsWith("trust/")).length, 0);
 });

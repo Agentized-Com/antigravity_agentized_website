@@ -1,10 +1,13 @@
 // /approve (vercel.json rewrites it here): the author's approval page.
 //   GET  ?a=<author>&d=<draft id>&t=<token>  -> preview with Publish / Don't publish buttons (opening it changes nothing)
 //   POST a, d, t, action=publish|decline|delete|keep
-//        publish -> live (redirects to the article); delete -> removed; decline / keep -> nothing changes
-import { ApiError, approveDraft, findAuthor, previewDraft, rejectDraft } from "../lib/articles.js";
+//        publish -> live (redirects to the article); publish_trust -> same, and this agent may publish without asking
+//        from now on; delete -> removed; decline / keep -> nothing changes
+//   GET  ?a=<author>&g=<agent>&t=<token>  -> "Stop auto-publishing" page (link in each auto-post email); POST action=revoke
+import { ApiError, approveDraft, checkRevokeLink, findAuthor, previewDraft, rejectDraft, revokeTrust } from "../lib/articles.js";
 import { store } from "../lib/runtime.js";
-import { approvalPage, messagePage } from "../lib/render.js";
+import { notifySearchEngines } from "../lib/indexnow.js";
+import { approvalPage, messagePage, revokePage } from "../lib/render.js";
 
 const HTML = { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" };
 const page = (html, status = 200) => new Response(html, { status, headers: HTML });
@@ -22,6 +25,11 @@ export default {
     try {
       if (request.method === "GET") {
         const q = new URL(request.url).searchParams;
+        if (q.get("g")) {
+          const params = { a: q.get("a"), g: q.get("g"), t: q.get("t") };
+          await checkRevokeLink(params, { store });
+          return page(revokePage(params, findAuthor(params.a).name));
+        }
         const params = { a: q.get("a"), d: q.get("d"), t: q.get("t") };
         const rec = await previewDraft(params, { store });
         return page(approvalPage(rec, params, findAuthor(params.a).name));
@@ -30,13 +38,19 @@ export default {
         const form = await request.formData();
         const params = { a: form.get("a"), d: form.get("d"), t: form.get("t") };
         const action = form.get("action");
+        if (action === "revoke") {
+          await revokeTrust({ a: form.get("a"), g: form.get("g"), t: form.get("t") }, { store });
+          return page(messagePage("Auto-publishing is off", "This agent will need your approval by email before it can publish again.", { href: "/articles", label: "See all articles" }));
+        }
         if (action === "decline" || action === "keep") {
           await rejectDraft(params, { store });
           return action === "keep"
             ? page(messagePage("Kept", "The article was not deleted. It is still on the site.", { href: "/articles", label: "See all articles" }))
             : page(messagePage("Not published", "The article was declined and will not appear on the site.", { href: "/articles", label: "See all articles" }));
         }
-        const result = await approveDraft(params, { store });
+        const result = await approveDraft({ ...params, trust: action === "publish_trust" }, { store });
+        const changed = result.status === "deleted" ? `https://www.agentized.com/articles/${result.slug}` : result.url;
+        await notifySearchEngines([changed, "https://www.agentized.com/articles"]);
         if (result.status === "deleted") {
           return page(messagePage("Deleted", "The article was removed from agentized.com. It may take a minute or two to disappear everywhere.", { href: "/articles", label: "See all articles" }));
         }
