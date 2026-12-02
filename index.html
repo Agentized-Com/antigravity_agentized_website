@@ -279,7 +279,7 @@
         const place = (obj, s, x = 0, h = 0) => { obj.position.copy(at(s, x, h)); obj.rotation.set(s / R, 0, 0); scene.add(obj); return obj; };
 
         const renderer = new THREE.WebGLRenderer({ antialias: true });
-        renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+        renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
         renderer.outputColorSpace = THREE.SRGBColorSpace;
         stage.prepend(renderer.domElement);
         const scene = new THREE.Scene();
@@ -363,7 +363,7 @@
 
         // A card: a thin see-through slab with the main point and a button, plus small see-through boxes.
         // Clicking a box branches out a white card with the fuller explanation (like the clusters).
-        const labels = [], hits = [], boxes = [];
+        const labels = [], hits = [], boxes = [], folds = [], PROP = 1.0; // PROP: how far a card leans up toward you (radians)
         function boxTex(it, open) {
             const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 560; c.height = 210;
             g.fillStyle = open ? 'rgba(255,255,255,0.24)' : 'rgba(255,255,255,0.09)'; g.strokeStyle = open ? '#ff8a3d' : 'rgba(255,255,255,0.65)'; g.lineWidth = 3;
@@ -386,25 +386,15 @@
             g.font = F(500, 32); g.fillStyle = '#2a3050'; lines.forEach((l, i) => g.fillText(l, pad, pad + 30 + 58 + i * 44));
             return { map: tex(cv), aspect: cv.height / cv.width };
         }
-        // The branch: a stalk up from the box to a hub, wires out to a few dots, and the white card
+        // The hologram: the white card floats above the folded-down card, gently bobbing. No lines.
         function branch(b) {
-            const g = new THREE.Group(); g.position.set(b.x, 0.1, b.z);
-            const hubY = 1.5, hub = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.24, 0.24), new THREE.MeshBasicMaterial({ color: '#ffffff' })); hub.position.y = hubY; g.add(hub);
-            const n = noteTex(b.c, b.it), nw = 4.6, nh = nw * n.aspect, side = b.x > 1.5 ? -1 : 1;
-            const note = new THREE.Mesh(new THREE.PlaneGeometry(nw, nh), new THREE.MeshBasicMaterial({ map: n.map, transparent: true }));
-            note.position.set(side * 2.4, hubY + 0.6 + nh / 2, -1.2); note.rotation.x = -0.42; g.add(note);
-            const corner = new THREE.Vector3(-side * nw / 2, -nh / 2, 0).applyEuler(note.rotation).add(note.position);
-            const pts = [new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, hubY, 0), new THREE.Vector3(0, hubY, 0), corner];
-            for (let k = 0; k < 5; k++) {
-                const a = k / 5 * Math.PI * 2 + b.x, r = 0.9 + (k % 3) * 0.35, p = new THREE.Vector3(Math.cos(a) * r, hubY + ((k * 7) % 3 - 1) * 0.3, Math.sin(a) * r * 0.7);
-                const dot = new THREE.Mesh(new THREE.SphereGeometry(0.065, 8, 6), new THREE.MeshBasicMaterial({ color: '#ffffff' })); dot.position.copy(p); g.add(dot);
-                pts.push(new THREE.Vector3(0, hubY, 0), p);
-            }
-            g.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), lineMat(0.75)));
-            const ring = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(new THREE.EllipseCurve(0, 0, 1.25, 1.25).getPoints(48).map((p) => new THREE.Vector3(p.x, 0.02, p.y))), lineMat(0.4));
-            g.add(ring, shadow(2.8, 2.8, 0.5));
-            const sh = shadow(nw * 1.1, 2, 0.6); sh.position.set(side * 2.4, -0.05, -0.6); g.add(sh);
-            g.scale.setScalar(0.001); g.userData.k = 0; g.userData.dir = 1;
+            const n = noteTex(b.c, b.it), nw = 5.4, nh = nw * n.aspect, y = 1.4 + nh / 2;
+            const g = new THREE.Group(), x = Math.max(-b.w / 2 + nw / 2, Math.min(b.w / 2 - nw / 2, b.x));
+            const note = new THREE.Mesh(new THREE.PlaneGeometry(nw, nh), new THREE.MeshBasicMaterial({ map: n.map, transparent: true, opacity: 0 }));
+            note.rotation.x = -0.32; g.add(note);
+            const sh = shadow(nw * 1.15, 2.4, 0); sh.position.y = -y + 0.06; g.add(sh);
+            g.position.set(x, y, 0.3); g.visible = false;
+            g.userData = { k: 0, dir: 1, y, note, sh };
             return g;
         }
         function card(c, s, chapterIndex) {
@@ -419,10 +409,14 @@
             const x0 = -w / 2 + 0.3 + tw + 0.35, bw = (w / 2 - 0.3 - x0 - gap) / 2, bh = bw * 210 / 560, rows = Math.ceil(c.items.length / 2);
             const d = Math.max(th + 0.6, rows * (bh + gap) - gap + 0.6, 4.4);
             const g = place(new THREE.Group(), s + d / 2, 0, 0.05);
+            const hinge = new THREE.Group(); hinge.position.z = d / 2; g.add(hinge);
+            const inner = new THREE.Group(); inner.position.z = -d / 2; hinge.add(inner);
+            const fold = { hinge, k: 0, target: 0 }; folds.push(fold); hinge.rotation.x = PROP;
+            const ps = shadow(w * 1.05, d * 0.8, 0.55); ps.position.z = -d * 0.15; g.add(ps);
             const slab = new THREE.Mesh(new THREE.BoxGeometry(w, 0.08, d), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.1, depthWrite: false }));
-            g.add(slab, wire(new THREE.BoxGeometry(w, 0.08, d), 0.55));
+            inner.add(slab, wire(new THREE.BoxGeometry(w, 0.08, d), 0.55));
             const tm = new THREE.Mesh(new THREE.PlaneGeometry(tw, th), new THREE.MeshBasicMaterial({ map: tex(cv), transparent: true, depthWrite: false }));
-            tm.rotation.x = -Math.PI / 2; tm.position.set(-w / 2 + 0.3 + tw / 2, 0.05, -d / 2 + 0.3 + th / 2); g.add(tm);
+            tm.rotation.x = -Math.PI / 2; tm.position.set(-w / 2 + 0.3 + tw / 2, 0.05, -d / 2 + 0.3 + th / 2); inner.add(tm);
             const hitMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
             const bhit = new THREE.Mesh(new THREE.PlaneGeometry(bwp / cw * tw, 58 / cv.height * th), hitMat);
             bhit.position.set(((52 + bwp / 2) / cw - 0.5) * tw, (0.5 - (by + 29) / cv.height) * th, 0.01); tm.add(bhit); hits.push({ mesh: bhit, kind: 'link', href: c.href });
@@ -430,11 +424,11 @@
                 const col = k % 2, r = Math.floor(k / 2), x = x0 + col * (bw + gap) + bw / 2, z = -d / 2 + 0.3 + r * (bh + gap) + bh / 2;
                 const closed = boxTex(it, false);
                 const m = new THREE.Mesh(new THREE.PlaneGeometry(bw, bh), new THREE.MeshBasicMaterial({ map: closed, transparent: true, depthWrite: false }));
-                m.rotation.x = -Math.PI / 2; m.position.set(x, 0.06, z); g.add(m);
-                const box = { mesh: m, closed, open: null, c, it, card: g, x, z, br: null }; boxes.push(box); hits.push({ mesh: m, kind: 'box', box });
+                m.rotation.x = -Math.PI / 2; m.position.set(x, 0.06, z); inner.add(m);
+                const box = { mesh: m, closed, open: null, c, it, card: g, fold, w, x, z, br: null }; boxes.push(box); hits.push({ mesh: m, kind: 'box', box });
             });
             labels.push({ chapter: chapterIndex, text: c.title, anchor: at(s + d - 0.2, -w / 2, 0.1), s: s + d });
-            return d;
+            return d + d * Math.sin(PROP) * 0.95; // room for the card standing up
         }
 
         // Wireframe building beside the runway, with measurement notes
@@ -484,8 +478,6 @@
             for (const c of ch.cards) cs += card(c, cs, i) + 1.8;
             // side details: chapter name and wireframe props
             for (const sd of [-1, 1]) { const n = flatText(ch.name, { px: 40, color: 'rgba(255,255,255,0.45)', fam: 'Inter', w: 400, h: 0.55 }); n.position.set(sd * (W / 2 + 3.5), 0, 0); place(new THREE.Group(), s0 + 4, 0, 0).add(n); }
-            building(s0 + 10 + (i % 2) * 6, -(W / 2 + 4.2), 4 + (i % 3), 2);
-            building(s0 + 16 - (i % 2) * 5, W / 2 + 4.4, 5 + (i % 2), 1.6);
             const next = cs + 4;
             strip(i === 0 ? -20 : s0, i === CHAPTERS.length - 1 ? LOOP - 21 : next, ch.color);
             if (i === 0) strip(-20, s0, ch.color);
@@ -499,23 +491,24 @@
         // ---------- the homepage hero pattern (dotted grid, crosses, blinking hexagons, streaks, glows), bent onto the ring ----------
         const BLUE = new THREE.Color('#10a9f4'), GS = 1.7, X0 = W / 2 + 1.3, NC = 24, S0 = -30, S1 = LOOP - 31;
         const fadeAt = (k) => Math.max(0.12, 1 - k / NC * 0.9);
-        {
-            const dash = [], dcol = [], cross = [], ccol = [];
-            const push = (arr, carr, p, f) => { arr.push(p.x, p.y, p.z); carr.push(BLUE.r * f, BLUE.g * f, BLUE.b * f); };
-            for (const sd of [-1, 1]) {
-                for (let k = 0; k <= NC; k++) { const x = sd * (X0 + k * GS), f = fadeAt(k) * 0.38;
-                    for (let s = S0; s < S1; s += 0.85) { push(dash, dcol, at(s, x, 0.01), f); push(dash, dcol, at(s + 0.85, x, 0.01), f); } }
-                for (let s = S0; s < S1; s += GS) for (let k = 0; k < NC; k++) { const f = fadeAt(k) * 0.38;
-                    push(dash, dcol, at(s, sd * (X0 + k * GS), 0.01), f); push(dash, dcol, at(s, sd * (X0 + (k + 1) * GS), 0.01), f); }
-                for (let s = S0; s < S1; s += GS) for (let k = 0; k <= NC; k++) { const x = sd * (X0 + k * GS), f = fadeAt(k) * 0.6, a = 0.13;
-                    push(cross, ccol, at(s, x - a, 0.012), f); push(cross, ccol, at(s, x + a, 0.012), f); push(cross, ccol, at(s - a, x, 0.012), f); push(cross, ccol, at(s + a, x, 0.012), f); }
-            }
-            const mk = (arr, carr) => { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(carr, 3)); return geo; };
-            const dl = new THREE.LineSegments(mk(dash, dcol), new THREE.LineDashedMaterial({ vertexColors: true, dashSize: 0.07, gapSize: 0.3, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
-            dl.computeLineDistances(); scene.add(dl);
-            scene.add(new THREE.LineSegments(mk(cross, ccol), new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })));
-        }
         const add = { transparent: true, blending: THREE.AdditiveBlending, depthWrite: false };
+        {
+            // one texture tile = one grid cell: dotted edges and a cross on the corner, repeated over one curved mesh per side
+            const T = 128, c = document.createElement('canvas'); c.width = c.height = T; const g = c.getContext('2d');
+            g.fillStyle = 'rgba(16,169,244,0.5)'; for (let q = 0; q < T; q += 8) { g.fillRect(q, 0, 2, 2); g.fillRect(0, q, 2, 2); }
+            g.fillStyle = 'rgba(16,169,244,1)'; g.fillRect(0, 0, 12, 2); g.fillRect(T - 10, 0, 10, 2); g.fillRect(0, 0, 2, 12); g.fillRect(0, T - 10, 2, 10);
+            const gt = tex(c); gt.wrapS = gt.wrapT = THREE.RepeatWrapping;
+            const ns = Math.ceil((S1 - S0) / 1.2);
+            for (const sd of [-1, 1]) {
+                const geo = new THREE.PlaneGeometry(1, 1, NC, ns), pos = geo.attributes.position, uv = geo.attributes.uv, col = [];
+                for (let i = 0; i < pos.count; i++) {
+                    const k = (pos.getX(i) + 0.5) * NC, ss = S0 + (pos.getY(i) + 0.5) * (S1 - S0), q = at(ss, sd * (X0 + k * GS), 0.01);
+                    pos.setXYZ(i, q.x, q.y, q.z); uv.setXY(i, k, (ss - S0) / GS); const f = fadeAt(k) * 0.7; col.push(f, f, f);
+                }
+                geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+                scene.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: gt, vertexColors: true, side: THREE.DoubleSide, ...add })));
+            }
+        }
         // blinking hexagons: a fluorescent-tube flicker on, a hold, then off (same curve as the old hero)
         const FLICK = [[0, 0], [.04, .55], [.07, .05], [.11, .45], [.15, .05], [.21, .65], [.27, .1], [.32, .2], [.65, 1], [.88, 1], [1, 0]];
         const curve = (K, u) => { for (let i = 1; i < K.length; i++) if (u <= K[i][0]) { const [a, va] = K[i - 1], [b, vb] = K[i]; return va + (vb - va) * (u - a) / (b - a); } return 0; };
@@ -574,10 +567,6 @@
         // floating wireframe shapes over the dark part of the drum
         const floaters = [];
         const shapes = [() => new THREE.TorusGeometry(1.9, 0.75, 10, 22), () => new THREE.BoxGeometry(2.4, 2.4, 2.4), () => new THREE.IcosahedronGeometry(1.8, 1), () => new THREE.OctahedronGeometry(1.6, 0)];
-        for (let ss = 6, k = 0; ss < END; ss += 13, k++) {
-            const m = wire(shapes[k % shapes.length](), 0.45); m.position.copy(at(ss, (k % 2 ? 1 : -1) * (W / 2 + 11 + (k % 3) * 4), 7 + (k % 3) * 3));
-            m.userData.spin = 0.1 + (k % 4) * 0.05; floaters.push(m); scene.add(m);
-        }
 
         // ---------- HTML overlay: index (bottom-left), callout labels and their lines ----------
         document.documentElement.classList.add('fly-gl');
@@ -595,24 +584,24 @@
 
         let openBox = null;
         function setOpen(b) {
-            if (openBox) { openBox.mesh.material.map = openBox.closed; openBox.br.userData.dir = -1; }
+            if (openBox) { openBox.mesh.material.map = openBox.closed; openBox.br.userData.dir = -1; openBox.fold.target = 0; }
             if (b && b !== openBox) {
                 if (!b.br) { b.br = branch(b); b.card.add(b.br); b.open = boxTex(b.it, true); }
-                b.br.visible = true; b.br.userData.dir = 1; b.mesh.material.map = b.open; openBox = b;
+                b.br.visible = true; b.br.userData.dir = 1; b.mesh.material.map = b.open; b.fold.target = 1; openBox = b;
             } else openBox = null;
         }
         const ray = new THREE.Raycaster(), mouse = new THREE.Vector2(), cnv = renderer.domElement, hitMeshes = hits.map((h) => h.mesh);
         function hitAt(ev) { const r = cnv.getBoundingClientRect(); mouse.set((ev.clientX - r.left) / r.width * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
             ray.setFromCamera(mouse, camera); const hs = ray.intersectObjects(hitMeshes, false); return hs.length ? hits[hitMeshes.indexOf(hs[0].object)] : null; }
-        cnv.addEventListener('pointermove', (ev) => { cnv.style.cursor = hitAt(ev) ? 'pointer' : ''; });
+        let lastMove = null; cnv.addEventListener('pointermove', (ev) => { lastMove = ev; }); // checked once per frame, not on every mouse event
         cnv.addEventListener('click', (ev) => { const h = hitAt(ev); if (h && h.kind === 'link') { location.href = h.href; return; } setOpen(h ? h.box : null); });
-        const easeOut = (k) => 1 - Math.pow(1 - k, 3) + Math.sin(k * Math.PI) * 0.08;
+        const ease = (k) => k * k * (3 - 2 * k);
 
         let cur = 0, active = -1; const clock = new THREE.Clock(), v = new THREE.Vector3();
         renderer.setAnimationLoop(() => {
             const dt = Math.min(clock.getDelta(), 0.05);
             const target = Math.min(1, Math.max(0, (scrollY - fly.offsetTop) / total()));
-            cur += (target - cur) * Math.min(1, dt * 4);
+            cur += (target - cur) * Math.min(1, dt * 7);
             const sc = FROM + cur * (TO - FROM), t = sc / R;
             camera.position.copy(at(sc - 6.5, 0, 9.5));
             camera.up.set(0, Math.cos(t), Math.sin(t));
@@ -620,9 +609,13 @@
             sun.position.copy(at(sc - 10, -10, 30)); sun.target.position.copy(at(sc + 10));
             floaters.forEach((m) => { m.rotation.y += dt * m.userData.spin; m.rotation.x += dt * m.userData.spin * 0.5; });
             tickPattern(dt, sc, clock.elapsedTime);
+            if (lastMove) { cnv.style.cursor = hitAt(lastMove) ? 'pointer' : ''; lastMove = null; }
+            for (const f of folds) { if (Math.abs(f.target - f.k) < 0.001) continue; f.k += (f.target - f.k) * Math.min(1, dt * 7); f.hinge.rotation.x = PROP * (1 - ease(f.k)); }
             for (const b of boxes) { const br = b.br; if (!br || !br.visible) continue;
-                br.userData.k = Math.min(1, Math.max(0, br.userData.k + br.userData.dir * dt * 3.5));
-                if (br.userData.k <= 0) { br.visible = false; continue; } br.scale.setScalar(Math.max(0.001, easeOut(br.userData.k))); }
+                const u = br.userData; if (u.dir > 0 && b.fold.k < 0.6) continue; // the card folds down first, then the hologram appears
+                u.k = Math.min(1, Math.max(0, u.k + u.dir * dt * 3)); if (u.k <= 0) { br.visible = false; continue; }
+                const e = ease(u.k); u.note.material.opacity = e; u.sh.material.opacity = 0.5 * e; br.scale.setScalar(0.7 + 0.3 * e);
+                br.position.y = u.y - (1 - e) * 1.2 + Math.sin(clock.elapsedTime * 1.6 + b.x) * 0.12; }
             bar.style.height = (cur * 100) + '%'; hud.style.opacity = cur < 0.015 ? 1 : 0;
             let now = 0; chapterStart.forEach((c, i) => { if (sc > c - 10) now = i; });
             if (now !== active) { active = now; links.forEach((a, k) => a.classList.toggle('on', k === now)); }
