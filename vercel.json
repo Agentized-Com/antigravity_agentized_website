@@ -59,6 +59,10 @@
     {
       "source": "/faq",
       "destination": "/faq.html"
+    },
+    {
+      "source": "/scorecard",
+      "destination": "/scorecard.html"
     }
   ],
   "redirects": [

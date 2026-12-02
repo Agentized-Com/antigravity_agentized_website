@@ -24,6 +24,7 @@
 !/introduction.html
 !/platform.html
 !/resources.html
+!/scorecard.html
 !/solutions.html
 !/thanks.html
 !/webmcp-test.html
@@ -46,9 +47,15 @@
 !/Jas Dhillon Photo July 22.PNG
 !/Mark Fidelman.jpeg
 
+# Downloads offered on live pages
+!/downloads
+/downloads/*
+!/downloads/where-ai-actually-pays-checklist.pdf
+
 # Images actually used by live pages
 !/Images
 /Images/*
+!/Images/agentized-mark.png
 !/Images/book-cover-agent-shock.jpg
 !/Images/deliverable-agentic-opportunity-map_GOOD.png
 !/Images/deliverable-agentic-value-assessment-mockup_GOOD.png

@@ -1,0 +1,561 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="canonical" href="https://www.agentized.com/scorecard" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://www.agentized.com/scorecard" />
+    <meta property="og:title" content="Where AI Actually Pays — 7-Point Scorecard | Agentized" />
+    <meta property="og:description" content="Where AI Actually Pays: the Agentized 7-Point Scorecard. Score the seven places AI pays off in a company, get your total out of 14, and see where to start." />
+    <meta property="og:image" content="https://www.agentized.com/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Where AI Actually Pays — 7-Point Scorecard | Agentized" />
+    <meta name="twitter:description" content="Where AI Actually Pays: the Agentized 7-Point Scorecard. Score the seven places AI pays off in a company, get your total out of 14, and see where to start." />
+    <meta name="twitter:image" content="https://www.agentized.com/og-image.png" />
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebPage",
+  "name": "Where AI Actually Pays — 7-Point Scorecard",
+  "url": "https://www.agentized.com/scorecard",
+  "description": "Where AI Actually Pays: the Agentized 7-Point Scorecard. Score the seven places AI pays off in a company, get your total out of 14, and see where to start.",
+  "publisher": {
+    "@id": "https://www.agentized.com/#organization"
+  }
+}
+    </script>
+    <meta name="description" content="Where AI Actually Pays: the Agentized 7-Point Scorecard. Score the seven places AI pays off in a company, get your total out of 14, and see where to start." />
+    <title>Where AI Actually Pays — 7-Point Scorecard | Agentized</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --navy: #0b1d33;
+        --navy-deep: #071426;
+        --navy-tile: #0d2240;
+        --orange: #f26a1b;
+        --orange-dark: #c24e08;
+        --blue: #1e7fe0;
+        --steel: #9fb8d0;
+        --ink: #16222e;
+        --body-text: #2a3a49;
+        --muted: #5a6e80;
+        --page: #ffffff;
+        --panel: #f2f5f8;
+        --panel-line: #dfe6ed;
+        --row-line: #e3eaf1;
+        --chip-ring: #b9c8d6;
+        --band-active: #fdebdd;
+        --shadow: 0 10px 30px rgba(11, 29, 51, 0.10);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --ink: #eef3f8;
+          --body-text: #d3dee9;
+          --muted: #9db2c6;
+          --page: #0a1626;
+          --panel: #10233c;
+          --panel-line: #1d3556;
+          --row-line: #1d3556;
+          --chip-ring: #41608a;
+          --band-active: #2a1c10;
+          --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+        }
+      }
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
+      @media (prefers-reduced-motion: reduce) {
+        html { scroll-behavior: auto; }
+        * { transition: none !important; }
+      }
+      body {
+        margin: 0;
+        font-family: "Archivo", "Helvetica Neue", Arial, sans-serif;
+        background: var(--page);
+        color: var(--body-text);
+        line-height: 1.5;
+        -webkit-font-smoothing: antialiased;
+      }
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+      a { color: var(--blue); }
+      .wrap { max-width: 1060px; margin: 0 auto; padding: 0 20px; }
+
+      /* ---------- Header ---------- */
+      .site-head { background: var(--navy); color: #fff; }
+      .site-head .wrap {
+        display: flex; align-items: center; justify-content: space-between;
+        gap: 16px; padding-top: 18px; padding-bottom: 18px; flex-wrap: wrap;
+      }
+      .brand { display: flex; align-items: center; gap: 14px; text-decoration: none; color: #fff; min-height: 44px; }
+      .brand img { width: 52px; height: 52px; border-radius: 12px; display: block; }
+      .wordmark { font-weight: 800; font-size: 1.55rem; letter-spacing: 0.14em; line-height: 1; }
+      .wordmark .dot { color: var(--orange); }
+      .tagline { font-size: 0.72rem; letter-spacing: 0.32em; color: var(--steel); margin-top: 5px; font-weight: 600; }
+      .head-cta {
+        display: inline-flex; align-items: center; gap: 8px;
+        background: var(--orange); color: #fff; text-decoration: none;
+        font-weight: 700; font-size: 0.95rem; padding: 12px 20px; border-radius: 8px;
+        min-height: 44px; transition: background 0.15s ease;
+      }
+      .head-cta:hover { background: var(--orange-dark); }
+      .split-rule { display: flex; height: 6px; }
+      .split-rule .o { flex: 1.35; background: var(--orange); }
+      .split-rule .b { flex: 1; background: var(--blue); }
+
+      /* ---------- Hero ---------- */
+      .hero { background: var(--navy); color: #fff; padding: 44px 0 54px; }
+      .hero .kicker {
+        display: inline-block; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.22em;
+        color: var(--steel); border: 1px solid #2c4a6e; border-radius: 999px; padding: 7px 14px; margin-bottom: 22px;
+      }
+      .hero h1 { margin: 0; font-size: clamp(2.3rem, 6.5vw, 4rem); line-height: 1.04; font-weight: 800; letter-spacing: -0.01em; }
+      .hero h1 .line2 { color: var(--orange); display: block; }
+      .hero .lede { max-width: 640px; font-size: clamp(1.05rem, 2.4vw, 1.25rem); color: #c9d8e8; margin: 22px 0 30px; }
+      .hero-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+      .btn {
+        display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+        font-weight: 700; font-size: 1rem; text-decoration: none; border-radius: 8px;
+        padding: 14px 24px; min-height: 48px; border: 2px solid transparent; cursor: pointer;
+        transition: background 0.15s ease, border-color 0.15s ease;
+      }
+      .btn-orange { background: var(--orange); color: #fff; }
+      .btn-orange:hover { background: var(--orange-dark); }
+      .btn-ghost { background: transparent; color: #fff; border-color: #41608a; }
+      .btn-ghost:hover { border-color: var(--steel); }
+      .btn-navy { background: var(--navy); color: #fff; }
+      .btn-navy:hover { background: var(--navy-deep); }
+      .hero-facts { display: flex; gap: 26px; flex-wrap: wrap; margin-top: 34px; }
+      .hero-facts > div { border-left: 3px solid var(--blue); padding-left: 12px; }
+      .hero-facts .n { font-size: 1.35rem; font-weight: 800; color: #fff; line-height: 1.1; }
+      .hero-facts .l { font-size: 0.82rem; color: var(--steel); }
+
+      /* ---------- Sections ---------- */
+      section { padding: 52px 0; }
+      .sec-head { margin-bottom: 28px; }
+      .sec-head h2 { margin: 0 0 8px; font-size: clamp(1.6rem, 4vw, 2.2rem); font-weight: 800; color: var(--ink); letter-spacing: -0.01em; }
+      .sec-head p { margin: 0; max-width: 620px; font-size: 1.05rem; }
+
+      .how-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+      @media (max-width: 720px) { .how-grid { grid-template-columns: 1fr; } }
+      .how-card { background: var(--panel); padding: 22px 24px 24px; border-top: 5px solid var(--blue); }
+      .how-card.alt { border-top-color: var(--orange); }
+      .how-card h3 { margin: 0 0 8px; font-size: 0.95rem; letter-spacing: 0.18em; font-weight: 800; color: var(--ink); }
+      .how-card p { margin: 0; font-size: 1.02rem; }
+      .legend { display: flex; gap: 20px; flex-wrap: wrap; margin-top: 16px; }
+      .legend span { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; color: var(--ink); }
+      .dotnum {
+        display: inline-flex; align-items: center; justify-content: center;
+        width: 30px; height: 30px; border-radius: 50%; color: #fff; font-weight: 800; font-size: 0.95rem; flex: none;
+      }
+      .dotnum.d2 { background: var(--orange); }
+      .dotnum.d1 { background: var(--blue); }
+      .dotnum.d0 { background: #8ca0b3; }
+
+      /* ---------- Scorecard ---------- */
+      .scorecard { border: 1px solid var(--panel-line); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); background: var(--page); }
+      .point {
+        display: grid; grid-template-columns: 64px 1fr auto; gap: 18px; align-items: center;
+        padding: 22px 24px; border-bottom: 1px solid var(--row-line);
+      }
+      .point:last-child { border-bottom: none; }
+      .tile {
+        width: 64px; height: 64px; border-radius: 14px; background: var(--navy-tile);
+        display: flex; align-items: center; justify-content: center; flex: none;
+      }
+      .tile svg { width: 32px; height: 32px; stroke: var(--orange); fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+      .point .pnum { font-size: 0.78rem; font-weight: 800; letter-spacing: 0.24em; color: var(--orange); margin: 0 0 2px; }
+      .point h3 { margin: 0 0 4px; font-size: 1.3rem; font-weight: 800; color: var(--ink); line-height: 1.15; }
+      .point .q { margin: 0 0 6px; font-size: 1rem; }
+      .point .test { margin: 0; font-size: 0.94rem; color: var(--muted); }
+      .point .test b { color: var(--blue); letter-spacing: 0.14em; font-size: 0.8rem; margin-right: 6px; }
+      .choices { display: flex; gap: 10px; }
+      .choice {
+        width: 46px; height: 46px; border-radius: 50%; border: 2.5px solid var(--chip-ring);
+        background: transparent; color: var(--muted); font-family: inherit;
+        font-size: 1.1rem; font-weight: 800; cursor: pointer; padding: 0;
+        display: inline-flex; align-items: center; justify-content: center;
+        transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease, transform 0.12s ease;
+      }
+      .choice:hover { border-color: var(--ink); color: var(--ink); }
+      .choice:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+      .choice[aria-pressed="true"] { color: #fff; transform: scale(1.06); }
+      .choice[data-v="2"][aria-pressed="true"] { background: var(--orange); border-color: var(--orange); }
+      .choice[data-v="1"][aria-pressed="true"] { background: var(--blue); border-color: var(--blue); }
+      .choice[data-v="0"][aria-pressed="true"] { background: #8ca0b3; border-color: #8ca0b3; }
+      @media (max-width: 640px) {
+        .point { grid-template-columns: 52px 1fr; }
+        .tile { width: 52px; height: 52px; border-radius: 12px; }
+        .tile svg { width: 26px; height: 26px; }
+        .choices { grid-column: 2; margin-top: 6px; }
+      }
+
+      /* ---------- Result ---------- */
+      .result {
+        margin-top: 22px; border-radius: 14px; background: var(--navy); color: #fff;
+        padding: 26px 28px; display: grid; grid-template-columns: auto 1fr auto; gap: 24px; align-items: center;
+      }
+      @media (max-width: 720px) { .result { grid-template-columns: 1fr; text-align: left; } }
+      .result .total { line-height: 1; }
+      .result .total .big { font-size: 3.4rem; font-weight: 900; }
+      .result .total .of { font-size: 1.15rem; color: var(--steel); font-weight: 700; }
+      .result .total .lbl { display: block; margin-top: 6px; font-size: 0.78rem; letter-spacing: 0.22em; color: var(--steel); font-weight: 700; }
+      .result .verdict h3 { margin: 0 0 6px; font-size: 1.25rem; font-weight: 800; }
+      .result .verdict p { margin: 0; color: #c9d8e8; max-width: 520px; }
+      .result .verdict .band { color: var(--orange); font-weight: 800; }
+      .result-actions { display: flex; flex-direction: column; gap: 10px; }
+      @media (max-width: 720px) { .result-actions { flex-direction: row; flex-wrap: wrap; } }
+      .btn-small { padding: 11px 18px; min-height: 44px; font-size: 0.93rem; }
+      .btn-reset { background: transparent; color: var(--steel); border: 2px solid #41608a; font-family: inherit; }
+      .btn-reset:hover { border-color: var(--steel); color: #fff; }
+
+      /* ---------- Bands ---------- */
+      .bands { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+      @media (max-width: 820px) { .bands { grid-template-columns: 1fr; } }
+      .band-card { border: 1px solid var(--panel-line); border-radius: 12px; padding: 22px 24px; background: var(--page); transition: background 0.2s ease, border-color 0.2s ease; }
+      .band-card .range { font-size: 1.7rem; font-weight: 900; color: var(--ink); line-height: 1.1; }
+      .band-card .range small { font-size: 0.85rem; color: var(--muted); font-weight: 700; letter-spacing: 0.08em; }
+      .band-card p { margin: 10px 0 0; }
+      .band-card.active { background: var(--band-active); border-color: var(--orange); }
+      .band-card .you { display: none; margin-top: 12px; font-size: 0.78rem; font-weight: 800; letter-spacing: 0.18em; color: var(--orange-dark); }
+      .band-card.active .you { display: block; }
+      @media (prefers-color-scheme: dark) { .band-card .you { color: var(--orange); } }
+
+      /* ---------- Download + CTA ---------- */
+      .download-band { background: var(--panel); border-top: 1px solid var(--panel-line); border-bottom: 1px solid var(--panel-line); }
+      .download-inner { display: flex; align-items: center; gap: 28px; flex-wrap: wrap; }
+      .download-inner img { width: 92px; height: 92px; border-radius: 20px; box-shadow: var(--shadow); }
+      .download-inner .txt { flex: 1; min-width: 260px; }
+      .download-inner h2 { margin: 0 0 6px; font-size: 1.55rem; font-weight: 800; color: var(--ink); }
+      .download-inner p { margin: 0; max-width: 560px; }
+
+      .cta { background: var(--navy); color: #fff; }
+      .cta .wrap { display: grid; grid-template-columns: 1.4fr 1fr; gap: 36px; align-items: center; }
+      @media (max-width: 820px) { .cta .wrap { grid-template-columns: 1fr; } }
+      .cta h2 { margin: 0 0 10px; font-size: clamp(1.7rem, 4vw, 2.3rem); font-weight: 800; line-height: 1.12; }
+      .cta h2 .accent { color: var(--orange); }
+      .cta p { margin: 0; color: #c9d8e8; font-size: 1.05rem; max-width: 520px; }
+      .cta-card { background: var(--navy-tile); border: 1px solid #2c4a6e; border-radius: 14px; padding: 24px; }
+      .cta-card ul { list-style: none; margin: 0 0 20px; padding: 0; }
+      .cta-card li { padding: 9px 0 9px 30px; position: relative; border-bottom: 1px solid #1d3556; font-size: 0.98rem; color: #dbe6f2; }
+      .cta-card li:last-child { border-bottom: none; }
+      .cta-card li::before {
+        content: ""; position: absolute; left: 2px; top: 15px; width: 14px; height: 8px;
+        border-left: 3px solid var(--orange); border-bottom: 3px solid var(--orange); transform: rotate(-45deg);
+      }
+      .cta-card .btn { width: 100%; }
+      .cta-card .url { text-align: center; margin-top: 12px; font-size: 0.9rem; color: var(--steel); }
+
+      /* ---------- Footer ---------- */
+      footer { background: var(--navy-deep); color: var(--steel); }
+      footer .wrap {
+        display: flex; justify-content: space-between; align-items: center; gap: 14px;
+        padding-top: 20px; padding-bottom: 20px; flex-wrap: wrap; font-size: 0.9rem;
+      }
+      footer .fbrand { font-weight: 800; letter-spacing: 0.2em; color: #fff; }
+      footer a { color: var(--steel); text-decoration: none; display: inline-block; padding: 6px 2px; }
+      footer a:hover { color: #fff; }
+      .foot-links { display: flex; gap: 22px; flex-wrap: wrap; }
+    </style>
+  </head>
+  <body>
+
+    <header class="site-head">
+      <div class="wrap">
+        <a class="brand" href="/" aria-label="Agentized home">
+          <img src="/Images/agentized-mark.png" alt="" width="52" height="52" />
+          <span>
+            <span class="wordmark">AGENTIZED<span class="dot">.</span></span>
+            <span class="tagline" style="display:block;">AGENTIC AI, PUT TO WORK</span>
+          </span>
+        </a>
+        <a class="head-cta" href="/assessment">Book the Assessment</a>
+      </div>
+      <div class="split-rule" aria-hidden="true"><div class="o"></div><div class="b"></div></div>
+    </header>
+
+    <div class="hero">
+      <div class="wrap">
+        <span class="kicker">FREE SCORECARD FROM AGENTIZED</span>
+        <h1>Where AI Actually Pays <span class="line2">7-Point Scorecard</span></h1>
+        <p class="lede">Most companies do not have an AI problem. They have a picking problem. They automate the work that looks impressive and ignore the work that pays. Score the seven places below. The numbers tell you where to start.</p>
+        <div class="hero-actions">
+          <a class="btn btn-orange" href="#scorecard">Score your company
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16m0 0l-6-6m6 6l6-6"/></svg>
+          </a>
+          <a class="btn btn-ghost" href="/downloads/where-ai-actually-pays-checklist.pdf" download>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 20h16"/></svg>
+            Download the PDF
+          </a>
+        </div>
+        <div class="hero-facts">
+          <div><div class="n">7</div><div class="l">places AI pays, scored</div></div>
+          <div><div class="n">14</div><div class="l">points possible</div></div>
+          <div><div class="n">5 min</div><div class="l">to run every test</div></div>
+        </div>
+      </div>
+    </div>
+
+    <section aria-labelledby="how-h">
+      <div class="wrap">
+        <div class="how-grid">
+          <div class="how-card">
+            <h3 id="how-h">HOW TO SCORE</h3>
+            <p>Read each item. Answer honestly, then pick one score per row.</p>
+            <div class="legend">
+              <span><span class="dotnum d2">2</span> Yes, clearly</span>
+              <span><span class="dotnum d1">1</span> Partly</span>
+              <span><span class="dotnum d0">0</span> No</span>
+            </div>
+          </div>
+          <div class="how-card alt">
+            <h3>RUN THE TEST</h3>
+            <p>Every item has a quick test. Do not guess. Run the test and let the count decide your score.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="scorecard" style="padding-top:0;" aria-labelledby="sc-h">
+      <div class="wrap">
+        <div class="sec-head">
+          <h2 id="sc-h">The seven points</h2>
+          <p>Tap a score for each point. Your total and what it means update as you go.</p>
+        </div>
+
+        <div class="scorecard" id="scorecard-rows"></div>
+
+        <div class="result" aria-live="polite">
+          <div class="total">
+            <span class="big" id="total-num">0</span> <span class="of">/ 14</span>
+            <span class="lbl">YOUR TOTAL</span>
+          </div>
+          <div class="verdict">
+            <h3 id="verdict-title">Score all seven points</h3>
+            <p id="verdict-body">You have scored <span id="verdict-count">0 of 7</span>. Answer every row and your score band appears here.</p>
+          </div>
+          <div class="result-actions">
+            <a class="btn btn-orange btn-small" href="/downloads/where-ai-actually-pays-checklist.pdf" download>Get the PDF version</a>
+            <button class="btn btn-reset btn-small" type="button" id="reset-btn">Start over</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section style="padding-top:0;" aria-labelledby="bands-h">
+      <div class="wrap">
+        <div class="sec-head">
+          <h2 id="bands-h">How to read your score</h2>
+        </div>
+        <div class="bands">
+          <div class="band-card" data-band="high">
+            <div class="range">10–14 <small>POINTS</small></div>
+            <p>You have real AI work to do. Start with the highest scoring item. That is where the money is leaking.</p>
+            <span class="you">YOUR BAND</span>
+          </div>
+          <div class="band-card" data-band="mid">
+            <div class="range">5–9 <small>POINTS</small></div>
+            <p>Pick one item. Fix that first. Do not buy more tools yet.</p>
+            <span class="you">YOUR BAND</span>
+          </div>
+          <div class="band-card" data-band="low">
+            <div class="range">0–4 <small>POINTS</small></div>
+            <p>You are early. Keep the checklist. Re-score in 90 days.</p>
+            <span class="you">YOUR BAND</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="download-band">
+      <section aria-labelledby="dl-h">
+        <div class="wrap download-inner">
+          <img src="/Images/agentized-mark.png" alt="Agentized Ai mark" width="92" height="92" />
+          <div class="txt">
+            <h2 id="dl-h">Take the checklist with you</h2>
+            <p>The same scorecard as a printable two-page PDF, with room to circle your scores by hand. Run it in a team meeting, or keep it for your 90-day re-score.</p>
+          </div>
+          <a class="btn btn-navy" href="/downloads/where-ai-actually-pays-checklist.pdf" download>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 20h16"/></svg>
+            Download the PDF
+          </a>
+        </div>
+      </section>
+    </div>
+
+    <section class="cta" aria-labelledby="cta-h">
+      <div class="wrap">
+        <div>
+          <h2 id="cta-h">Next step, <span class="accent">only if the score says so</span></h2>
+          <p>Scored 5 or higher? The paid Agentic Value Assessment maps where AI pays in your company, then picks the pilot. Fixed scope, no open-ended consulting.</p>
+        </div>
+        <div class="cta-card">
+          <ul>
+            <li>4 to 6 weeks, fixed scope</li>
+            <li>Maps where AI pays across your company</li>
+            <li>Picks the pilot worth building first</li>
+            <li>Leads into the 90-Day Pilot when the numbers hold up</li>
+          </ul>
+          <a class="btn btn-orange" href="/assessment">Book the Assessment</a>
+          <div class="url">www.agentized.com/assessment</div>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <div class="split-rule" aria-hidden="true"><div class="b"></div><div class="o"></div></div>
+      <div class="wrap">
+        <span class="fbrand">AGENTIZED</span>
+        <span>Where AI Actually Pays · 7-Point Scorecard</span>
+        <nav class="foot-links" aria-label="Footer">
+          <a href="/">agentized.com</a>
+          <a href="/consulting">Consulting</a>
+          <a href="/faq">FAQ</a>
+          <a href="/assessment">Book the Assessment</a>
+          <a href="/downloads/where-ai-actually-pays-checklist.pdf" download>Download the checklist</a>
+        </nav>
+      </div>
+    </footer>
+
+    <script>
+      var POINTS = [
+        {
+          title: "Sales follow-up",
+          q: "Do leads sit unanswered for hours? Does follow-up depend on one person remembering?",
+          test: "Count the leads from last week that got no reply in 24 hours.",
+          icon: '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/>'
+        },
+        {
+          title: "Intake and triage",
+          q: "Does someone read every inbound request, sort it, and route it by hand?",
+          test: "Time how long one request takes from arrival to the right person.",
+          icon: '<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>'
+        },
+        {
+          title: "Customer replies",
+          q: "Do the same five questions eat your team's day?",
+          test: "List the questions your team answered more than ten times last month.",
+          icon: '<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>'
+        },
+        {
+          title: "Content and repurposing",
+          q: "Does one podcast or call die after one post?",
+          test: "Count how many pieces came out of your last recording.",
+          icon: '<circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8" fill="currentColor" stroke="none" style="fill:var(--orange);"/>'
+        },
+        {
+          title: "Research before outreach",
+          q: "Does anyone pitch before checking the facts?",
+          test: "Pick your last five outreach messages. How many had a verified fact in them?",
+          icon: '<circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>'
+        },
+        {
+          title: "Scheduling and admin",
+          q: "Does booking, reminding, and chasing eat hours every week?",
+          test: "Add up the hours your team spent on scheduling last week.",
+          icon: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>'
+        },
+        {
+          title: "Agent oversight",
+          q: "Do you know what each agent costs, who owns it, and what it is allowed to do?",
+          test: "Can you name the owner and the approval rule for every agent you run? This is what Agentized Command tracks: cost, owner, approvals, ROI.",
+          icon: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/>'
+        }
+      ];
+
+      var scores = [null, null, null, null, null, null, null];
+      var rowsEl = document.getElementById("scorecard-rows");
+
+      POINTS.forEach(function (p, i) {
+        var row = document.createElement("div");
+        row.className = "point";
+        var num = ("0" + (i + 1)).slice(-2);
+        row.innerHTML =
+          '<div class="tile" aria-hidden="true"><svg viewBox="0 0 24 24">' + p.icon + "</svg></div>" +
+          "<div>" +
+            '<p class="pnum">POINT ' + num + "</p>" +
+            "<h3>" + p.title + "</h3>" +
+            '<p class="q">' + p.q + "</p>" +
+            '<p class="test"><b>TEST</b>' + p.test + "</p>" +
+          "</div>" +
+          '<div class="choices" role="group" aria-label="Score for ' + p.title + '">' +
+            '<button type="button" class="choice" data-row="' + i + '" data-v="2" aria-pressed="false" aria-label="Score 2, yes clearly">2</button>' +
+            '<button type="button" class="choice" data-row="' + i + '" data-v="1" aria-pressed="false" aria-label="Score 1, partly">1</button>' +
+            '<button type="button" class="choice" data-row="' + i + '" data-v="0" aria-pressed="false" aria-label="Score 0, no">0</button>' +
+          "</div>";
+        rowsEl.appendChild(row);
+      });
+
+      var totalNum = document.getElementById("total-num");
+      var verdictTitle = document.getElementById("verdict-title");
+      var verdictBody = document.getElementById("verdict-body");
+      var bandCards = document.querySelectorAll(".band-card");
+
+      function bandFor(total) {
+        if (total >= 10) return "high";
+        if (total >= 5) return "mid";
+        return "low";
+      }
+
+      function render() {
+        var total = 0, answered = 0, topIdx = -1, topVal = -1;
+        scores.forEach(function (s, i) {
+          if (s !== null) {
+            total += s; answered++;
+            if (s > topVal) { topVal = s; topIdx = i; }
+          }
+        });
+        totalNum.textContent = total;
+        bandCards.forEach(function (c) { c.classList.remove("active"); });
+
+        if (answered < 7) {
+          verdictTitle.textContent = answered === 0 ? "Score all seven points" : "Keep going";
+          verdictBody.innerHTML = "You have scored <b>" + answered + " of 7</b>. Answer every row and your score band appears here.";
+          return;
+        }
+        var band = bandFor(total);
+        bandCards.forEach(function (c) { if (c.getAttribute("data-band") === band) c.classList.add("active"); });
+        if (band === "high") {
+          verdictTitle.innerHTML = 'Your band: <span class="band">10–14</span>';
+          verdictBody.textContent = "You have real AI work to do. Start with " + POINTS[topIdx].title.toLowerCase() + ", your highest scoring item. That is where the money is leaking. The Assessment maps the fix.";
+        } else if (band === "mid") {
+          verdictTitle.innerHTML = 'Your band: <span class="band">5–9</span>';
+          verdictBody.textContent = "Pick one item. Fix that first. Do not buy more tools yet. Start with " + POINTS[topIdx].title.toLowerCase() + ", your highest scoring item.";
+        } else {
+          verdictTitle.innerHTML = 'Your band: <span class="band">0–4</span>';
+          verdictBody.textContent = "You are early. Keep the checklist. Re-score in 90 days.";
+        }
+      }
+
+      rowsEl.addEventListener("click", function (e) {
+        var btn = e.target.closest(".choice");
+        if (!btn) return;
+        var row = parseInt(btn.getAttribute("data-row"), 10);
+        var val = parseInt(btn.getAttribute("data-v"), 10);
+        scores[row] = (scores[row] === val) ? null : val;
+        var siblings = rowsEl.querySelectorAll('.choice[data-row="' + row + '"]');
+        siblings.forEach(function (b) {
+          b.setAttribute("aria-pressed", parseInt(b.getAttribute("data-v"), 10) === scores[row] ? "true" : "false");
+        });
+        render();
+      });
+
+      document.getElementById("reset-btn").addEventListener("click", function () {
+        scores = [null, null, null, null, null, null, null];
+        rowsEl.querySelectorAll(".choice").forEach(function (b) { b.setAttribute("aria-pressed", "false"); });
+        render();
+        document.getElementById("scorecard").scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+
+      render();
+    </script>
+    <script defer src="/_vercel/insights/script.js"></script>
+  </body>
+</html>
