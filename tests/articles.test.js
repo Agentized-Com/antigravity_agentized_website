@@ -39,15 +39,14 @@ globalThis.fetch = async (url, init = {}) => {
   return new Response("not found", { status: 404 });
 };
 
-const KEY = "test-agent-key-123";
 Object.assign(process.env, {
-  AGENT_API_KEY: KEY, AUTHOR_MARK_EMAIL: "mark@example.com", AUTHOR_MARK_NAME: "Mark Fidelman",
+  AUTHOR_MARK_EMAIL: "mark@example.com", AUTHOR_MARK_NAME: "Mark Fidelman",
   RESEND_API_KEY: "re_test", MAIL_FROM: "Agentized <publish@agentized.com>",
 });
 
-const req = (path, { method = "GET", body, key = KEY, headers = {} } = {}) => new Request(`https://www.agentized.com${path}`, {
+const req = (path, { method = "GET", body } = {}) => new Request(`https://www.agentized.com${path}`, {
   method, body: body === undefined ? undefined : JSON.stringify(body),
-  headers: { "Content-Type": "application/json", ...(key ? { Authorization: `Bearer ${key}` } : {}), ...headers },
+  headers: { "Content-Type": "application/json" },
 });
 const call = async (mod, r) => { const res = await mod.default.fetch(r); const text = await res.text(); let json; try { json = JSON.parse(text); } catch {} return { status: res.status, json, text }; };
 
@@ -67,9 +66,10 @@ const TITLE = "What Mid-Size Companies Get Wrong About AI Agents";
 const BODY = "## The short version\n\nMost teams automate the wrong task first.\n\n<script>alert('x')</script>\n\n![chart](IMG)\n\n- Pick one workflow\n- Set a baseline\n\n[Read the scorecard](/scorecard) and [an outside link](https://example.com).";
 const codeFrom = (email) => email.text.match(/Approval code: ([A-Z0-9]+)/)[1];
 
-test("REST: auth, author lookup, code email, image upload, publish, single use", async () => {
-  assert.equal((await call(requestCode, req("/api/request-code", { method: "POST", body: { author_first_name: "Mark", title: TITLE }, key: null }))).status, 401);
-  assert.equal((await call(requestCode, req("/api/request-code", { method: "POST", body: { author_first_name: "Mark", title: TITLE }, key: "wrong" }))).status, 401);
+test("REST: author lookup, code email, image upload, publish, single use", async () => {
+  // Images need an open publish request first.
+  const early = await call(images, req("/api/images", { method: "POST", body: { author_first_name: "Mark", request_id: "nope", data_base64: PNG } }));
+  assert.equal(early.status, 403);
   assert.equal((await call(requestCode, req("/api/request-code", { method: "POST", body: { author_first_name: "Zed", title: TITLE } }))).status, 403);
 
   const rc = await call(requestCode, req("/api/request-code", { method: "POST", body: { author_first_name: "mark", title: `  ${TITLE} `, summary: "Pick one workflow first." } }));
@@ -84,9 +84,10 @@ test("REST: auth, author lookup, code email, image upload, publish, single use",
   assert.equal(pending.access, "private", "codes must be stored privately");
   assert.ok(!pending.data.toString().includes(code), "the plain code must not be stored");
 
-  const bad = await call(images, req("/api/images", { method: "POST", body: { data_base64: Buffer.from("not an image").toString("base64") } }));
+  const imgReq = { author_first_name: "Mark", request_id: rc.json.request_id };
+  const bad = await call(images, req("/api/images", { method: "POST", body: { ...imgReq, data_base64: Buffer.from("not an image").toString("base64") } }));
   assert.equal(bad.status, 415);
-  const img = await call(images, req("/api/images", { method: "POST", body: { data_base64: `data:image/png;base64,${PNG}`, alt: "A [chart]" } }));
+  const img = await call(images, req("/api/images", { method: "POST", body: { ...imgReq, data_base64: `data:image/png;base64,${PNG}`, alt: "A [chart]" } }));
   assert.equal(img.status, 201, img.text);
   assert.equal(img.json.content_type, "image/png");
   assert.equal(img.json.markdown, `![A chart](${img.json.url})`);
@@ -108,17 +109,17 @@ test("REST: auth, author lookup, code email, image upload, publish, single use",
 });
 
 test("REST: reading, and the rendered article page", async () => {
-  const list = await call(articles, req("/api/articles", { key: null }));
+  const list = await call(articles, req("/api/articles"));
   assert.equal(list.status, 200);
   assert.equal(list.json.articles.length, 1);
   assert.equal(list.json.articles[0].author.name, "Mark Fidelman");
   assert.equal(list.json.articles[0].body_markdown, undefined, "list omits bodies");
-  const one = await call(articles, req("/api/articles?slug=what-mid-size-companies-get-wrong-about-ai-agents", { key: null }));
+  const one = await call(articles, req("/api/articles?slug=what-mid-size-companies-get-wrong-about-ai-agents"));
   assert.equal(one.status, 200);
   assert.match(one.json.body_markdown, /## The short version/);
-  assert.equal((await call(articles, req("/api/articles?slug=nope", { key: null }))).status, 404);
+  assert.equal((await call(articles, req("/api/articles?slug=nope"))).status, 404);
 
-  const html = await call(page, req("/api/article-page?slug=what-mid-size-companies-get-wrong-about-ai-agents", { key: null }));
+  const html = await call(page, req("/api/article-page?slug=what-mid-size-companies-get-wrong-about-ai-agents"));
   assert.equal(html.status, 200);
   assert.match(html.text, /<title>What Mid-Size Companies Get Wrong About AI Agents \| Agentized<\/title>/);
   assert.match(html.text, /<link rel="canonical" href="https:\/\/www\.agentized\.com\/articles\/what-mid-size-companies-get-wrong-about-ai-agents">/);
@@ -131,15 +132,14 @@ test("REST: reading, and the rendered article page", async () => {
   assert.match(html.text, /"@type": "Article"/);
   assert.match(html.text, /By Mark Fidelman · /);
   assert.match(html.text, /<a href="\/articles" class="active">Articles<\/a>/);
-  assert.equal((await call(page, req("/api/article-page?slug=missing", { key: null }))).status, 404);
+  assert.equal((await call(page, req("/api/article-page?slug=missing"))).status, 404);
 
-  const sm = await call(sitemap, req("/api/articles-sitemap", { key: null }));
+  const sm = await call(sitemap, req("/api/articles-sitemap"));
   assert.match(sm.text, /<loc>https:\/\/www\.agentized\.com\/articles\/what-mid-size-companies-get-wrong-about-ai-agents<\/loc>/);
 });
 
 test("MCP: handshake, tools, full publish flow, duplicate titles get new slugs", async () => {
-  const rpc = (body, key = KEY) => call(mcp, req("/api/mcp", { method: "POST", body, key }));
-  assert.equal((await rpc({ jsonrpc: "2.0", id: 1, method: "initialize", params: {} }, null)).status, 401);
+  const rpc = (body) => call(mcp, req("/api/mcp", { method: "POST", body }));
 
   const init = await rpc({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "1" } } });
   assert.equal(init.json.result.protocolVersion, "2025-06-18");

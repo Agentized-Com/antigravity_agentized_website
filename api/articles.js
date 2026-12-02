@@ -1,8 +1,8 @@
 // GET  /api/articles             list of published articles (no auth)
 // GET  /api/articles?slug=<slug>  one article, with its markdown body (no auth)
-// POST /api/articles             publish, with the emailed approval code (Authorization: Bearer AGENT_API_KEY)
+// POST /api/articles             publish, with the emailed approval code
 //      { request_id, code, author_first_name, title, summary, body_markdown, cover_image_url?, tags? }
-import { ApiError, checkApiKey, getArticle, listArticles, publishArticle } from "../lib/articles.js";
+import { ApiError, getArticle, listArticles, publishArticle } from "../lib/articles.js";
 import { CORS, errorResponse, json, readJson, store } from "../lib/runtime.js";
 
 export default {
@@ -17,7 +17,6 @@ export default {
         return json(article, 200, { "Cache-Control": "public, s-maxage=30" });
       }
       if (request.method === "POST") {
-        checkApiKey(request.headers);
         return json(await publishArticle(await readJson(request), { store }), 201);
       }
       return json({ error: "Use GET or POST." }, 405);
