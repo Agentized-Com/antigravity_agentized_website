@@ -3,7 +3,7 @@
   "info": {
     "title": "Agentized Articles API",
     "version": "2.0.0",
-    "description": "Publish articles to https://www.agentized.com/articles. (1) GET /api/guidelines and follow them: every number and claim needs an inline link to its original source, every article ends with a '## Sources' section, and nothing about Agentized's clients, results or prices may be invented. (2) Optionally POST /api/images for any images. (3) POST /api/articles with dry_run: true to check the article and fix any warnings. (4) POST /api/articles without dry_run: it is saved as a draft and the author is emailed a preview with a Publish button; it goes live when they click Publish. (5) Optionally GET /api/submissions to see whether it was published. Approval links expire after 72 hours. An MCP server with the same tools is at /api/mcp."
+    "description": "Publish articles to https://www.agentized.com/articles. (1) GET /api/guidelines and follow them: every number and claim needs an inline link to its original source, every article ends with a '## Sources' section, and nothing about Agentized's clients, results or prices may be invented. (2) Optionally POST /api/images for any images. (3) POST /api/articles with dry_run: true to check the article and fix any warnings. (4) POST /api/articles without dry_run: it is saved as a draft and the author is emailed a preview with a Publish button; it goes live when they click Publish. (5) Optionally GET /api/submissions to see whether it was published. Approval links expire after 72 hours. An MCP server with the same tools is at /api/mcp. To delete a published article, POST /api/delete with its slug: the article's author gets an email with a Delete button, and it is removed only when they click it."
   },
   "servers": [
     {
@@ -242,7 +242,7 @@
     "/api/submissions": {
       "get": {
         "operationId": "getSubmission",
-        "summary": "Status of a submitted article: awaiting_approval, published (with url), rejected or expired",
+        "summary": "Status of a request: awaiting_approval, published (with url), rejected, deleted, kept or expired",
         "parameters": [
           {
             "name": "author_first_name",
@@ -267,6 +267,42 @@
           },
           "404": {
             "description": "No such submission"
+          }
+        }
+      }
+    },
+    "/api/delete": {
+      "post": {
+        "operationId": "requestDeleteArticle",
+        "summary": "Ask to delete a published article; its author is emailed a Delete button",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "slug"
+                ],
+                "properties": {
+                  "slug": {
+                    "type": "string",
+                    "description": "The article's slug, from GET /api/articles or its URL."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Approval email sent; returns draft_id (check it with GET /api/submissions)"
+          },
+          "404": {
+            "description": "No published article with that slug"
+          },
+          "429": {
+            "description": "Too many requests waiting for this author"
           }
         }
       }

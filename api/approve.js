@@ -1,6 +1,7 @@
 // /approve (vercel.json rewrites it here): the author's approval page.
 //   GET  ?a=<author>&d=<draft id>&t=<token>  -> preview with Publish / Don't publish buttons (opening it changes nothing)
-//   POST a, d, t, action=publish|decline     -> publishes (redirects to the live article) or declines
+//   POST a, d, t, action=publish|decline|delete|keep
+//        publish -> live (redirects to the article); delete -> removed; decline / keep -> nothing changes
 import { ApiError, approveDraft, findAuthor, previewDraft, rejectDraft } from "../lib/articles.js";
 import { store } from "../lib/runtime.js";
 import { approvalPage, messagePage } from "../lib/render.js";
@@ -28,12 +29,18 @@ export default {
       if (request.method === "POST") {
         const form = await request.formData();
         const params = { a: form.get("a"), d: form.get("d"), t: form.get("t") };
-        if (form.get("action") === "decline") {
+        const action = form.get("action");
+        if (action === "decline" || action === "keep") {
           await rejectDraft(params, { store });
-          return page(messagePage("Not published", "The article was declined and will not appear on the site.", { href: "/articles", label: "See all articles" }));
+          return action === "keep"
+            ? page(messagePage("Kept", "The article was not deleted. It is still on the site.", { href: "/articles", label: "See all articles" }))
+            : page(messagePage("Not published", "The article was declined and will not appear on the site.", { href: "/articles", label: "See all articles" }));
         }
-        const { url } = await approveDraft(params, { store });
-        return new Response(null, { status: 303, headers: { Location: url, "Cache-Control": "no-store" } });
+        const result = await approveDraft(params, { store });
+        if (result.status === "deleted") {
+          return page(messagePage("Deleted", "The article was removed from agentized.com. It may take a minute or two to disappear everywhere.", { href: "/articles", label: "See all articles" }));
+        }
+        return new Response(null, { status: 303, headers: { Location: result.url, "Cache-Control": "no-store" } });
       }
       return new Response(null, { status: 405, headers: { Allow: "GET, POST" } });
     } catch (err) {

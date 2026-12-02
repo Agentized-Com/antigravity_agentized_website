@@ -1,7 +1,7 @@
 // MCP server (Streamable HTTP, stateless JSON responses) at https://www.agentized.com/api/mcp
 // No API key: every article waits for its author to click Publish on the emailed preview.
 import {
-  ApiError, getArticle, getSubmission, listArticles, submitArticle, uploadImage,
+  ApiError, getArticle, getSubmission, listArticles, requestDeletion, submitArticle, uploadImage,
 } from "../lib/articles.js";
 import { GUIDELINES } from "../lib/guidelines.js";
 import { CORS, json, mailer, store } from "../lib/runtime.js";
@@ -17,6 +17,8 @@ const INSTRUCTIONS = `Publish articles to agentized.com/articles.
 4. submit_article (without dry_run). It is saved as a draft and the author gets an email with a "Review and publish"
    button. Nothing more is needed from you or the author besides that click.
 5. (optional) get_submission with the draft_id to see whether it has been published, and its URL.
+To remove a published article, call request_delete_article with its slug. The article's author gets an email with a
+Delete button; it is removed only when they click it.
 Approval links expire after 72 hours.`;
 
 const TOOLS = [
@@ -66,6 +68,11 @@ const TOOLS = [
     },
   },
   {
+    name: "request_delete_article",
+    description: "Ask to delete a published article. Its author is emailed the article with a Delete button; it is removed only when they click it.",
+    inputSchema: { type: "object", properties: { slug: { type: "string", description: "The article's slug, from list_articles or its URL." } }, required: ["slug"] },
+  },
+  {
     name: "list_articles",
     description: "List published articles (title, slug, author, date, summary).",
     inputSchema: { type: "object", properties: {} },
@@ -82,6 +89,7 @@ const RUN = {
   upload_image: (a) => uploadImage(a, { store }),
   submit_article: (a) => submitArticle(a, { store, mailer }),
   get_submission: (a) => getSubmission(a, { store }),
+  request_delete_article: (a) => requestDeletion(a, { store, mailer }),
   list_articles: async () => ({ articles: await listArticles({ store }) }),
   get_article: async (a) => (await getArticle(a.slug, { store })) || Promise.reject(new ApiError(404, "No article with that slug.")),
 };

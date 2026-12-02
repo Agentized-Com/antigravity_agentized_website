@@ -12,7 +12,7 @@ export default {
       const article = slug && (await getArticle(slug, { store }));
       if (!article) return new Response(notFoundPage(), { status: 404, headers: HTML });
       return new Response(articlePage(article), {
-        headers: { ...HTML, "Cache-Control": "public, s-maxage=60, stale-while-revalidate=600" },
+        headers: { ...HTML, "Cache-Control": "public, s-maxage=60, stale-while-revalidate=60" },
       });
     } catch (err) {
       console.error(err);

@@ -44,7 +44,7 @@ const req = (path, { method = "GET", body } = {}) => new Request(`${SITE}${path}
 const form = (fields) => new Request(`${SITE}/api/approve`, { method: "POST", body: new URLSearchParams(fields) });
 const call = async (mod, r) => { const res = await mod.default.fetch(r); const text = await res.text(); let json; try { json = JSON.parse(text); } catch {} return { status: res.status, json, text, headers: res.headers }; };
 
-let images, articles, approve, submissions, page, mcp, sitemap, media;
+let images, articles, approve, submissions, page, mcp, sitemap, media, del;
 before(async () => {
   images = await import("../api/images.js");
   articles = await import("../api/articles.js");
@@ -54,6 +54,7 @@ before(async () => {
   mcp = await import("../api/mcp.js");
   sitemap = await import("../api/articles-sitemap.js");
   media = await import("../api/media.js");
+  del = await import("../api/delete.js");
 });
 after(() => { globalThis.fetch = realFetch; });
 
@@ -89,7 +90,7 @@ test("submit → email with button → preview (changes nothing) → Publish →
   assert.equal(email.to[0], "mark@example.com");
   assert.match(email.html, /Review and publish<\/a>/, "email has a button");
   assert.match(email.html, new RegExp(TITLE));
-  assert.match(email.text, /no more than 5 articles can be waiting/);
+  assert.match(email.text, /no more than 5 requests can be waiting/);
   const link = linkFrom(email);
   assert.equal(link.origin + link.pathname, `${SITE}/approve`);
   assert.ok(!JSON.stringify([...blobs.values()].map((b) => b.data.toString())).includes(link.searchParams.get("t")), "the token itself is not stored");
@@ -163,7 +164,7 @@ test("MCP: handshake, tools, submit and publish; duplicate titles get new slugs"
   assert.equal((await mcp.default.fetch(req("/api/mcp", { method: "POST", body: { jsonrpc: "2.0", method: "notifications/initialized" } }))).status, 202);
 
   const tools = await rpc({ jsonrpc: "2.0", id: 2, method: "tools/list" });
-  assert.deepEqual(tools.json.result.tools.map((t) => t.name), ["get_writing_guidelines", "upload_image", "submit_article", "get_submission", "list_articles", "get_article"]);
+  assert.deepEqual(tools.json.result.tools.map((t) => t.name), ["get_writing_guidelines", "upload_image", "submit_article", "get_submission", "request_delete_article", "list_articles", "get_article"]);
   const g = await rpc({ jsonrpc: "2.0", id: 9, method: "tools/call", params: { name: "get_writing_guidelines", arguments: {} } });
   assert.match(g.json.result.structuredContent.guidelines, /## 1\. Sources and facts/);
 
@@ -197,6 +198,41 @@ test("Guidelines: dry run checks without saving or emailing; warnings returned",
   const gl = await (await import("../api/guidelines.js")).default.fetch(new Request(`${SITE}/api/guidelines`));
   assert.match(gl.headers.get("content-type"), /text\/markdown/);
   assert.match(await gl.text(), /Never invent anything about Agentized/);
+});
+
+test("Delete: request → email to the article's author → Keep it / Delete → removed with its images", async () => {
+  const slug = "what-mid-size-companies-get-wrong-about-ai-agents";
+  assert.equal((await call(del, req("/api/delete", { method: "POST", body: { slug: "no-such-article" } }))).status, 404);
+  const imgBefore = [...blobs.keys()].filter((k) => k.startsWith("images/mark/")).length;
+  assert.ok(imgBefore > 0);
+
+  // First request: the author keeps it.
+  await call(del, req("/api/delete", { method: "POST", body: { slug } }));
+  let email = emails.at(-1);
+  assert.equal(email.to[0], "mark@example.com", "the article's own author approves");
+  assert.match(email.subject, /^Approve deleting: /);
+  assert.match(email.html, /Review and delete<\/a>/);
+  let p = paramsFrom(new URL(email.text.match(/Review and delete: (\S+)/)[1]));
+  const prev = await call(approve, new Request(`${SITE}/approve?a=${p.a}&d=${p.d}&t=${p.t}`));
+  assert.match(prev.text, /Delete this article\?/);
+  assert.match(prev.text, />Delete<\/button>/);
+  assert.match(prev.text, />Keep it<\/button>/);
+  assert.match((await call(approve, form({ ...p, action: "keep" }))).text, /Kept/);
+  assert.equal((await call(page, req(`/api/article-page?slug=${slug}`))).status, 200, "kept articles stay up");
+
+  // Second request: the author deletes it.
+  const r = await call(del, req("/api/delete", { method: "POST", body: { slug } }));
+  assert.equal(r.status, 202);
+  email = emails.at(-1);
+  p = paramsFrom(new URL(email.text.match(/Review and delete: (\S+)/)[1]));
+  assert.equal((await call(page, req(`/api/article-page?slug=${slug}`))).status, 200, "nothing removed before the click");
+  const done = await call(approve, form({ ...p, action: "delete" }));
+  assert.match(done.text, /Deleted/);
+  assert.equal((await call(page, req(`/api/article-page?slug=${slug}`))).status, 404);
+  assert.ok(!(await call(articles, req("/api/articles"))).json.articles.some((a) => a.slug === slug));
+  assert.equal([...blobs.keys()].filter((k) => k.startsWith("images/mark/")).length, imgBefore - 1, "its uploaded image was removed");
+  assert.match((await call(approve, form({ ...p, action: "delete" }))).text, /already deleted/);
+  assert.equal((await call(submissions, req(`/api/submissions?author_first_name=Mark&draft_id=${r.json.draft_id}`))).json.status, "deleted");
 });
 
 test("Limits: 5 drafts waiting per author", async () => {
