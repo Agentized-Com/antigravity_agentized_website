@@ -55,16 +55,14 @@
 
         <style>
         /* ---------- 3D flythrough test (/test1) ---------- */
-        .fly { position: relative; background: #040a14; color: #fff; }
-        .fly-intro { padding: 120px 0 40px; text-align: center; background: #040a14; }
+        .fly { position: relative; background: #03070f; color: #fff; }
+        .fly-intro { padding: 120px 0 40px; text-align: center; background: #03070f; }
         .fly-intro .eyebrow { color: var(--agent-blue); }
         .fly-intro h1 { color: #fff; max-width: 900px; margin: 0 auto 16px; font-size: clamp(2.2rem, 4.4vw, 3.6rem); }
         .fly-intro p { color: rgba(255,255,255,0.7); max-width: 640px; margin: 0 auto; font-size: 1.1rem; }
 
-        /* Fallback (phones, reduced motion, no JS): a plain stacked list */
-        .fly-stage { position: relative; }
-        .fly-bg, .fly-index, .fly-hud, .fly-floor, .fly-cluster, .fly-tick { display: none; }
-        .fly-world { padding: 20px 20px 80px; max-width: 760px; margin: 0 auto; }
+        /* Plain stacked list: phones, reduced motion, no WebGL. Also the content the 3D scene is built from. */
+        .fly-list { padding: 20px 20px 80px; max-width: 760px; margin: 0 auto; }
         .fly-chapter { margin-bottom: 64px; }
         .fly-title { font-family: var(--font-display); font-weight: 800; font-size: 2.6rem; color: #fff; margin: 0 0 6px; }
         .fly-num { font-family: var(--font-mono); color: var(--human-orange); font-size: 0.85rem; letter-spacing: 0.1em; }
@@ -73,42 +71,14 @@
         .fly-card p { color: rgba(255,255,255,0.75); margin: 0; font-size: 0.98rem; line-height: 1.5; }
         .fly-card img { width: 100%; height: auto; display: block; border-radius: 6px; margin-top: 12px; background: #fff; }
         .fly-label { font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--agent-blue); display: block; margin-bottom: 6px; }
+        .fly-stage, .fly-index, .fly-hud, .fly-bar { display: none; }
 
-        /* ---------- 3D version ---------- */
-        .fly-3d .fly-track { height: 900vh; }
-        .fly-3d .fly-stage { position: sticky; top: 0; height: 100vh; overflow: hidden; perspective: 900px; perspective-origin: 50% 18%; }
-        .fly-3d .fly-bg { display: block; position: absolute; inset: 0; pointer-events: none; }
-        .fly-3d .fly-bg svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-        .fly-3d .fly-world {
-            position: absolute; left: 50%; bottom: -8vh; width: 1000px; height: 10400px; margin: 0 0 0 -500px; padding: 0; max-width: none;
-            transform-origin: 50% 100%; transform-style: preserve-3d;
-            transform: rotateX(66deg) translate3d(0, calc(var(--travel, 0) * 1px), 0);
-        }
-        .fly-3d .fly-floor { display: block; position: absolute; inset: 0; transform-style: preserve-3d; }
-        .fly-3d .fly-seg { position: absolute; left: 0; right: 0;
-            background-image: linear-gradient(rgba(255,255,255,0.07) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.07) 1px, transparent 1px);
-            background-size: 100px 100px; box-shadow: 0 0 0 1px rgba(120,200,255,0.35), 0 0 60px rgba(16,169,244,0.25); }
-        .fly-3d .fly-tick { display: block; position: absolute; font-family: var(--font-mono); font-size: 16px; color: rgba(255,255,255,0.45); }
-        .fly-3d .fly-tick.l { left: -92px; } .fly-3d .fly-tick.r { right: -92px; }
-        .fly-3d .fly-tick::after { content: ""; position: absolute; top: 50%; width: 24px; height: 1px; background: rgba(255,255,255,0.35); }
-        .fly-3d .fly-tick.l::after { left: 62px; } .fly-3d .fly-tick.r::after { right: 62px; }
-
-        .fly-3d .fly-chapter { position: absolute; left: 0; right: 0; margin: 0; transform-style: preserve-3d; transition: opacity .4s; }
-        .fly-3d .fly-head { position: absolute; left: 80px; transform-origin: 50% 100%; transform: rotateX(-60deg); }
-        .fly-3d .fly-num { display: block; font-size: 22px; margin-bottom: 6px; }
-        .fly-3d .fly-title { font-size: 150px; line-height: 0.9; letter-spacing: -0.02em; color: #f4f8fc; margin: 0; white-space: nowrap;
-            text-shadow: 0 1px 0 #c9d6e3, 0 2px 0 #b9c8d8, 0 3px 0 #a9bacc, 0 4px 0 #99abc0, 0 5px 0 #8a9db4, 0 6px 0 #7b8fa8, 0 7px 0 #6c829c, 0 8px 0 #5e7590, 0 22px 30px rgba(0,0,0,0.55); }
-        .fly-3d .fly-cluster { display: block; position: absolute; right: 40px; width: 420px; height: 420px; }
-        .fly-3d .fly-cards { position: absolute; left: 70px; right: 70px; display: grid; grid-template-columns: 1fr 1fr; gap: 40px; transform-style: preserve-3d; }
-        .fly-3d .fly-card { margin: 0; padding: 26px 28px; background: rgba(7,24,43,0.78); border-color: rgba(140,210,255,0.45); border-radius: 14px;
-            transform-origin: 50% 100%; transform: rotateX(-24deg); box-shadow: 0 30px 60px rgba(0,0,0,0.35); }
-        .fly-3d .fly-card.wide { grid-column: 1 / -1; order: -1; transform: rotateX(-10deg); }
-        .fly-3d .fly-card img { max-height: 440px; object-fit: contain; }
-        .fly-3d .fly-card h3 { font-size: 30px; }
-        .fly-3d .fly-card p { font-size: 21px; }
-        .fly-3d .fly-label { font-size: 15px; }
-
-        .fly-3d .fly-index { display: block; position: absolute; left: 40px; top: 50%; transform: translateY(-50%); z-index: 5; list-style: none; margin: 0; padding: 0; }
+        /* 3D (WebGL) version */
+        .fly-gl .fly-list { display: none; }
+        .fly-gl .fly-track { height: 1000vh; }
+        .fly-gl .fly-stage { display: block; position: sticky; top: 0; height: 100vh; overflow: hidden; }
+        .fly-gl .fly-stage canvas { display: block; width: 100%; height: 100%; }
+        .fly-gl .fly-index { display: block; position: absolute; left: 40px; top: 50%; transform: translateY(-50%); z-index: 5; list-style: none; margin: 0; padding: 0; }
         .fly-index li { margin: 10px 0; }
         .fly-index a { display: flex; align-items: center; gap: 12px; font-family: var(--font-mono); font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(255,255,255,0.45); text-decoration: none; transition: color .3s; }
         .fly-index a::before { content: ""; width: 8px; height: 8px; border-radius: 50%; border: 1px solid currentColor; transition: all .3s; }
@@ -116,21 +86,13 @@
         .fly-index a.on::before { background: var(--human-orange); border-color: var(--human-orange); box-shadow: 0 0 12px var(--human-orange); }
         .fly-index a::after { content: ""; height: 1px; width: 0; background: linear-gradient(90deg, var(--human-orange), transparent); transition: width .5s; }
         .fly-index a.on::after { width: 140px; }
-
-        .fly-3d .fly-hud { display: flex; position: absolute; left: 0; right: 0; bottom: 26px; justify-content: center; z-index: 5; pointer-events: none;
+        .fly-gl .fly-hud { display: flex; position: absolute; left: 0; right: 0; bottom: 26px; justify-content: center; z-index: 5; pointer-events: none;
             font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(255,255,255,0.6); transition: opacity .4s; }
         .fly-hud span::after { content: " ↓"; }
-        .fly-3d .fly-bar { position: absolute; right: 40px; top: 50%; width: 2px; height: 180px; transform: translateY(-50%); background: rgba(255,255,255,0.15); z-index: 5; }
-        .fly-3d .fly-bar i { position: absolute; left: 0; top: 0; width: 2px; height: calc(var(--p, 0) * 100%); background: var(--human-orange); }
-        .fly-bar { display: none; } .fly-3d .fly-bar { display: block; }
+        .fly-gl .fly-bar { display: block; position: absolute; right: 40px; top: 50%; width: 2px; height: 180px; transform: translateY(-50%); background: rgba(255,255,255,0.15); z-index: 5; }
+        .fly-bar i { position: absolute; left: 0; top: 0; width: 2px; height: 0; background: var(--human-orange); }
 
-        @keyframes flySpin { to { transform: rotateX(var(--rx, 20deg)) rotateY(360deg); } }
-        @keyframes flyPulse { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
-        .fly-cube { position: absolute; width: 90px; height: 90px; transform-style: preserve-3d; animation: flySpin 26s linear infinite; }
-        .fly-cube i { position: absolute; inset: 0; border: 1px solid rgba(160,210,255,0.35); }
-        .fly-pulse { animation: flyPulse 2.4s ease-in-out infinite; }
-
-        .fly-outro { background: #040a14; padding: 120px 0; text-align: center; }
+        .fly-outro { background: #03070f; padding: 120px 0; text-align: center; }
         .fly-outro h2 { color: #fff; max-width: 760px; margin: 0 auto 24px; }
         .fly-outro p { color: rgba(255,255,255,0.7); max-width: 600px; margin: 0 auto 32px; }
     </style>
@@ -145,63 +107,41 @@
 
     <section class="fly" id="fly" aria-label="The five steps of an Agentized engagement">
         <div class="fly-track">
-            <div class="fly-stage" id="fly-stage">
-                <div class="fly-bg" id="fly-bg" aria-hidden="true"></div>
+            <div class="fly-stage" id="fly-stage" aria-hidden="true">
                 <ol class="fly-index" id="fly-index"></ol>
-                <div class="fly-bar" aria-hidden="true"><i></i></div>
+                <div class="fly-bar"><i id="fly-bar"></i></div>
                 <div class="fly-hud" id="fly-hud"><span>Scroll</span></div>
+            </div>
 
-                <div class="fly-world" id="fly-world">
-                    <div class="fly-floor" id="fly-floor" aria-hidden="true"></div>
-
-                    <article class="fly-chapter" data-color="#0b2f86">
-                        <div class="fly-head"><span class="fly-num">01</span><h2 class="fly-title">Diagnose</h2></div>
-                        <div class="fly-cluster"></div>
-                        <div class="fly-cards">
-                            <div class="fly-card"><span class="fly-label">Step 01</span><h3>Map the business</h3><p>Map the value chain, systems, data, bottlenecks and economics.</p></div>
-                            <div class="fly-card"><span class="fly-label">Entry point</span><h3>Agentic Value Assessment</h3><p>A four- to six-week executive engagement that identifies, quantifies and prioritizes the highest-value opportunities.</p></div>
-                            <div class="fly-card wide"><span class="fly-label">Sample deliverable</span><h3>Agentic Opportunity Map</h3><img src="Images/deliverable-agentic-opportunity-map_GOOD.png" alt="Sample Agentic Opportunity Map" loading="lazy"></div>
-                        </div>
-                    </article>
-
-                    <article class="fly-chapter" data-color="#0a4fc0">
-                        <div class="fly-head"><span class="fly-num">02</span><h2 class="fly-title">Redesign</h2></div>
-                        <div class="fly-cluster"></div>
-                        <div class="fly-cards">
-                            <div class="fly-card"><span class="fly-label">Step 02</span><h3>Rebuild the workflow</h3><p>Rebuild the priority workflow around human judgment, agent execution and explicit decision rights.</p></div>
-                            <div class="fly-card"><span class="fly-label">90-Day Agentic Value Pilot</span><h3>One to three workflows</h3><p>Redesign and deploy one to three priority workflows with defined business, quality and governance targets.</p></div>
-                            <div class="fly-card wide"><span class="fly-label">Sample redesign</span><h3>Grow revenue workflow</h3><img src="Images/diagram-grow-revenue-workflow-detailed_EXCELLENT.png" alt="Revenue workflow redesigned around agents" loading="lazy"></div>
-                        </div>
-                    </article>
-
-                    <article class="fly-chapter" data-color="#087dba">
-                        <div class="fly-head"><span class="fly-num">03</span><h2 class="fly-title">Deploy</h2></div>
-                        <div class="fly-cluster"></div>
-                        <div class="fly-cards">
-                            <div class="fly-card"><span class="fly-label">Step 03</span><h3>Launch in production</h3><p>Build, configure, integrate, evaluate and launch agents in a controlled production environment.</p></div>
-                            <div class="fly-card wide"><span class="fly-label">Architecture</span><h3>How the agents connect</h3><img src="Images/diagram-agentized-agent-architecture_GOOD.png" alt="Agent architecture diagram" loading="lazy"></div>
-                        </div>
-                    </article>
-
-                    <article class="fly-chapter" data-color="#3a2a9e">
-                        <div class="fly-head"><span class="fly-num">04</span><h2 class="fly-title">Prove</h2></div>
-                        <div class="fly-cluster"></div>
-                        <div class="fly-cards">
-                            <div class="fly-card"><span class="fly-label">Step 04</span><h3>Measure against the baseline</h3><p>Measure the result against the baseline, including operating and technology costs.</p></div>
-                            <div class="fly-card wide"><span class="fly-label">Agentized Command</span><h3>See the value as it happens</h3><img src="Images/spec-figure6-command-dashboard-source_APPROVED-labeled.png" alt="Agentized Command dashboard" loading="lazy"></div>
-                        </div>
-                    </article>
-
-                    <article class="fly-chapter" data-color="#c24a06">
-                        <div class="fly-head"><span class="fly-num">05</span><h2 class="fly-title">Scale</h2></div>
-                        <div class="fly-cluster"></div>
-                        <div class="fly-cards">
-                            <div class="fly-card"><span class="fly-label">Step 05</span><h3>Expand what works</h3><p>Expand what works and establish the governance and operating model required for continued adoption.</p></div>
-                            <div class="fly-card"><span class="fly-label">Enterprise Agentization Program</span><h3>Across the company</h3><p>Scale successful agentic systems across functions, teams and business units.</p></div>
-                            <div class="fly-card wide"><span class="fly-label">Roadmap</span><h3>12-month agentization roadmap</h3><img src="Images/diagram-12-month-agentization-roadmap_GOOD.png" alt="12-month agentization roadmap" loading="lazy"></div>
-                        </div>
-                    </article>
-                </div>
+            <div class="fly-list" id="fly-list">
+                <article class="fly-chapter" data-color="#1238b8">
+                    <span class="fly-num">01</span><h2 class="fly-title">Diagnose</h2>
+                    <div class="fly-card"><span class="fly-label">Step 01</span><h3>Map the business</h3><p>Map the value chain, systems, data, bottlenecks and economics.</p></div>
+                    <div class="fly-card"><span class="fly-label">Entry point</span><h3>Agentic Value Assessment</h3><p>A four- to six-week executive engagement that identifies, quantifies and prioritizes the highest-value opportunities.</p></div>
+                    <div class="fly-card wide"><span class="fly-label">Sample deliverable</span><h3>Agentic Opportunity Map</h3><img src="Images/deliverable-agentic-opportunity-map_GOOD.png" alt="Sample Agentic Opportunity Map" loading="lazy"></div>
+                </article>
+                <article class="fly-chapter" data-color="#0f55d6">
+                    <span class="fly-num">02</span><h2 class="fly-title">Redesign</h2>
+                    <div class="fly-card"><span class="fly-label">Step 02</span><h3>Rebuild the workflow</h3><p>Rebuild the priority workflow around human judgment, agent execution and explicit decision rights.</p></div>
+                    <div class="fly-card"><span class="fly-label">90-Day Agentic Value Pilot</span><h3>One to three workflows</h3><p>Redesign and deploy one to three priority workflows with defined business, quality and governance targets.</p></div>
+                    <div class="fly-card wide"><span class="fly-label">Sample redesign</span><h3>Grow revenue workflow</h3><img src="Images/diagram-grow-revenue-workflow-detailed_EXCELLENT.png" alt="Revenue workflow redesigned around agents" loading="lazy"></div>
+                </article>
+                <article class="fly-chapter" data-color="#0a7cc4">
+                    <span class="fly-num">03</span><h2 class="fly-title">Deploy</h2>
+                    <div class="fly-card"><span class="fly-label">Step 03</span><h3>Launch in production</h3><p>Build, configure, integrate, evaluate and launch agents in a controlled production environment.</p></div>
+                    <div class="fly-card wide"><span class="fly-label">Architecture</span><h3>How the agents connect</h3><img src="Images/diagram-agentized-agent-architecture_GOOD.png" alt="Agent architecture diagram" loading="lazy"></div>
+                </article>
+                <article class="fly-chapter" data-color="#5a1fd1">
+                    <span class="fly-num">04</span><h2 class="fly-title">Prove</h2>
+                    <div class="fly-card"><span class="fly-label">Step 04</span><h3>Measure against the baseline</h3><p>Measure the result against the baseline, including operating and technology costs.</p></div>
+                    <div class="fly-card wide"><span class="fly-label">Agentized Command</span><h3>See the value as it happens</h3><img src="Images/spec-figure6-command-dashboard-source_APPROVED-labeled.png" alt="Agentized Command dashboard" loading="lazy"></div>
+                </article>
+                <article class="fly-chapter" data-color="#d9530a">
+                    <span class="fly-num">05</span><h2 class="fly-title">Scale</h2>
+                    <div class="fly-card"><span class="fly-label">Step 05</span><h3>Expand what works</h3><p>Expand what works and establish the governance and operating model required for continued adoption.</p></div>
+                    <div class="fly-card"><span class="fly-label">Enterprise Agentization Program</span><h3>Across the company</h3><p>Scale successful agentic systems across functions, teams and business units.</p></div>
+                    <div class="fly-card wide"><span class="fly-label">Roadmap</span><h3>12-month agentization roadmap</h3><img src="Images/diagram-12-month-agentization-roadmap_GOOD.png" alt="12-month agentization roadmap" loading="lazy"></div>
+                </article>
             </div>
         </div>
     </section>
@@ -214,106 +154,217 @@
         </div>
     </section>
 
-    <script>
-    (function () {
-        var root = document.documentElement;
-        var fly = document.getElementById('fly'), stage = document.getElementById('fly-stage'), world = document.getElementById('fly-world');
-        var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        if (reduce || window.innerWidth < 900) return; // plain stacked list
-        root.classList.add('fly-3d');
+    <script type="importmap">
+    { "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    } }
+    </script>
+    <script type="module">
+    import * as THREE from 'three';
+    import { FontLoader } from 'three/addons/loaders/FontLoader.js';
+    import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
 
-        var L = 10400, CH = 1800, START = 1500;          // world length, chapter spacing, first chapter distance
-        var chapters = [].slice.call(world.querySelectorAll('.fly-chapter'));
-        var floor = document.getElementById('fly-floor'), index = document.getElementById('fly-index');
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const canGL = (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } })();
+    if (!reduce && canGL && innerWidth >= 900) start();
 
-        // Floor segments (one colour per chapter) and ruler ticks along both edges
-        chapters.forEach(function (ch, i) {
-            var near = START + i * CH - 450, far = near + CH;
-            var seg = document.createElement('div');
-            seg.className = 'fly-seg';
-            seg.style.bottom = (i === 0 ? 0 : near) + 'px';
-            seg.style.height = (far - (i === 0 ? 0 : near)) + 'px';
-            seg.style.backgroundColor = ch.dataset.color;
-            floor.appendChild(seg);
-            ch.style.bottom = (START + i * CH) + 'px';
-            ch.querySelector('.fly-head').style.bottom = '0px';
-            ch.querySelector('.fly-cards').style.bottom = '330px';
-            var cl = ch.querySelector('.fly-cluster'); cl.style.bottom = '-120px';
-            var li = document.createElement('li');
-            li.innerHTML = '<a href="#">' + ch.querySelector('.fly-num').textContent + ' ' + ch.querySelector('.fly-title').textContent + '</a>';
-            li.firstChild.addEventListener('click', function (e) { e.preventDefault(); goTo(i); });
-            index.appendChild(li);
+    async function start() {
+        const fly = document.getElementById('fly'), stage = document.getElementById('fly-stage');
+        const chapters = [...document.querySelectorAll('#fly-list .fly-chapter')].map((el) => ({
+            color: el.dataset.color, num: el.querySelector('.fly-num').textContent, title: el.querySelector('.fly-title').textContent,
+            cards: [...el.querySelectorAll('.fly-card')].map((c) => ({
+                label: c.querySelector('.fly-label')?.textContent || '', title: c.querySelector('h3')?.textContent || '',
+                text: c.querySelector('p')?.textContent || '', img: c.querySelector('img')?.getAttribute('src') || null, wide: c.classList.contains('wide'),
+            })),
+        }));
+
+        // ---------- world: a ribbon wrapped around a huge drum, so it curves away over a horizon ----------
+        const R = 260;                    // drum radius: smaller = sharper horizon
+        const W = 14;                     // runway width
+        const START = 22, CH = 40;        // first chapter distance, distance between chapters
+        const LEN = START + CH * chapters.length + 20;
+        // Point on the runway: s = distance along it, x = sideways, h = height above the surface.
+        const at = (s, x = 0, h = 0) => { const t = s / R, r = R + h; return new THREE.Vector3(x, r * Math.cos(t) - R, -r * Math.sin(t)); };
+        // Orient an object so its "up" is the surface normal and it faces back toward the camera.
+        const place = (obj, s, x = 0, h = 0) => { obj.position.copy(at(s, x, h)); obj.rotation.set(-s / R, 0, 0); return obj; };
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+        renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+        renderer.outputColorSpace = THREE.SRGBColorSpace;
+        stage.prepend(renderer.domElement);
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color('#03070f');
+        scene.fog = new THREE.Fog('#03070f', 45, 95);
+        const camera = new THREE.PerspectiveCamera(46, 1, 0.1, 500);
+        scene.add(new THREE.AmbientLight(0xffffff, 0.75));
+        const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(-6, 12, 8); scene.add(sun); scene.add(sun.target);
+
+        // Runway: one curved strip per chapter, each its own colour, with a grid drawn on it
+        const gridTex = (() => {
+            const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+            g.fillStyle = '#d0d0d0'; g.fillRect(0, 0, 256, 256);
+            g.strokeStyle = '#ffffff'; g.globalAlpha = 0.55; g.lineWidth = 2; g.strokeRect(0, 0, 256, 256);
+            g.globalAlpha = 0.25; g.lineWidth = 1; g.beginPath(); g.moveTo(128, 0); g.lineTo(128, 256); g.moveTo(0, 128); g.lineTo(256, 128); g.stroke();
+            const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+        })();
+        function strip(s0, s1, color) {
+            const seg = Math.ceil((s1 - s0) * 2), geo = new THREE.PlaneGeometry(W, s1 - s0, 1, seg), pos = geo.attributes.position;
+            for (let i = 0; i < pos.count; i++) {
+                const x = pos.getX(i), s = s0 + (pos.getY(i) + (s1 - s0) / 2), p = at(s, x);
+                pos.setXYZ(i, p.x, p.y, p.z);
+            }
+            geo.computeVertexNormals();
+            const tex = gridTex.clone(); tex.needsUpdate = true; tex.repeat.set(W / 4, (s1 - s0) / 4);
+            const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, map: tex, side: THREE.DoubleSide }));
+            scene.add(m);
+            // glowing edges
+            for (const x of [-W / 2, W / 2]) {
+                const pts = []; for (let s = s0; s <= s1; s += 0.5) pts.push(at(s, x, 0.02));
+                scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: '#8fd3ff', transparent: true, opacity: 0.8 })));
+            }
+        }
+        chapters.forEach((ch, i) => strip(i === 0 ? -6 : START + i * CH - 6, i === chapters.length - 1 ? LEN : START + (i + 1) * CH - 6, ch.color));
+
+        // Text drawn on a canvas, as a texture (labels, ruler numbers, cards)
+        const font2d = (w, size, fam = 'Inter') => `${w} ${size}px ${fam}, Arial, sans-serif`;
+        function textSprite(text, { size = 34, color = 'rgba(255,255,255,0.55)', fam = 'IBM Plex Mono', w = 500, worldH = 0.6 } = {}) {
+            const c = document.createElement('canvas'), g = c.getContext('2d'); g.font = font2d(w, size, fam);
+            c.width = Math.ceil(g.measureText(text).width) + 8; c.height = size + 12;
+            g.font = font2d(w, size, fam); g.fillStyle = color; g.textBaseline = 'middle'; g.fillText(text, 4, c.height / 2);
+            const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+            const m = new THREE.Mesh(new THREE.PlaneGeometry(worldH * c.width / c.height, worldH), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }));
+            return m;
+        }
+        // Ruler numbers beside the runway, lying flat
+        for (let s = 5; s < LEN; s += 5) for (const side of [-1, 1]) {
+            const n = textSprite(String(s * 100).padStart(4, '0'), { worldH: 0.55 });
+            const g = place(new THREE.Group(), s, side * (W / 2 + 1.6), 0.01); n.rotation.x = -Math.PI / 2; g.add(n); scene.add(g);
+            const tick = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.04), new THREE.MeshBasicMaterial({ color: '#9ab' }));
+            tick.rotation.x = -Math.PI / 2; const tg = place(new THREE.Group(), s, side * (W / 2 + 0.5), 0.01); tg.add(tick); scene.add(tg);
+        }
+
+        // Cards: a canvas with label, title, text and (optionally) an image, tilted up off the floor
+        const loadImg = (src) => new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
+        function wrap(g, text, maxW) { const words = text.split(' '), lines = []; let line = '';
+            for (const w of words) { const t = line ? line + ' ' + w : w; if (g.measureText(t).width > maxW && line) { lines.push(line); line = w; } else line = t; }
+            if (line) lines.push(line); return lines; }
+        async function card(c) {
+            const Wpx = c.wide ? 1600 : 900, pad = 54, cv = document.createElement('canvas'), g = cv.getContext('2d');
+            const im = c.img ? await loadImg(c.img) : null;
+            g.font = font2d(400, 34); const lines = c.text ? wrap(g, c.text, Wpx - pad * 2) : [];
+            const imgH = im ? Math.round((Wpx - pad * 2) * im.height / im.width) : 0;
+            cv.width = Wpx; cv.height = pad + 40 + 66 + lines.length * 48 + (im ? imgH + 30 : 0) + pad;
+            g.fillStyle = 'rgba(6,20,40,0.92)'; g.strokeStyle = 'rgba(150,215,255,0.7)'; g.lineWidth = 3;
+            g.beginPath(); g.roundRect(2, 2, cv.width - 4, cv.height - 4, 26); g.fill(); g.stroke();
+            let y = pad; g.textBaseline = 'top';
+            g.font = font2d(500, 26, 'IBM Plex Mono'); g.fillStyle = '#35b9ff'; g.fillText(c.label.toUpperCase(), pad, y); y += 44;
+            g.font = font2d(700, 50); g.fillStyle = '#fff'; g.fillText(c.title, pad, y); y += 70;
+            g.font = font2d(400, 34); g.fillStyle = 'rgba(255,255,255,0.8)'; for (const l of lines) { g.fillText(l, pad, y); y += 48; }
+            if (im) { y += 8; g.fillStyle = '#fff'; g.fillRect(pad, y, Wpx - pad * 2, imgH); g.drawImage(im, pad, y, Wpx - pad * 2, imgH); }
+            const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+            const wWorld = c.wide ? 11 : 5.9;
+            const mesh = new THREE.Mesh(new THREE.PlaneGeometry(wWorld, wWorld * cv.height / cv.width), new THREE.MeshBasicMaterial({ map: t, transparent: true }));
+            return mesh;
+        }
+
+        // 3D titles: real extruded letters standing on the runway
+        const font = await new FontLoader().loadAsync('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/fonts/helvetiker_bold.typeface.json');
+        await document.fonts.ready;
+        const titleMat = [new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.35, metalness: 0.05 }), new THREE.MeshStandardMaterial({ color: '#9fb3c8', roughness: 0.6 })];
+        const pulses = [];
+        for (const [i, ch] of chapters.entries()) {
+            const s0 = START + i * CH;
+            const geo = new TextGeometry(ch.title, { font, size: 2.05, depth: 0.6, curveSegments: 6, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.04, bevelSegments: 2 });
+            geo.computeBoundingBox(); const bw = geo.boundingBox.max.x - geo.boundingBox.min.x;
+            const title = new THREE.Mesh(geo, titleMat);
+            const tg = place(new THREE.Group(), s0, 0, 0); title.rotation.x = -Math.PI / 2 + 0.28; title.position.set(-bw / 2, 0.05, 0); tg.add(title);
+            const num = textSprite(ch.num, { color: '#FF6800', worldH: 0.9, w: 500 }); num.rotation.x = -Math.PI / 2; num.position.set(-bw / 2 + 0.6, 0.06, 1.1); tg.add(num);
+            scene.add(tg);
+
+            // Agent cluster: an orange hub wired to small white agents, lying on the floor
+            const cg = place(new THREE.Group(), s0 + 5.5, W / 2 - 2.6, 0.05);
+            const hub = new THREE.Mesh(new THREE.SphereGeometry(0.28, 20, 14), new THREE.MeshBasicMaterial({ color: '#FF6800' })); hub.position.y = 0.3; cg.add(hub);
+            const ring = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.56, 40), new THREE.MeshBasicMaterial({ color: '#FF6800', transparent: true, opacity: 0.7, side: THREE.DoubleSide }));
+            ring.rotation.x = -Math.PI / 2; ring.position.y = 0.02; cg.add(ring); pulses.push(ring);
+            const linePts = [];
+            for (let k = 0; k < 11; k++) {
+                const a = k / 11 * Math.PI * 2 + i, r = 1.2 + ((k * 37 + i * 11) % 10) / 10 * 1.8, p = new THREE.Vector3(Math.cos(a) * r, 0.25 + (k % 3) * 0.25, Math.sin(a) * r);
+                const box = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 0.22), new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#cfe8ff', emissiveIntensity: 0.4 }));
+                box.position.copy(p); cg.add(box); linePts.push(new THREE.Vector3(0, 0.3, 0), p);
+            }
+            cg.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(linePts), new THREE.LineBasicMaterial({ color: '#bfe3ff', transparent: true, opacity: 0.7 })));
+            scene.add(cg);
+
+            // Cards behind the title: text cards first, the wide image card last
+            const small = ch.cards.filter((c) => !c.wide), wide = ch.cards.filter((c) => c.wide);
+            let s = s0 + 9;
+            if (small.length) {
+                const meshes = await Promise.all(small.map(card));
+                const depth = Math.max(...meshes.map((m) => m.geometry.parameters.height));
+                meshes.forEach((m, k) => {
+                    const x = small.length === 1 ? -W / 2 + 4 : (k === 0 ? -3.2 : 3.2);
+                    const g = place(new THREE.Group(), s, x, 0.05); m.rotation.x = -Math.PI / 2 + 0.12; m.position.y = Math.sin(0.12) * m.geometry.parameters.height / 2; m.position.z = 0; g.add(m); scene.add(g);
+                });
+                s += depth + 1.5;
+            }
+            for (const c of wide) {
+                const m = await card(c), h = m.geometry.parameters.height;
+                const g = place(new THREE.Group(), s, 0, 0.05); m.rotation.x = -Math.PI / 2 + 0.1; m.position.y = Math.sin(0.1) * h / 2; g.add(m); scene.add(g);
+                s += h + 2;
+            }
+        }
+
+        // Space: big faint orbit rings and slowly turning wireframe shapes on both sides
+        const wire = (geo, color = '#9cc8ff', o = 0.45) => new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color, transparent: true, opacity: o }));
+        const floaters = [];
+        const shapes = [() => new THREE.BoxGeometry(2.2, 2.2, 2.2), () => new THREE.TorusGeometry(1.6, 0.55, 8, 18), () => new THREE.IcosahedronGeometry(1.7, 0), () => new THREE.BoxGeometry(1.4, 4.2, 1.4)];
+        for (let s = 8, k = 0; s < LEN; s += 9, k++) {
+            const side = k % 2 ? 1 : -1;
+            const m = wire(shapes[k % shapes.length]());
+            m.position.copy(at(s, side * (W / 2 + 7 + (k % 3) * 3), 3 + (k % 4) * 2.2));
+            m.userData.spin = 0.12 + (k % 5) * 0.05; floaters.push(m); scene.add(m);
+        }
+        const orbit = new THREE.Group();
+        for (let r = 60; r < 260; r += 22) {
+            const pts = new THREE.EllipseCurve(0, 0, r, r, 0, Math.PI * 2).getPoints(160).map((p) => new THREE.Vector3(p.x, p.y, 0));
+            orbit.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.07, fog: false })));
+        }
+        scene.add(orbit);
+
+        // ---------- scroll → camera along the curve ----------
+        document.documentElement.classList.add('fly-gl');
+        const index = document.getElementById('fly-index'), bar = document.getElementById('fly-bar'), hud = document.getElementById('fly-hud');
+        const TRAVEL_FROM = -4, TRAVEL_TO = START + (chapters.length - 1) * CH + 22;
+        chapters.forEach((ch, i) => {
+            const li = document.createElement('li'); li.innerHTML = `<a href="#">${ch.num} ${ch.title}</a>`;
+            li.firstChild.addEventListener('click', (e) => { e.preventDefault(); goTo(i); }); index.appendChild(li);
         });
-        for (var d = 500; d < L; d += 500) {
-            ['l', 'r'].forEach(function (side) {
-                var t = document.createElement('div');
-                t.className = 'fly-tick ' + side; t.style.bottom = d + 'px';
-                t.textContent = ('000' + d).slice(-4);
-                floor.appendChild(t);
-            });
-        }
+        const links = index.querySelectorAll('a');
+        const total = () => fly.offsetHeight - innerHeight;
+        function goTo(i) { const p = (START + i * CH - 10 - TRAVEL_FROM) / (TRAVEL_TO - TRAVEL_FROM); scrollTo({ top: fly.offsetTop + p * total(), behavior: 'smooth' }); }
+        function resize() { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+        addEventListener('resize', resize); resize();
 
-        // Node clusters: agents (squares) wired to a hub, drawn flat on the floor
-        var seed = 7; function rnd() { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; }
-        chapters.forEach(function (ch) {
-            var n = 9 + Math.floor(rnd() * 6), svg = '<svg viewBox="0 0 420 420" width="420" height="420">';
-            var pts = [];
-            for (var k = 0; k < n; k++) { var a = rnd() * Math.PI * 2, r = 60 + rnd() * 150; pts.push([210 + Math.cos(a) * r, 210 + Math.sin(a) * r]); }
-            pts.forEach(function (p) { svg += '<line x1="210" y1="210" x2="' + p[0] + '" y2="' + p[1] + '" stroke="rgba(170,220,255,0.55)" stroke-width="1.5"/>'; });
-            pts.forEach(function (p, k) { svg += '<rect class="fly-pulse" style="animation-delay:' + (k * 0.27) + 's" x="' + (p[0] - 9) + '" y="' + (p[1] - 9) + '" width="18" height="18" fill="#fff"/>'; });
-            svg += '<circle cx="210" cy="210" r="14" fill="#FF6800"/><circle class="fly-pulse" cx="210" cy="210" r="30" fill="none" stroke="#FF6800" stroke-width="2"/></svg>';
-            ch.querySelector('.fly-cluster').innerHTML = svg;
+        let cur = 0, active = -1; const clock = new THREE.Clock();
+        renderer.setAnimationLoop(() => {
+            const dt = clock.getDelta(), time = clock.elapsedTime;
+            const target = Math.min(1, Math.max(0, (scrollY - fly.offsetTop) / total()));
+            cur += (target - cur) * Math.min(1, dt * 4.5);
+            const s = TRAVEL_FROM + cur * (TRAVEL_TO - TRAVEL_FROM);
+            camera.position.copy(at(s - 6, 0, 11));
+            camera.up.set(0, Math.cos(s / R), -Math.sin(s / R));
+            camera.lookAt(at(s + 12, 0, 0));
+            orbit.position.copy(at(s + 120, 0, 40)); orbit.lookAt(camera.position);
+            sun.position.copy(at(s - 4, -8, 14)); sun.target.position.copy(at(s + 10));
+            floaters.forEach((m) => { m.rotation.y += dt * m.userData.spin; m.rotation.x += dt * m.userData.spin * 0.4; });
+            pulses.forEach((r, k) => { const q = 1 + 0.35 * Math.sin(time * 2.4 + k); r.scale.set(q, q, q); r.material.opacity = 0.8 - 0.4 * (q - 1); });
+            bar.style.height = (cur * 100) + '%'; hud.style.opacity = cur < 0.02 ? 1 : 0;
+            let now = 0; chapters.forEach((ch, i) => { if (s > START + i * CH - 18) now = i; });
+            if (now !== active) { active = now; links.forEach((a, k) => a.classList.toggle('on', k === now)); }
+            renderer.render(scene, camera);
         });
-
-        // Background: faint orbit arcs, floating wireframe cubes, a few formulas
-        var bg = document.getElementById('fly-bg');
-        var arcs = '<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">';
-        for (var r2 = 380; r2 < 2400; r2 += 230) arcs += '<circle cx="800" cy="-60" r="' + r2 + '" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>';
-        arcs += '<text x="90" y="620" fill="rgba(255,255,255,0.22)" font-family="IBM Plex Mono" font-size="13">value = Δcapacity × rate − cost</text>';
-        arcs += '<text x="1240" y="300" fill="rgba(255,255,255,0.22)" font-family="IBM Plex Mono" font-size="13">p(approve) ≥ 0.95</text></svg>';
-        bg.innerHTML = arcs;
-        [[12, 18, 25], [84, 30, -18], [9, 72, 40], [88, 76, 15]].forEach(function (c, k) {
-            var cube = document.createElement('div'); cube.className = 'fly-cube';
-            cube.style.left = c[0] + '%'; cube.style.top = c[1] + '%'; cube.style.setProperty('--rx', c[2] + 'deg');
-            cube.style.animationDuration = (22 + k * 6) + 's';
-            ['rotateY(0)', 'rotateY(90deg)', 'rotateY(180deg)', 'rotateY(-90deg)', 'rotateX(90deg)', 'rotateX(-90deg)'].forEach(function (f) {
-                var face = document.createElement('i'); face.style.transform = f + ' translateZ(45px)'; cube.appendChild(face);
-            });
-            bg.appendChild(cube);
-        });
-
-        // Scroll → camera travel (smoothed)
-        var links = index.querySelectorAll('a'), hud = document.getElementById('fly-hud');
-        var TRAVEL = START + (chapters.length - 1) * CH + 900; // fly until the last chapter is close
-        var target = 0, current = 0, active = -1;
-        function progress() {
-            var r = fly.getBoundingClientRect(), total = fly.offsetHeight - innerHeight;
-            return Math.min(1, Math.max(0, -r.top / total));
-        }
-        function goTo(i) {
-            var total = fly.offsetHeight - innerHeight;
-            var p = (START + i * CH - 500) / TRAVEL;
-            scrollTo({ top: fly.getBoundingClientRect().top + scrollY + p * total, behavior: 'smooth' });
-        }
-        function frame() {
-            target = progress();
-            current += (target - current) * 0.09;
-            if (Math.abs(target - current) < 0.0001) current = target;
-            var travel = current * TRAVEL;
-            world.style.setProperty('--travel', travel.toFixed(1));
-            stage.style.setProperty('--p', current.toFixed(4));
-            hud.style.opacity = current < 0.02 ? 1 : 0;
-            var now = 0;
-            chapters.forEach(function (ch, i) {
-                var dist = START + i * CH - travel;            // how far ahead of the camera this chapter is
-                ch.style.opacity = dist < -700 ? 0 : 1;          // fade out once it has passed under us
-                if (dist < 1200) now = i;
-            });
-            if (now !== active) { active = now; [].forEach.call(links, function (a, k) { a.classList.toggle('on', k === now); }); }
-            requestAnimationFrame(frame);
-        }
-        requestAnimationFrame(frame);
-    })();
+    }
     </script>
     <footer>
         <div class="container">
