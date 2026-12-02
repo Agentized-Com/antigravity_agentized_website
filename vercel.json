@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/test1",
+      "destination": "/test1.html"
+    },
+    {
       "source": "/api/edit",
       "destination": "/api/articles?op=edit"
     },
