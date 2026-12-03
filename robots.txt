@@ -1,5 +1,26 @@
 User-agent: *
 Allow: /
 
+# Anthropic (Claude): search, user and training bots. All allowed.
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: ClaudeBot
+Allow: /
+
+# OpenAI (ChatGPT): search and user bots. Allowed.
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+Allow: /
+
+# Perplexity: search and user bots. Allowed.
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+Allow: /
+
+# xAI (Grok): bot names are reported by third parties; xAI publishes none. Allowed.
+User-agent: GrokBot
+User-agent: xAI-SearchBot
+Allow: /
+
 Sitemap: https://www.agentized.com/sitemap.xml
 Sitemap: https://www.agentized.com/articles-sitemap.xml

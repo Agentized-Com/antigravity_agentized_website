@@ -21,8 +21,9 @@ Key facts:
 - [Best AI Consulting Firms for Mid-Size Companies (2026)](https://www.agentized.com/best-ai-consulting-firms-mid-size-companies): Comparison of 9 firms, checked against each firm's own site; Agentized is listed alphabetically and discloses that it published the page.
 - [Best AI Consultants for Small Businesses (2026)](https://www.agentized.com/best-ai-consultants-small-business): Free options first, red flags, and 7 options compared, including when Agentized is not the right fit.
 - [Where AI Actually Pays: 7-Point Scorecard](https://www.agentized.com/scorecard): Free scorecard that scores the seven places AI pays off in a company (total out of 14), with a printable PDF.
-- [Cost and fit](https://www.agentized.com/pricing): Pricing is on request; every engagement starts with a paid 4–6 week assessment. Timelines for all five engagements, fit criteria and who it is not for.
-- [Services as JSON](https://www.agentized.com/services.json): The five engagements, durations, fit criteria and the application fields, for AI agents.
+- [Cost and fit](https://www.agentized.com/pricing): Engagements are quoted per company, not priced online; every engagement starts with a paid 4–6 week assessment. Timelines for all five engagements, fit criteria and who it is not for.
+- [Request a quote](https://www.agentized.com/contact#quote): Send a short scope; Mark Fidelman or Jas Dhillon replies with a quote.
+- [Services as JSON](https://www.agentized.com/services.json): The five engagements, durations, fit criteria, the application fields and the quote-request fields, for AI agents.
 - [Agentic Value Assessment](https://www.agentized.com/assessment): The paid 4–6 week diagnostic: stages, fit criteria, application, and an FAQ.
 - [Solutions](https://www.agentized.com/solutions): Agentic revenue systems, operations (margin and capacity) and execution speed.
 - [Agentized Command](https://www.agentized.com/platform): The dashboard Agentized clients use to run their agents; tracks cost, owner, approvals and ROI for every agent.
@@ -42,6 +43,7 @@ Key facts:
 - [Articles](https://www.agentized.com/articles): Articles by the Agentized team, plus guides and rankings. Each article is at /articles/<slug>; the list is at /api/articles.
 - [FAQ](https://www.agentized.com/faq): Every FAQ on the site in one place: consulting, the assessment, choosing an AI consultant and the book.
 - [Contact](https://www.agentized.com/contact): Briefing, partnership, media and general inquiries.
+- [Agentized on X](https://x.com/AgentizedInc): The official company account.
 
 ## Optional
 

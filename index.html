@@ -37,7 +37,7 @@
       "@context": "https://schema.org",
       "@graph": [
         {
-          "@type": "Organization",
+          "@type": ["Organization", "ProfessionalService"],
           "@id": "https://www.agentized.com/#organization",
           "name": "Agentized",
           "url": "https://www.agentized.com/",
@@ -51,7 +51,19 @@
             {
               "@id": "https://www.agentized.com/about#mark-fidelman"
             }
-          ]
+          ],
+          "areaServed": "US",
+          "sameAs": [
+            "https://www.linkedin.com/company/agentized",
+            "https://x.com/AgentizedInc"
+          ],
+          "contactPoint": {
+            "@type": "ContactPoint",
+            "contactType": "sales",
+            "url": "https://www.agentized.com/contact#quote",
+            "areaServed": "US",
+            "availableLanguage": "English"
+          }
         },
         {
           "@type": "Person",
@@ -290,7 +302,7 @@
         const sun = new THREE.DirectionalLight(0xffffff, 2.0); scene.add(sun, sun.target);
 
         // ---------- helpers ----------
-        const tex = (canvas) => { const t = new THREE.CanvasTexture(canvas); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+        const tex = (canvas) => { const t = new THREE.CanvasTexture(canvas); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; renderer.initTexture(t); return t; };
         const loader = new THREE.TextureLoader();
         const loadTex = (url) => new Promise((res) => loader.load(url, (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; res(t); }, undefined, () => res(null)));
         const F = (w, px, fam = 'Inter') => `${w} ${px}px ${fam}, Arial, sans-serif`;
@@ -588,6 +600,8 @@
             li.firstChild.addEventListener('click', (e) => { e.preventDefault(); goTo(i); }); index.appendChild(li); });
         const links = [...index.querySelectorAll('a')];
         const labelEls = labels.map((l) => { const d = document.createElement('div'); d.className = 'fly-callout'; d.textContent = l.text; stage.appendChild(d); return d; });
+        let lsz = null, dotXY = null, lastPaths = null; const lstate = labelEls.map(() => ({ o: -1, tr: '' }));
+        const measure = () => { lsz = labelEls.map((el) => [el.offsetWidth, el.offsetHeight]); dotXY = null; }; addEventListener('resize', () => { lsz = null; dotXY = null; });
 
         const FROM = -6, TO = END - 16;
         const total = () => fly.offsetHeight - innerHeight;
@@ -611,8 +625,13 @@
         const ease = (k) => k * k * (3 - 2 * k);
 
         let cur = 0, active = -1; const clock = new THREE.Clock(), v = new THREE.Vector3();
+        let onScreen = true; new IntersectionObserver((es) => { onScreen = es[0].isIntersecting; }).observe(stage);
+        let pr = Math.min(devicePixelRatio, 1.5), slow = 0, fast = 0;
         renderer.setAnimationLoop(() => {
-            const dt = Math.min(clock.getDelta(), 0.05);
+            const raw = clock.getDelta(), dt = Math.min(raw, 0.05);
+            if (!onScreen || document.hidden) return;
+            if (raw > 0.024) { slow++; fast = 0; } else { fast++; slow = Math.max(0, slow - 1); }
+            if (slow > 45 && pr > 1) { pr = Math.max(1, pr - 0.25); renderer.setPixelRatio(pr); resize(); slow = 0; }
             const target = Math.min(1, Math.max(0, (scrollY - fly.offsetTop) / total()));
             cur += (target - cur) * Math.min(1, dt * 7);
             const sc = FROM + cur * (TO - FROM), t = sc / R;
@@ -631,25 +650,26 @@
                 br.position.y = u.y - (1 - e) * 1.2 + Math.sin(clock.elapsedTime * 1.6 + b.x) * 0.12; }
             bar.style.height = (cur * 100) + '%'; hud.style.opacity = cur < 0.015 ? 1 : 0;
             let now = 0; chapterStart.forEach((c, i) => { if (sc > c - 10) now = i; });
-            if (now !== active) { active = now; links.forEach((a, k) => a.classList.toggle('on', k === now)); }
+            if (now !== active) { active = now; dotXY = null; links.forEach((a, k) => a.classList.toggle('on', k === now)); }
             renderer.render(scene, camera);
 
             // callouts for the current chapter: label left of the card corner, line from the index dot
-            const W2 = stage.clientWidth, H2 = stage.clientHeight, dot = links[active].querySelector('i').getBoundingClientRect(), st = stage.getBoundingClientRect();
-            const ox = dot.left + dot.width / 2 - st.left, oy = dot.top + dot.height / 2 - st.top;
+            if (!lsz) measure();
+            if (!dotXY) { const dot = links[active].querySelector('i').getBoundingClientRect(), st = stage.getBoundingClientRect(); dotXY = [dot.left + dot.width / 2 - st.left, dot.top + dot.height / 2 - st.top, stage.clientWidth, stage.clientHeight]; }
+            const [ox, oy, W2, H2] = dotXY;
             let paths = '';
             labels.forEach((l, k) => {
                 const el = labelEls[k]; v.copy(l.anchor).project(camera);
-                const x = (v.x + 1) / 2 * W2, y = (1 - v.y) / 2 * H2, ahead = l.s - sc;
+                let x = (v.x + 1) / 2 * W2, y = (1 - v.y) / 2 * H2; const ahead = l.s - sc;
                 const show = l.chapter === active && v.z < 1 && ahead > 4 && ahead < 40 && y > 140 && y < H2 - 20
-                    && !(x - el.offsetWidth - 10 < 240 && y > H2 - 300); // keep labels off the menu and the chapter list
-                el.style.opacity = show ? 1 : 0;
+                    && !(x - lsz[k][0] - 10 < 240 && y > H2 - 300); // keep labels off the menu and the chapter list
+                const S = lstate[k], o = show ? 1 : 0; if (S.o !== o) { el.style.opacity = o; S.o = o; }
                 if (!show) return;
-                el.style.transform = `translate(${Math.round(x - el.offsetWidth - 10)}px, ${Math.round(y - el.offsetHeight)}px)`;
-                const lx = x - el.offsetWidth - 10, ly = y;
+                const tr = `translate(${Math.round(x - lsz[k][0] - 10)}px, ${Math.round(y - lsz[k][1])}px)`; if (S.tr !== tr) { el.style.transform = tr; S.tr = tr; }
+                const lx = Math.round(x - lsz[k][0] - 10), ly = Math.round(y); x = Math.round(x); y = Math.round(y);
                 paths += `<path d="M${ox},${oy} C${ox + 120},${oy} ${lx - 120},${ly} ${lx},${ly}" /><path d="M${lx},${ly} L${x},${y}" /><circle cx="${x}" cy="${y}" r="3" />`;
             });
-            overlay.innerHTML = paths;
+            if (paths !== lastPaths) { overlay.innerHTML = paths; lastPaths = paths; }
         });
     }
     </script>

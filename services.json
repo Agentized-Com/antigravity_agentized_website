@@ -3,10 +3,60 @@
   "url": "https://www.agentized.com",
   "updated": "2026-12-02",
   "summary": "Agentized helps mid-size companies redesign high-value revenue and operating workflows around governed AI agents, then build, integrate and measure the result.",
-  "pricing": {
-    "published": false,
-    "note": "Agentized does not publish fixed prices. Every engagement starts with a paid Agentic Value Assessment. Pricing for the assessment and the pilot is on request.",
-    "page": "https://www.agentized.com/pricing"
+  "quote_request": {
+    "how": "Agentized does not publish prices. Each engagement is quoted for the company. Send a short scope and Mark Fidelman or Jas Dhillon will reply with a quote.",
+    "form_url": "https://www.agentized.com/contact#quote",
+    "cost_and_fit_page": "https://www.agentized.com/pricing",
+    "fields": [
+      {
+        "name": "name",
+        "required": true,
+        "type": "text"
+      },
+      {
+        "name": "email",
+        "required": true,
+        "type": "email"
+      },
+      {
+        "name": "company",
+        "required": true,
+        "type": "text"
+      },
+      {
+        "name": "offer",
+        "required": true,
+        "options": [
+          "Agentic Value Assessment",
+          "90-Day Agentic Value Pilot",
+          "Enterprise Agentization Program",
+          "Managed Agentic Operations",
+          "Board and CEO Advisory",
+          "Not sure"
+        ]
+      },
+      {
+        "name": "scope",
+        "required": true,
+        "type": "text (max 1000 characters): what you want done; name the workflow, team or problem"
+      },
+      {
+        "name": "timeline",
+        "required": false,
+        "options": [
+          "0–90 days",
+          "3–6 months",
+          "6–12 months",
+          "Exploring"
+        ]
+      },
+      {
+        "name": "consent",
+        "required": true,
+        "type": "checkbox (agree to be contacted about this request)"
+      }
+    ],
+    "note": "The form on the page has a CAPTCHA, so a person must submit it in a browser. An agent can collect these answers and hand the person the link."
   },
   "fit": [
     "At least $1 million in revenue, or a comparably complex operating environment.",
@@ -24,7 +74,7 @@
       "description": "A paid diagnostic. It produces an opportunity map, a financial case, an architecture, a governance plan and a pilot plan.",
       "url": "https://www.agentized.com/assessment",
       "start": "Apply at /assessment. Every engagement starts here.",
-      "price": "On request"
+      "quote": "https://www.agentized.com/contact#quote"
     },
     {
       "id": "pilot",
@@ -33,7 +83,7 @@
       "description": "Builds and launches one to three production workflows with defined business and quality targets.",
       "url": "https://www.agentized.com/consulting#offers",
       "start": "Follows the Agentic Value Assessment.",
-      "price": "On request"
+      "quote": "https://www.agentized.com/contact#quote"
     },
     {
       "id": "enterprise",
@@ -42,7 +92,7 @@
       "description": "Deploys agents across several functions and sets up the operating model and governance to scale them.",
       "url": "https://www.agentized.com/consulting#offers",
       "start": "Follows a pilot that met its targets.",
-      "price": "On request"
+      "quote": "https://www.agentized.com/contact#quote"
     },
     {
       "id": "managed",
@@ -51,7 +101,7 @@
       "description": "Monitoring, improvement, governance, new workflows and reporting for agents already in production.",
       "url": "https://www.agentized.com/consulting#offers",
       "start": "For companies with agents in production.",
-      "price": "On request"
+      "quote": "https://www.agentized.com/contact#quote"
     },
     {
       "id": "advisory",
@@ -60,7 +110,7 @@
       "description": "Strategic guidance, investment review, governance and roadmap oversight for the board and CEO.",
       "url": "https://www.agentized.com/consulting#offers",
       "start": "Contact Agentized.",
-      "price": "On request"
+      "quote": "https://www.agentized.com/contact#quote"
     }
   ],
   "how_to_start": {

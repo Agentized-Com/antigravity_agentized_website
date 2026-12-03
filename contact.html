@@ -72,6 +72,10 @@
                     <a href="/assessment" class="btn btn-secondary">Apply for an Agentic Value Assessment</a>
                 </div>
                 <div class="route-item">
+                    <div><h3>Request a quote</h3><p>Tell us what you want done. Mark Fidelman or Jas Dhillon will reply with a quote.</p></div>
+                    <a href="#quote" class="btn btn-secondary">Request a Quote</a>
+                </div>
+                <div class="route-item">
                     <div><h3>Speaking</h3><p>Request Jas Dhillon and Mark Fidelman for a keynote, board briefing or workshop.</p></div>
                     <a href="/about#speaking#inquiry" class="btn btn-secondary">Request Availability</a>
                 </div>
@@ -79,6 +83,62 @@
                     <div><h3>Corporate book orders</h3><p>Executive team, off-site, conference, board or university packages.</p></div>
                     <a href="/book#corporate-orders" class="btn btn-secondary">Request Corporate Pricing</a>
                 </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="section bg-white" id="quote" data-reveal>
+        <div class="container-narrow">
+            <span class="eyebrow">Request a quote</span>
+            <h2>Request a quote.</h2>
+            <p class="lead" style="margin-bottom: var(--space-5);">Agentized quotes each engagement for the company. Tell us what you want done. Mark Fidelman or Jas Dhillon will reply with a quote.</p>
+            <div class="form-card">
+                <form data-lead-form action="https://formsubmit.co/jdhillon@pivotalvc.com" method="POST">
+                    <input type="hidden" name="_subject" value="New quote request">
+                    <input type="hidden" name="_captcha" value="true">
+                    <input type="hidden" name="_template" value="table">
+                    <input type="hidden" name="_next" value="https://www.agentized.com/thanks.html">
+                    <input type="hidden" name="_cc" value="markefidelman@gmail.com">
+                    <input type="hidden" name="form_name" value="quote_request">
+                    <input type="text" name="_honey" style="display:none" tabindex="-1" autocomplete="off">
+                    <div class="form-row">
+                        <div class="form-group"><label for="qt-name">Name *</label><input type="text" id="qt-name" name="name" required></div>
+                        <div class="form-group"><label for="qt-email">Work email *</label><input type="email" id="qt-email" name="email" required></div>
+                    </div>
+                    <div class="form-group"><label for="qt-company">Company *</label><input type="text" id="qt-company" name="company" required></div>
+                    <div class="form-group">
+                        <label for="qt-offer">Which engagement? *</label>
+                        <select id="qt-offer" name="offer" required>
+                            <option value="">Select…</option>
+                            <option>Agentic Value Assessment</option>
+                            <option>90-Day Agentic Value Pilot</option>
+                            <option>Enterprise Agentization Program</option>
+                            <option>Managed Agentic Operations</option>
+                            <option>Board and CEO Advisory</option>
+                            <option>Not sure</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="qt-scope">What do you want done? *</label>
+                        <textarea id="qt-scope" name="scope" maxlength="1000" required></textarea>
+                        <p class="hint">Name the workflow, team or problem. 1,000 character limit.</p>
+                    </div>
+                    <div class="form-group">
+                        <label for="qt-timeline">When do you want to start?</label>
+                        <select id="qt-timeline" name="timeline">
+                            <option value="">Select…</option>
+                            <option>0–90 days</option>
+                            <option>3–6 months</option>
+                            <option>6–12 months</option>
+                            <option>Exploring</option>
+                        </select>
+                    </div>
+                    <label style="display:flex; gap:10px; align-items:flex-start; font-size: 0.85rem; color: var(--slate); margin-bottom: var(--space-4);">
+                        <input type="checkbox" name="consent" required style="width:auto; min-height:auto; margin-top:3px;">
+                        I agree to be contacted about this request and understand how my information will be used.
+                    </label>
+                    <button type="submit" class="btn btn-primary">Request a Quote</button>
+                </form>
             </div>
         </div>
     </section>
