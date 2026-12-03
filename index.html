@@ -336,10 +336,17 @@
 
         // ---------- runway: flat vivid colour per chapter ----------
         const seg = [];
-        function strip(s0, s1, color) {
-            const n = Math.ceil((s1 - s0) * 1.5), geo = new THREE.PlaneGeometry(W, s1 - s0, 1, n), pos = geo.attributes.position;
-            for (let i = 0; i < pos.count; i++) { const p = at(s0 + pos.getY(i) + (s1 - s0) / 2, pos.getX(i)); pos.setXYZ(i, p.x, p.y, p.z); }
-            scene.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide })));
+        function strip(s0, s1, color, color2 = color) {
+            const n = Math.ceil((s1 - s0) * 1.5), geo = new THREE.PlaneGeometry(W, s1 - s0, 8, n), pos = geo.attributes.position, col = [];
+            const a = new THREE.Color(color), b = new THREE.Color(color2), c = new THREE.Color(), edge = new THREE.Color(), hsl = {};
+            for (let i = 0; i < pos.count; i++) {
+                const x = pos.getX(i), u = (pos.getY(i) + (s1 - s0) / 2) / (s1 - s0), p = at(s0 + u * (s1 - s0), x); pos.setXYZ(i, p.x, p.y, p.z);
+                const k = Math.min(1, Math.max(0, (u - 0.55) / 0.45)); c.copy(a).lerp(b, k * k * (3 - 2 * k)); // blend into the next chapter's colour
+                c.getHSL(hsl); edge.setHSL((hsl.h + 0.07) % 1, Math.min(1, hsl.s * 1.05), Math.min(0.62, hsl.l * 1.35)); // a brighter, shifted hue at the edges
+                const e = Math.pow(Math.abs(x) / (W / 2), 1.6); c.lerp(edge, e * 0.85); col.push(c.r, c.g, c.b);
+            }
+            geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+            scene.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })));
         }
         // Lines on the rest of the drum (they curve up with it, like the arcs in the dark) and the runway edges
         function lengthLine(x, s0, s1, o) { const pts = []; for (let s = s0; s <= s1; s += 0.8) pts.push(at(s, x, 0.01)); scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), lineMat(o))); }
@@ -349,6 +356,7 @@
         await document.fonts.ready;
         const white = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.5, emissive: '#ffffff', emissiveIntensity: 0.75 }), side = new THREE.MeshStandardMaterial({ color: '#cfd6e6', roughness: 0.7 });
         const TILT3D = Math.PI / 2; // the 3D words stand straight up
+        const facers = []; // 3D words that tilt to face the camera
         const text3d = (str, size, depth) => { const g = new TextGeometry(str, { font, size, depth, curveSegments: 5, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.02, bevelSegments: 1 }); g.computeBoundingBox(); return new THREE.Mesh(g, [white, side]); };
         // A word on a small tile (used in clusters and the grid)
         const tileCache = {};
@@ -413,8 +421,8 @@
         function branch(b) {
             const n = noteTex(b.c, b.it), nw = 5.4, nh = nw * n.aspect, y = 1.4 + nh / 2;
             const g = new THREE.Group(), x = Math.max(-b.w / 2 + nw / 2, Math.min(b.w / 2 - nw / 2, b.x));
-            const note = new THREE.Mesh(new THREE.PlaneGeometry(nw, nh), new THREE.MeshBasicMaterial({ map: n.map, transparent: true, opacity: 0 }));
-            note.rotation.x = -0.32; g.add(note);
+            const note = new THREE.Mesh(new THREE.PlaneGeometry(nw, nh), new THREE.MeshBasicMaterial({ map: n.map, transparent: true, opacity: 0, depthTest: false, depthWrite: false }));
+            note.rotation.x = -0.32; note.renderOrder = 20; g.add(note);
             const sh = shadow(nw * 1.15, 2.4, 0); sh.position.y = -y + 0.06; g.add(sh);
             g.position.set(x, y, 0.3); g.visible = false;
             g.userData = { k: 0, dir: 1, y, note, sh };
@@ -438,7 +446,7 @@
             const fold = { hinge, k: 0, target: 0 }; folds.push(fold); hinge.rotation.x = 0;
             const ps = shadow(w * 1.05, d * 0.8, 0.55); ps.position.z = -d * 0.15; g.add(ps);
             const slab = new THREE.Mesh(new THREE.BoxGeometry(w, 0.08, d), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.1, depthWrite: false }));
-            inner.add(slab, wire(new THREE.BoxGeometry(w, 0.08, d), 0.55));
+            inner.add(slab, wire(new THREE.BoxGeometry(w, 0.08, d), 0.55)); hits.push({ mesh: slab, kind: 'card', fold });
             const tm = new THREE.Mesh(new THREE.PlaneGeometry(tw, th), new THREE.MeshBasicMaterial({ map: tex(cv), transparent: true, depthWrite: false }));
             tm.rotation.x = -Math.PI / 2; tm.position.set(-w / 2 + 0.3 + tw / 2, 0.05, -d / 2 + 0.3 + th / 2); inner.add(tm);
             const hitMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
@@ -472,7 +480,7 @@
         {
             const nm = text3d('AGENTIZED', 1.4, 0.4); nm.rotation.x = -Math.PI / 2 + TILT3D; const nb = nm.geometry.boundingBox;
             const total = nb.max.x + 1.0 + 1.5, x0 = -total / 2;
-            const ng = place(new THREE.Group(), s, 0, 0); nm.position.set(x0, 0.02, 0); ng.add(nm);
+            const ng = place(new THREE.Group(), s, 0, 0); nm.position.set(x0, 0.02, 0); ng.add(nm); facers.push(nm);
             const nsh = shadow(nb.max.x + 1.4, 2.6, 0.8); nsh.position.set(x0 + nb.max.x / 2, 0.012, -0.7); ng.add(nsh);
             const bookTex = (() => { const c = document.createElement('canvas'); c.width = 400; c.height = 600; const g = c.getContext('2d');
                 g.fillStyle = '#0b1230'; g.fillRect(0, 0, 400, 600); g.fillStyle = '#ffffff'; g.font = F(800, 92); g.fillText('AGENT', 30, 210);
@@ -510,16 +518,15 @@
             for (const sd of [-1, 1]) { const n = flatText(ch.name, { px: 40, color: 'rgba(255,255,255,0.45)', fam: 'Inter', w: 400, h: 0.55 }); n.position.set(sd * (W / 2 + 3.5), 0, 0); place(new THREE.Group(), s0 + 4, 0, 0).add(n); }
             { // the chapter name stands after its cards, like a sign you pass
               const t = text3d(ch.name, 1.7, 0.45); t.rotation.x = -Math.PI / 2 + TILT3D; const tb = t.geometry.boundingBox;
-              const tg = place(new THREE.Group(), cs + 1.5, 0, 0); t.position.set(-tb.max.x / 2, -tb.min.y + 0.02, 0); tg.add(t); // lift by the descender so y, g and p sit on the floor
+              const tg = place(new THREE.Group(), cs + 1.5, 0, 0); t.position.set(-tb.max.x / 2, -tb.min.y + 0.02, 0); tg.add(t); facers.push(t); // lift by the descender so y, g and p sit on the floor
               const sh = shadow(tb.max.x + 2, 3, 0.8); sh.position.set(0, 0.012, 0.6); tg.add(sh); cs += 4; }
             const next = cs + 4;
-            strip(i === 0 ? -20 : s0, i === CHAPTERS.length - 1 ? LOOP - 21 : next, ch.color);
-            if (i === 0) strip(-20, s0, ch.color);
+            strip(i === 0 ? -20 : s0, i === CHAPTERS.length - 1 ? LOOP - 21 : next, ch.color, (CHAPTERS[i + 1] || ch).color);
             s = next;
         }
         const END = s;
         // the end: one line of next step lying on the floor
-        { const t = text3d('Start with the scorecard', 1.25, 0.35); t.rotation.x = -Math.PI / 2 + TILT3D; const tb = t.geometry.boundingBox;
+        { const t = text3d('Start with the scorecard', 1.25, 0.35); t.rotation.x = -Math.PI / 2 + TILT3D; facers.push(t); const tb = t.geometry.boundingBox;
           const g = place(new THREE.Group(), END + 2, 0, 0); t.position.set(-tb.max.x / 2, 0.02, 0); g.add(t, shadow(tb.max.x + 2, 2.6, 0.8)); }
         // drum lines, runway edges, ruler numbers
         // ---------- the homepage hero pattern (dotted grid, crosses, blinking hexagons, streaks, glows), bent onto the ring ----------
@@ -621,8 +628,9 @@
         function resize() { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = Math.min(82, Math.max(48, 2 * Math.atan(0.65 / camera.aspect) * 180 / Math.PI)); camera.updateProjectionMatrix(); overlay.setAttribute('viewBox', `0 0 ${w} ${h}`); }
         addEventListener('resize', resize); resize();
 
-        let openBox = null;
+        let openBox = null, propped = null;
         function setOpen(b) {
+            if (propped && (!b || propped !== b.fold)) propped.target = 0; propped = null;
             if (openBox) { openBox.mesh.material.map = openBox.closed; openBox.br.userData.dir = -1; openBox.fold.target = 0; }
             if (b && b !== openBox) {
                 if (!b.br) { b.br = branch(b); b.card.add(b.br); b.open = boxTex(b.it, true); }
@@ -633,10 +641,12 @@
         function hitAt(ev) { const r = cnv.getBoundingClientRect(); mouse.set((ev.clientX - r.left) / r.width * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
             ray.setFromCamera(mouse, camera); const hs = ray.intersectObjects(hitMeshes, false); return hs.length ? hits[hitMeshes.indexOf(hs[0].object)] : null; }
         let lastMove = null; cnv.addEventListener('pointermove', (ev) => { lastMove = ev; }); // checked once per frame, not on every mouse event
-        cnv.addEventListener('click', (ev) => { const h = hitAt(ev); if (h && h.kind === 'link') { location.href = h.href; return; } setOpen(h ? h.box : null); });
+        cnv.addEventListener('click', (ev) => { const h = hitAt(ev); if (h && h.kind === 'link') { location.href = h.href; return; }
+            if (h && h.kind === 'card') { const f = h.fold, up = f.target === 0 || (openBox && openBox.fold === f); setOpen(null); if (up) { f.target = 1; propped = f; } return; }
+            setOpen(h ? h.box : null); });
         const ease = (k) => k * k * (3 - 2 * k);
 
-        let cur = 0, active = -1; const clock = new THREE.Clock(), v = new THREE.Vector3();
+        let cur = 0, active = -1; const clock = new THREE.Clock(), v = new THREE.Vector3(), fv = new THREE.Vector3();
         let onScreen = true; new IntersectionObserver((es) => { onScreen = es[0].isIntersecting; }).observe(stage);
         let pr = Math.min(devicePixelRatio, 1.5), slow = 0, fast = 0;
         renderer.setAnimationLoop(() => {
@@ -649,10 +659,12 @@
             const sc = FROM + cur * (TO - FROM), t = sc / R;
             const tall = camera.aspect < 0.9, back = tall ? Math.max(0, 1 - cur * 15) * 7 : 0; camera.position.copy(tall ? at(sc - 2 - back, 0, 7.5) : at(sc - 6.5, 0, 9.5)); // phones: closer, so the cards fill the screen
             camera.up.set(0, Math.cos(t), Math.sin(t));
-            camera.lookAt(tall ? at(sc + 24 - back, 0, 9) : at(sc + 25, 0, 0)); // phones: aim higher, so the empty floor in front drops out of view
+            camera.lookAt(tall ? at(sc + 24 - back, 0, 9) : at(sc + 16, 0, 0)); // phones: aim higher, so the empty floor in front drops out of view
             sun.position.copy(at(sc - 10, -10, 30)); sun.target.position.copy(at(sc + 10));
             floaters.forEach((m) => { m.rotation.y += dt * m.userData.spin; m.rotation.x += dt * m.userData.spin * 0.5; });
             tickPattern(dt, sc, clock.elapsedTime);
+            for (const f of facers) { fv.copy(camera.position); f.parent.worldToLocal(fv); // the camera in the word's own frame
+                const a = fv.z > 0.5 ? Math.min(1.25, Math.atan2(fv.y - f.position.y, fv.z)) : 0; f.rotation.x = -a; }
             if (lastMove) { cnv.style.cursor = hitAt(lastMove) ? 'pointer' : ''; lastMove = null; }
             for (const f of folds) { if (Math.abs(f.target - f.k) < 0.001) continue; f.k += (f.target - f.k) * Math.min(1, dt * 7); f.hinge.rotation.x = PROP * ease(f.k); }
             for (const b of boxes) { const br = b.br; if (!br || !br.visible) continue;
