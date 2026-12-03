@@ -522,13 +522,13 @@
             const T = 128, c = document.createElement('canvas'); c.width = c.height = T; const g = c.getContext('2d');
             g.fillStyle = 'rgba(16,169,244,0.5)'; for (let q = 0; q < T; q += 8) { g.fillRect(q, 0, 2, 2); g.fillRect(0, q, 2, 2); }
             g.fillStyle = 'rgba(16,169,244,1)'; g.fillRect(0, 0, 12, 2); g.fillRect(T - 10, 0, 10, 2); g.fillRect(0, 0, 2, 12); g.fillRect(0, T - 10, 2, 10);
-            const gt = tex(c); gt.wrapS = gt.wrapT = THREE.RepeatWrapping;
+            const gt = new THREE.CanvasTexture(c); gt.colorSpace = THREE.SRGBColorSpace; gt.anisotropy = 4; gt.wrapS = gt.wrapT = THREE.RepeatWrapping; // set repeat before the first upload (tex() uploads at once)
             const ns = Math.ceil((S1 - S0) / 1.2);
             for (const sd of [-1, 1]) {
                 const geo = new THREE.PlaneGeometry(1, 1, NC, ns), pos = geo.attributes.position, uv = geo.attributes.uv, col = [];
                 for (let i = 0; i < pos.count; i++) {
                     const k = (pos.getX(i) + 0.5) * NC, ss = S0 + (pos.getY(i) + 0.5) * (S1 - S0), q = at(ss, sd * (X0 + k * GS), 0.01);
-                    pos.setXYZ(i, q.x, q.y, q.z); uv.setXY(i, k, (ss - S0) / GS); const f = fadeAt(k) * 0.7; col.push(f, f, f);
+                    pos.setXYZ(i, q.x, q.y, q.z); uv.setXY(i, k, (ss - S0) / GS); const f = fadeAt(k) * 0.8 * Math.min(1, k / 3); col.push(f, f, f); // fades in from the runway edge so the lines don't bunch into stripes
                 }
                 geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
                 scene.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: gt, vertexColors: true, side: THREE.DoubleSide, ...add })));
@@ -553,11 +553,13 @@
             const l = new THREE.Line(geo, new THREE.LineBasicMaterial({ vertexColors: true, ...add })); l.frustumCulled = false; l.visible = false; scene.add(l); return { l, t: -Math.random() * 3, dur: 0.7 }; });
         // breathing glows: blue and orange, like the old hero
         const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-            gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return tex(c); })();
+            gr.addColorStop(0, 'rgba(255,255,255,0.8)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.3)'); gr.addColorStop(0.7, 'rgba(255,255,255,0.06)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return tex(c); })();
         const glows = [];
         for (let ss = 0, k = 0; ss < LOOP - 40; ss += 26, k++) {
-            const orange = k % 3 === 2, m = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: orange ? '#ff6800' : '#10a9f4', opacity: 0, ...add }));
-            m.position.copy(at(ss, (k % 2 ? 1 : -1) * (X0 + 10 + (k % 3) * 4), 1.5)); m.scale.setScalar(orange ? 30 : 24); m.userData = { base: orange ? 0.2 : 0.16, ph: k * 1.7 }; glows.push(m); scene.add(m);
+            // a soft pool of light lying flat on the surface (not a camera-facing sprite, which flooded the screen when close)
+            const orange = k % 3 === 2, m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: glowTex, color: orange ? '#ff6800' : '#10a9f4', opacity: 0, side: THREE.DoubleSide, ...add }));
+            m.rotation.x = -Math.PI / 2; m.position.y = 0.03; m.scale.setScalar(orange ? 16 : 13); m.userData = { base: orange ? 0.22 : 0.18, ph: k * 1.7 }; glows.push(m);
+            place(new THREE.Group(), ss, (k % 2 ? 1 : -1) * (X0 + 9 + (k % 3) * 4), 0).add(m);
         }
         function tickPattern(dt, sc, time) {
             for (const c of cells) {
