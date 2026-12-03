@@ -515,13 +515,7 @@
               const tg = place(new THREE.Group(), cs + 1.5, 0, 0); t.position.set(-tb.max.x / 2, -tb.min.y + 0.02, 0); tg.add(t); facers.push(t); // lift by the descender so y, g and p sit on the floor
               cs += 4; }
             if (i === 0) { const g = place(new THREE.Group(), cs + 6, 0, 0), stack = new THREE.Group(); g.add(stack); facers.push(stack);
-              const t = text3d('Our 5 steps', 1.7, 0.45); t.position.set(-t.geometry.boundingBox.max.x / 2, 1.9, 0); stack.add(t);
-              const sc2 = document.createElement('canvas'); sc2.width = 1600; sc2.height = 140; const sx = sc2.getContext('2d'); sx.textBaseline = 'middle';
-              const names = CHAPTERS.slice(1).map((c, k) => [String(k + 1), c.name]); let wsum = 0; const gap = 70;
-              sx.font = F(800, 64); const ws = names.map(([n, nm]) => { const a = sx.measureText(n + ' ').width; sx.font = F(600, 64); const b = sx.measureText(nm).width; sx.font = F(800, 64); return [a, b]; });
-              ws.forEach(([a, b]) => wsum += a + b); wsum += gap * (names.length - 1); let x = (1600 - wsum) / 2;
-              names.forEach(([n, nm], k) => { sx.font = F(800, 64); sx.fillStyle = '#FF6800'; sx.fillText(n + ' ', x, 72); x += ws[k][0]; sx.font = F(600, 64); sx.fillStyle = '#ffffff'; sx.fillText(nm, x, 72); x += ws[k][1] + gap; });
-              const row = new THREE.Mesh(new THREE.PlaneGeometry(14, 14 * 140 / 1600), new THREE.MeshBasicMaterial({ map: tex(sc2), transparent: true })); row.position.set(0, 0.75, 0); stack.add(row);
+              const t = text3d('Our 5 steps', 1.7, 0.45); t.position.set(-t.geometry.boundingBox.max.x / 2, -t.geometry.boundingBox.min.y + 0.02, 0); stack.add(t);
               cs += 10; }
             const next = cs + 4;
             strip(i === 0 ? -20 : s0, i === CHAPTERS.length - 1 ? LOOP - 21 : next, ch.color, (CHAPTERS[i + 1] || ch).color);
