@@ -504,9 +504,9 @@
         }
         s += 24;
 
-        const chapterStart = []; let WHY_S = 1e9; const steps = document.createElement('div'); steps.className = 'fly-steps'; steps.textContent = 'Our 5 steps'; stage.appendChild(steps); let lastO = -1, laterMark = 0, laterOn = true; const later = [];
+        const chapterStart = []; let WHY_S = 1e9; const steps = document.createElement('div'); steps.className = 'fly-steps'; steps.textContent = 'Our 5 steps'; stage.appendChild(steps); let lastO = -1;
         for (const [i, ch] of CHAPTERS.entries()) {
-            const s0 = s; chapterStart.push(s0); if (i === 1) laterMark = scene.children.length;
+            const s0 = s; chapterStart.push(s0);
             let cs = s0 + 3;
             for (const c of ch.cards) cs += card(c, cs, i) + 0.9;
             // side details: chapter name and wireframe props
@@ -530,7 +530,6 @@
           bx.fillStyle = '#ffffff'; bx.font = F(700, 64); bx.textAlign = 'center'; bx.textBaseline = 'middle'; bx.fillText('Fill Out the Scorecard', 384, 90);
           const btn = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 1.47), new THREE.MeshBasicMaterial({ map: tex(bc), transparent: true }));
           btn.position.set(0, 0.85, 0.2); stack.add(btn); hits.push({ mesh: btn, kind: 'link', href: '/scorecard' }); }
-        for (const o of scene.children.slice(laterMark)) if (o.renderOrder !== -2) later.push(o);
         // drum lines, runway edges, ruler numbers
         // ---------- the homepage hero pattern (dotted grid, crosses, blinking hexagons, streaks, glows), bent onto the ring ----------
         const BLUE = new THREE.Color('#ffffff'), GS = 3.4, X0 = W / 2 + 1.3, NC = 12, S0 = -30, S1 = LOOP - 31;
@@ -663,7 +662,7 @@
             if (raw > 0.024 && lastO <= 0) { slow++; fast = 0; } else { fast++; slow = Math.max(0, slow - 1); }
             if (slow > 45 && pr > 1) { pr = Math.max(1, pr - 0.25); renderer.setPixelRatio(pr); resize(); slow = 0; }
             const target = Math.min(1, Math.max(0, (scrollY - fly.offsetTop) / total()));
-            cur += (target - cur) * Math.min(1, dt * 7);
+            { let d = (target - cur) * Math.min(1, dt * 7); const v = cur * VTOT; if (v > VA - 12 && v < VA + HOLD + 25) { const m = dt * 18 / VTOT; d = Math.max(-m, Math.min(m, d)); } cur += d; }
             const sc = scAt(cur), t = sc / R;
             const tall = camera.aspect < 0.9, back = tall ? Math.max(0, 1 - cur * 15) * 7 : 0; camera.position.copy(tall ? at(sc - 2 - back, 0, 7.5) : at(sc - 6.5, 0, 9.5)); // phones: closer, so the cards fill the screen
             camera.up.set(0, Math.cos(t), Math.sin(t));
@@ -674,7 +673,6 @@
             for (const f of facers) { fv.copy(camera.position); f.parent.worldToLocal(fv); // the camera in the word's own frame
                 const a = fv.z > 0.5 ? Math.min(1.25, Math.atan2(fv.y - f.position.y, fv.z)) : 0; f.rotation.x = -a; }
             { const h = holdAt(cur), o = h <= 0 || h >= 1 ? 0 : Math.min(1, h / 0.2, (1 - h) / 0.2), r = Math.round(o * 100) / 100;
-              const on = cur * VTOT >= VA + HOLD / 2; if (on !== laterOn) { laterOn = on; for (const o of later) o.visible = on; }
               if (r !== lastO) { lastO = r; steps.style.opacity = r; } }
             if (lastMove) { cnv.style.cursor = hitAt(lastMove) ? 'pointer' : ''; lastMove = null; }
             for (const f of folds) { if (Math.abs(f.target - f.k) < 0.001) continue; f.k += (f.target - f.k) * Math.min(1, dt * 7); f.hinge.rotation.x = PROP * ease(f.k);
