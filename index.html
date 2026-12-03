@@ -166,9 +166,11 @@
         .fly-items summary strong { color: #fff; margin-right: 6px; }
         .fly-items details p { margin: 0 0 12px; color: rgba(255,255,255,0.7); font-size: 0.92rem; }
         .fly-more { display: inline-block; margin-top: 12px; color: var(--human-orange); font-weight: 600; font-size: 0.92rem; }
+        /* no chapter list or corner fade at any size */
+        html.fly-gl .fly-index, html.fly-gl .fly-stage::after { display: none; }
         /* phones and narrow windows: the 3D scroll runs too; drop the chapter list and its corner fade, keep the progress bar at the edge */
         @media (max-width: 899px) {
-            html.fly-gl .fly-index, html.fly-gl .fly-stage::after { display: none; }
+            
             html.fly-gl .fly-stage { height: 100lvh; }
             html.fly-gl .fly-stage::before { height: 110px; }
             html.fly-gl .fly-bar { right: 10px; height: 120px; }
@@ -504,7 +506,7 @@
             const t = text3d(ch.name, 1.7, 0.45); t.rotation.x = -Math.PI / 2 + TILT3D; const tb = t.geometry.boundingBox;
             const tg = place(new THREE.Group(), s0 + 7.2, 0, 0); t.position.set(-W / 2 + 1.6, 0.02, 0); tg.add(t);
             const sh = shadow(tb.max.x + 1.6, 3, 0.9); sh.position.set(-W / 2 + 1.6 + tb.max.x / 2 + 0.4, 0.012, -0.6); tg.add(sh);
-            let cs = s0 + 9;
+            let cs = s0 + 12;
             for (const c of ch.cards) cs += card(c, cs, i) + 1.8;
             // side details: chapter name and wireframe props
             for (const sd of [-1, 1]) { const n = flatText(ch.name, { px: 40, color: 'rgba(255,255,255,0.45)', fam: 'Inter', w: 400, h: 0.55 }); n.position.set(sd * (W / 2 + 3.5), 0, 0); place(new THREE.Group(), s0 + 4, 0, 0).add(n); }
@@ -614,7 +616,7 @@
         const FROM = -6, TO = END - 16;
         const total = () => fly.offsetHeight - innerHeight;
         function goTo(i) { const p = (chapterStart[i] - 2 - FROM) / (TO - FROM); scrollTo({ top: fly.offsetTop + p * total(), behavior: 'smooth' }); }
-        function resize() { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = Math.max(48, 2 * Math.atan(0.4 / camera.aspect) * 180 / Math.PI); camera.updateProjectionMatrix(); overlay.setAttribute('viewBox', `0 0 ${w} ${h}`); }
+        function resize() { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = Math.min(82, Math.max(48, 2 * Math.atan(0.65 / camera.aspect) * 180 / Math.PI)); camera.updateProjectionMatrix(); overlay.setAttribute('viewBox', `0 0 ${w} ${h}`); }
         addEventListener('resize', resize); resize();
 
         let openBox = null;
