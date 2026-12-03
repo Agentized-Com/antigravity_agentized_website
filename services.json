@@ -56,7 +56,12 @@
         "type": "checkbox (agree to be contacted about this request)"
       }
     ],
-    "note": "The form on the page has a CAPTCHA, so a person must submit it in a browser. An agent can collect these answers and hand the person the link."
+    "api": {
+      "method": "POST",
+      "url": "https://www.agentized.com/api/quote-request",
+      "content_type": "application/json",
+      "body": "the same field names as above; consent must be true"
+    }
   },
   "fit": [
     "At least $1 million in revenue, or a comparably complex operating environment.",

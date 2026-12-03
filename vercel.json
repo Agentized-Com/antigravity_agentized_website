@@ -17,6 +17,10 @@
       "destination": "/api/submissions?op=reset"
     },
     {
+      "source": "/api/quote-request",
+      "destination": "/api/submissions?op=quote"
+    },
+    {
       "source": "/solutions",
       "destination": "/solutions.html"
     },

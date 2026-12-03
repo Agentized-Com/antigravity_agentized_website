@@ -417,3 +417,30 @@ test("Edit: email preview → Update (same URL, updated date); trusted agent edi
   const again = await call(submissions, new Request(`${SITE}/api/submissions?op=reset`, { method: "POST", body: JSON.stringify({ author_first_name: "Mark", agent_id: AGENT }) }));
   assert.equal(again.json.status, "not_trusted");
 });
+
+test("Quote request API: validates, emails Jas and Mark, spam trap, 5 per hour per IP", async () => {
+  const q = (body, ip = "203.0.113.7") => call(submissions, new Request(`${SITE}/api/submissions?op=quote`, { method: "POST",
+    headers: { "Content-Type": "application/json", "x-forwarded-for": ip }, body: typeof body === "string" ? body : JSON.stringify(body) }));
+  const good = { name: "Pat Example", email: "pat@example.com", company: "Example Co", offer: "Agentic Value Assessment",
+    scope: "We want an agent to qualify inbound leads for our sales team.", timeline: "3–6 months", consent: true };
+  const n = emails.length;
+  const r = await q(good);
+  assert.equal(r.status, 200, r.text);
+  assert.deepEqual(r.json, { ok: true, message: "Received. Mark Fidelman or Jas Dhillon will reply with a quote." });
+  const m = emails.at(-1);
+  assert.deepEqual(m.to, ["jdhillon@pivotalvc.com", "markefidelman@gmail.com"]);
+  assert.equal(m.reply_to, "pat@example.com");
+  assert.match(m.text, /qualify inbound leads/);
+  assert.doesNotMatch(m.text, /\$\d/);
+  for (const [bad, re] of [[{ ...good, consent: false }, /consent/], [{ ...good, offer: "Cheap pilot" }, /offer must be/], [{ ...good, email: "nope" }, /email/],
+    [{ ...good, scope: "x".repeat(1001) }, /scope/], [{ ...good, timeline: "tomorrow" }, /timeline/], ["not json", /JSON/]]) {
+    const b = await q(bad); assert.equal(b.status, 400, b.text); assert.equal(b.json.ok, false); assert.match(b.json.error, re);
+  }
+  assert.equal((await q("x".repeat(6000))).status, 413);
+  const spam = await q({ ...good, website: "http://spam.example" });
+  assert.equal(spam.status, 200); assert.equal(emails.length, n + 1, "spam trap sends nothing");
+  for (let i = 0; i < 4; i++) assert.equal((await q(good)).status, 200);
+  assert.equal((await q(good)).status, 429, "sixth in an hour");
+  assert.equal((await q(good, "198.51.100.2")).status, 200, "another IP is fine");
+  assert.equal((await call(submissions, new Request(`${SITE}/api/submissions?op=quote`))).status, 405);
+});
