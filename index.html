@@ -155,7 +155,7 @@
         .fly-card { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.18); border-radius: 10px; padding: 18px 20px; margin-top: 16px; }
         .fly-card h3 { color: #fff; font-size: 1.15rem; margin: 0 0 6px; }
         .fly-card p { color: rgba(255,255,255,0.75); margin: 0; font-size: 0.98rem; line-height: 1.5; }
-        .fly-hero { position: relative; overflow: hidden; min-height: 86vh; display: flex; align-items: center; padding: 150px 0 90px; }
+        .fly-hero { position: relative; overflow: hidden; min-height: 100vh; min-height: 100svh; box-sizing: border-box; display: flex; align-items: center; padding: 150px 0 90px; }
         .fly-hero-copy { position: relative; z-index: 1; }
         .fly-hero h1 { font-size: clamp(2.6rem, 5.4vw, 4.6rem); }
         .fly-hero p { max-width: 720px; }
@@ -166,6 +166,14 @@
         .fly-items summary strong { color: #fff; margin-right: 6px; }
         .fly-items details p { margin: 0 0 12px; color: rgba(255,255,255,0.7); font-size: 0.92rem; }
         .fly-more { display: inline-block; margin-top: 12px; color: var(--human-orange); font-weight: 600; font-size: 0.92rem; }
+        /* phones and narrow windows: the 3D scroll runs too; drop the chapter list and its corner fade, keep the progress bar at the edge */
+        @media (max-width: 899px) {
+            html.fly-gl .fly-index, html.fly-gl .fly-stage::after { display: none; }
+            html.fly-gl .fly-stage { height: 100lvh; }
+            html.fly-gl .fly-stage::before { height: 110px; }
+            html.fly-gl .fly-bar { right: 10px; height: 120px; }
+            html.fly-gl .fly-track { height: 1200vh; }
+        }
         .fly-card ul { margin: 10px 0 0; padding-left: 18px; color: rgba(255,255,255,0.8); font-size: 0.95rem; line-height: 1.5; }
         .fly-label { font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--agent-blue); display: block; margin-bottom: 6px; }
         .fly-stage, .fly-index, .fly-hud, .fly-bar { display: none; }
@@ -280,7 +288,7 @@
 
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const canGL = (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } })();
-    if (!reduce && canGL && innerWidth >= 900) start().catch((e) => { console.error(e); document.documentElement.classList.remove('fly-gl'); });
+    if (!reduce && canGL) start().catch((e) => { console.error(e); document.documentElement.classList.remove('fly-gl'); });
 
     async function start() {
         const fly = document.getElementById('fly'), stage = document.getElementById('fly-stage');
@@ -338,6 +346,7 @@
         const font = await new FontLoader().loadAsync('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/fonts/helvetiker_bold.typeface.json');
         await document.fonts.ready;
         const white = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.5 }), side = new THREE.MeshStandardMaterial({ color: '#cfd6e6', roughness: 0.7 });
+        const TILT3D = 0.6; // how far the 3D words lean up toward you (radians)
         const text3d = (str, size, depth) => { const g = new TextGeometry(str, { font, size, depth, curveSegments: 5, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.02, bevelSegments: 1 }); g.computeBoundingBox(); return new THREE.Mesh(g, [white, side]); };
         // A word on a small tile (used in clusters and the grid)
         const tileCache = {};
@@ -458,7 +467,7 @@
         // ----- intro: the name lying on the floor with the book beside it, then the six steps as a tidy grid -----
         let s = 4;
         {
-            const nm = text3d('AGENTIZED', 1.4, 0.4); nm.rotation.x = -Math.PI / 2; const nb = nm.geometry.boundingBox;
+            const nm = text3d('AGENTIZED', 1.4, 0.4); nm.rotation.x = -Math.PI / 2 + TILT3D; const nb = nm.geometry.boundingBox;
             const total = nb.max.x + 1.0 + 1.5, x0 = -total / 2;
             const ng = place(new THREE.Group(), s, 0, 0); nm.position.set(x0, 0.02, 0); ng.add(nm);
             const nsh = shadow(nb.max.x + 1.4, 2.6, 0.8); nsh.position.set(x0 + nb.max.x / 2, 0.012, -0.7); ng.add(nsh);
@@ -492,11 +501,7 @@
         const chapterStart = [];
         for (const [i, ch] of CHAPTERS.entries()) {
             const s0 = s; chapterStart.push(s0);
-            { const hh = 0.55, gap = 0.35, ws = ch.tags.map((t) => hh * wordTile(t, true).aspect), tot = ws.reduce((a, b) => a + b, 0) + gap * (ws.length - 1);
-              const rg = place(new THREE.Group(), s0 + 3, 0, 0); let x = -tot / 2;
-              ch.tags.forEach((t, k) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(ws[k], hh), new THREE.MeshBasicMaterial({ map: wordTile(t, true).map, transparent: true, depthWrite: false }));
-                  m.rotation.x = -Math.PI / 2 + 0.5; m.position.set(x + ws[k] / 2, hh / 2 * Math.sin(0.5) + 0.04, 0); rg.add(m); x += ws[k] + gap; }); }
-            const t = text3d(ch.name, 1.7, 0.45); t.rotation.x = -Math.PI / 2; const tb = t.geometry.boundingBox;
+            const t = text3d(ch.name, 1.7, 0.45); t.rotation.x = -Math.PI / 2 + TILT3D; const tb = t.geometry.boundingBox;
             const tg = place(new THREE.Group(), s0 + 7.2, 0, 0); t.position.set(-W / 2 + 1.6, 0.02, 0); tg.add(t);
             const sh = shadow(tb.max.x + 1.6, 3, 0.9); sh.position.set(-W / 2 + 1.6 + tb.max.x / 2 + 0.4, 0.012, -0.6); tg.add(sh);
             let cs = s0 + 9;
@@ -510,7 +515,7 @@
         }
         const END = s;
         // the end: one line of next step lying on the floor
-        { const t = text3d('Start with the scorecard', 1.25, 0.35); t.rotation.x = -Math.PI / 2; const tb = t.geometry.boundingBox;
+        { const t = text3d('Start with the scorecard', 1.25, 0.35); t.rotation.x = -Math.PI / 2 + TILT3D; const tb = t.geometry.boundingBox;
           const g = place(new THREE.Group(), END + 2, 0, 0); t.position.set(-tb.max.x / 2, 0.02, 0); g.add(t, shadow(tb.max.x + 2, 2.6, 0.8)); }
         // drum lines, runway edges, ruler numbers
         // ---------- the homepage hero pattern (dotted grid, crosses, blinking hexagons, streaks, glows), bent onto the ring ----------
@@ -601,6 +606,7 @@
         CHAPTERS.forEach((ch, i) => { const li = document.createElement('li'); li.innerHTML = `<a href="#"><span>${ch.name}</span><i></i></a>`;
             li.firstChild.addEventListener('click', (e) => { e.preventDefault(); goTo(i); }); index.appendChild(li); });
         const links = [...index.querySelectorAll('a')];
+        labels.length = 0; // no callout labels or lines
         const labelEls = labels.map((l) => { const d = document.createElement('div'); d.className = 'fly-callout'; d.textContent = l.text; stage.appendChild(d); return d; });
         let lsz = null, dotXY = null, lastPaths = null; const lstate = labelEls.map(() => ({ o: -1, tr: '' }));
         const measure = () => { lsz = labelEls.map((el) => [el.offsetWidth, el.offsetHeight]); dotXY = null; }; addEventListener('resize', () => { lsz = null; dotXY = null; });
@@ -608,7 +614,7 @@
         const FROM = -6, TO = END - 16;
         const total = () => fly.offsetHeight - innerHeight;
         function goTo(i) { const p = (chapterStart[i] - 2 - FROM) / (TO - FROM); scrollTo({ top: fly.offsetTop + p * total(), behavior: 'smooth' }); }
-        function resize() { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); overlay.setAttribute('viewBox', `0 0 ${w} ${h}`); }
+        function resize() { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = Math.max(48, 2 * Math.atan(0.4 / camera.aspect) * 180 / Math.PI); camera.updateProjectionMatrix(); overlay.setAttribute('viewBox', `0 0 ${w} ${h}`); }
         addEventListener('resize', resize); resize();
 
         let openBox = null;
@@ -637,9 +643,9 @@
             const target = Math.min(1, Math.max(0, (scrollY - fly.offsetTop) / total()));
             cur += (target - cur) * Math.min(1, dt * 7);
             const sc = FROM + cur * (TO - FROM), t = sc / R;
-            camera.position.copy(at(sc - 6.5, 0, 9.5));
+            const tall = camera.aspect < 0.9, back = tall ? Math.max(0, 1 - cur * 15) * 7 : 0; camera.position.copy(tall ? at(sc - 2 - back, 0, 7.5) : at(sc - 6.5, 0, 9.5)); // phones: closer, so the cards fill the screen
             camera.up.set(0, Math.cos(t), Math.sin(t));
-            camera.lookAt(at(sc + 25, 0, 0));
+            camera.lookAt(tall ? at(sc + 24 - back, 0, 9) : at(sc + 25, 0, 0)); // phones: aim higher, so the empty floor in front drops out of view
             sun.position.copy(at(sc - 10, -10, 30)); sun.target.position.copy(at(sc + 10));
             floaters.forEach((m) => { m.rotation.y += dt * m.userData.spin; m.rotation.x += dt * m.userData.spin * 0.5; });
             tickPattern(dt, sc, clock.elapsedTime);
