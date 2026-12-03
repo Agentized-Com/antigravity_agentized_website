@@ -348,7 +348,7 @@
                 const e = Math.pow(Math.abs(x) / (W / 2), 1.6); c.lerp(edge, e * 0.85); col.push(c.r, c.g, c.b);
             }
             geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-            scene.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })));
+            const rw = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: true, opacity: 0.8 })); rw.renderOrder = -2; scene.add(rw);
         }
         // Lines on the rest of the drum (they curve up with it, like the arcs in the dark) and the runway edges
         function lengthLine(x, s0, s1, o) { const pts = []; for (let s = s0; s <= s1; s += 0.8) pts.push(at(s, x, 0.01)); scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), lineMat(o))); }
@@ -647,7 +647,7 @@
             if (h && h.kind === 'card') { const f = h.fold, up = f.target === 0 || (openBox && openBox.fold === f); setOpen(null); if (up) { f.target = 1; propped = f; } return; }
             setOpen(h ? h.box : null); });
         const ease = (k) => k * k * (3 - 2 * k);
-        const FROST = new THREE.Color('#1a2258'), FROST_CLEAR = new THREE.Color('#ffffff'); // propped card: deep frosted glass
+        const FROST = new THREE.Color('#111318'), FROST_CLEAR = new THREE.Color('#ffffff'); // propped card: deep frosted glass
 
         let cur = 0, active = -1; const clock = new THREE.Clock(), v = new THREE.Vector3(), fv = new THREE.Vector3();
         let onScreen = true; new IntersectionObserver((es) => { onScreen = es[0].isIntersecting; }).observe(stage);
