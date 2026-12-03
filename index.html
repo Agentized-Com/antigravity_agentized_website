@@ -266,13 +266,6 @@
         </div>
     </section>
 
-    <section class="fly-outro">
-        <div class="container">
-            <h2>It starts with finding where AI actually pays.</h2>
-            <p>Engagements begin with a paid Agentic Value Assessment: four to six weeks, with a ranked list of where agents create the most value.</p>
-            <a href="/assessment" class="btn btn-primary">Apply for the Assessment</a>
-        </div>
-    </section>
 
     <script type="importmap">
     { "imports": {
@@ -627,7 +620,7 @@
         let lsz = null, dotXY = null, lastPaths = null; const lstate = labelEls.map(() => ({ o: -1, tr: '' }));
         const measure = () => { lsz = labelEls.map((el) => [el.offsetWidth, el.offsetHeight]); dotXY = null; }; addEventListener('resize', () => { lsz = null; dotXY = null; });
 
-        const FROM = -6, TO = END - 16;
+        const FROM = -6, TO = END - 8;
         const total = () => fly.offsetHeight - innerHeight;
         function goTo(i) { const p = (chapterStart[i] - 2 - FROM) / (TO - FROM); scrollTo({ top: fly.offsetTop + p * total(), behavior: 'smooth' }); }
         function resize() { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = Math.min(82, Math.max(48, 2 * Math.atan(0.65 / camera.aspect) * 180 / Math.PI)); camera.updateProjectionMatrix(); overlay.setAttribute('viewBox', `0 0 ${w} ${h}`); }
