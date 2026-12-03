@@ -155,10 +155,7 @@
         .fly-card { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.18); border-radius: 10px; padding: 18px 20px; margin-top: 16px; }
         .fly-card h3 { color: #fff; font-size: 1.15rem; margin: 0 0 6px; }
         .fly-card p { color: rgba(255,255,255,0.75); margin: 0; font-size: 0.98rem; line-height: 1.5; }
-        .fly-steps { position: absolute; top: 100%; left: 0; right: 0; z-index: 6; pointer-events: none; opacity: 0; transition: opacity 0.35s ease; padding: 14px 20px; background: #000000; box-shadow: 0 10px 30px rgba(0,0,0,0.45); color: #ffffff; text-align: center; font: 800 1.7rem/1.1 Inter, Arial, sans-serif; letter-spacing: -0.01em; white-space: nowrap; }
-        .fly-steps.on { opacity: 1; animation: flySteps 0.7s linear; }
-        @keyframes flySteps { 0% { opacity: 0; } 8% { opacity: 0.7; } 14% { opacity: 0.1; } 24% { opacity: 0.85; } 32% { opacity: 0.2; } 50% { opacity: 1; } 100% { opacity: 1; } }
-        @media (max-width: 899px) { .fly-steps { font-size: 1.25rem; padding: 11px 16px; } }
+        .fly-steps { position: absolute; inset: 0; z-index: 6; display: flex; align-items: center; justify-content: center; pointer-events: none; opacity: 0; color: #fff; font: 800 clamp(3.2rem, 10vw, 9rem)/1 Inter, Arial, sans-serif; letter-spacing: -0.02em; text-align: center; }
         .fly-hero { position: relative; overflow: hidden; min-height: 100vh; min-height: 100svh; box-sizing: border-box; display: flex; align-items: center; padding: 150px 0 90px; }
         .fly-hero-copy { position: relative; z-index: 1; }
         .fly-hero h1 { font-size: clamp(2.6rem, 5.4vw, 4.6rem); }
@@ -507,7 +504,7 @@
         }
         s += 24;
 
-        const chapterStart = []; let WHY_S = 1e9; const banner = document.createElement('div'); banner.className = 'fly-steps'; banner.textContent = 'Our 5 steps'; (document.querySelector('.navbar') || stage).appendChild(banner);
+        const chapterStart = []; let WHY_S = 1e9; const steps = document.createElement('div'); steps.className = 'fly-steps'; steps.textContent = 'Our 5 steps'; stage.appendChild(steps); let lastO = -1;
         for (const [i, ch] of CHAPTERS.entries()) {
             const s0 = s; chapterStart.push(s0);
             let cs = s0 + 3;
@@ -519,7 +516,7 @@
               const tg = place(new THREE.Group(), cs + 1.5, 0, 0); t.position.set(-tb.max.x / 2, -tb.min.y + 0.02, 0); tg.add(t); facers.push(t); // lift by the descender so y, g and p sit on the floor
               cs += 4; }
             if (i === 0) WHY_S = cs - 2.5;
-            const next = cs + 4;
+            const next = cs + 4 + (i === 0 ? 18 : 0);
             strip(i === 0 ? -20 : s0, i === CHAPTERS.length - 1 ? LOOP - 21 : next, ch.color, (CHAPTERS[i + 1] || ch).color);
             s = next;
         }
@@ -628,8 +625,12 @@
         const measure = () => { lsz = labelEls.map((el) => [el.offsetWidth, el.offsetHeight]); dotXY = null; }; addEventListener('resize', () => { lsz = null; dotXY = null; });
 
         const FROM = -6, TO = END - 8;
+        const PAUSE_S = WHY_S + 8, RESUME_S = Math.max(PAUSE_S, chapterStart[1] - 1), HOLD = 0.08 * (TO - FROM), VA = PAUSE_S - FROM, VTOT = VA + HOLD + (TO - RESUME_S);
+        const scAt = (c) => { const v = c * VTOT; return v < VA ? FROM + v : v < VA + HOLD / 2 ? PAUSE_S : v < VA + HOLD ? RESUME_S : RESUME_S + (v - VA - HOLD); };
+        const curAt = (ss) => ss <= PAUSE_S ? (ss - FROM) / VTOT : (VA + HOLD + Math.max(0, ss - RESUME_S)) / VTOT;
+        const holdAt = (c) => Math.min(1, Math.max(0, (c * VTOT - VA) / HOLD));
         const total = () => fly.offsetHeight - innerHeight;
-        function goTo(i) { const p = (chapterStart[i] - 2 - FROM) / (TO - FROM); scrollTo({ top: fly.offsetTop + p * total(), behavior: 'smooth' }); }
+        function goTo(i) { const p = curAt(chapterStart[i] - 2); scrollTo({ top: fly.offsetTop + p * total(), behavior: 'smooth' }); }
         function resize() { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = Math.min(82, Math.max(48, 2 * Math.atan(0.65 / camera.aspect) * 180 / Math.PI)); camera.updateProjectionMatrix(); overlay.setAttribute('viewBox', `0 0 ${w} ${h}`); }
         addEventListener('resize', resize); resize();
 
@@ -653,7 +654,7 @@
         const FROST = new THREE.Color('#111318'), FROST_CLEAR = new THREE.Color('#ffffff'); // propped card: deep frosted glass
 
         let cur = 0, active = -1; const clock = new THREE.Clock(), v = new THREE.Vector3(), fv = new THREE.Vector3();
-        let onScreen = true; new IntersectionObserver((es) => { onScreen = es[0].isIntersecting; if (!onScreen) banner.classList.remove('on'); }).observe(stage);
+        let onScreen = true; new IntersectionObserver((es) => { onScreen = es[0].isIntersecting; }).observe(stage);
         let pr = Math.min(devicePixelRatio, 1.5), slow = 0, fast = 0;
         renderer.setAnimationLoop(() => {
             const raw = clock.getDelta(), dt = Math.min(raw, 0.05);
@@ -662,7 +663,7 @@
             if (slow > 45 && pr > 1) { pr = Math.max(1, pr - 0.25); renderer.setPixelRatio(pr); resize(); slow = 0; }
             const target = Math.min(1, Math.max(0, (scrollY - fly.offsetTop) / total()));
             cur += (target - cur) * Math.min(1, dt * 7);
-            const sc = FROM + cur * (TO - FROM), t = sc / R;
+            const sc = scAt(cur), t = sc / R;
             const tall = camera.aspect < 0.9, back = tall ? Math.max(0, 1 - cur * 15) * 7 : 0; camera.position.copy(tall ? at(sc - 2 - back, 0, 7.5) : at(sc - 6.5, 0, 9.5)); // phones: closer, so the cards fill the screen
             camera.up.set(0, Math.cos(t), Math.sin(t));
             camera.lookAt(tall ? at(sc + 24 - back, 0, 9) : at(sc + 16, 0, 0)); // phones: aim higher, so the empty floor in front drops out of view
@@ -671,7 +672,8 @@
             tickPattern(dt, sc, clock.elapsedTime);
             for (const f of facers) { fv.copy(camera.position); f.parent.worldToLocal(fv); // the camera in the word's own frame
                 const a = fv.z > 0.5 ? Math.min(1.25, Math.atan2(fv.y - f.position.y, fv.z)) : 0; f.rotation.x = -a; }
-            banner.classList.toggle('on', cur > 0.002 && sc > WHY_S - 14 && sc < (chapterStart[2] || 1e9) - 4);
+            { const h = holdAt(cur), o = h <= 0 || h >= 1 ? 0 : Math.min(1, h / 0.2, (1 - h) / 0.2), r = Math.round(o * 100) / 100;
+              if (r !== lastO) { lastO = r; steps.style.opacity = r; renderer.domElement.style.filter = r > 0 ? 'blur(' + (r * 14).toFixed(1) + 'px)' : ''; } }
             if (lastMove) { cnv.style.cursor = hitAt(lastMove) ? 'pointer' : ''; lastMove = null; }
             for (const f of folds) { if (Math.abs(f.target - f.k) < 0.001) continue; f.k += (f.target - f.k) * Math.min(1, dt * 7); f.hinge.rotation.x = PROP * ease(f.k);
                 const e = ease(f.k); f.slab.material.opacity = 0.1 + 0.82 * e; f.slab.material.color.copy(FROST_CLEAR).lerp(FROST, e); }
