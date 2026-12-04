@@ -126,12 +126,8 @@
         <div class="container">
             <div class="news-topline">
                 <span class="news-date"></span>
-                <form data-lead-form action="https://formsubmit.co/jdhillon@pivotalvc.com" method="POST" aria-label="Subscribe to the Executive Brief">
-                    <input type="hidden" name="_subject" value="New Executive Brief subscriber">
-                    <input type="hidden" name="_captcha" value="true">
-                    <input type="hidden" name="_template" value="table">
-                    <input type="hidden" name="_next" value="https://www.agentized.com/thanks.html">
-                    <input type="hidden" name="form_name" value="articles_subscribe">
+                <form data-lead-form action="/api/subscribe" method="POST" aria-label="Subscribe to the Executive Brief">
+                    <input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
                     <input type="email" name="email" placeholder="Work email" required aria-label="Work email">
                     <button type="submit" class="btn btn-primary">Subscribe</button>
                 </form>

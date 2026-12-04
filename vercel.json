@@ -21,6 +21,10 @@
       "destination": "/api/submissions?op=quote"
     },
     {
+      "source": "/api/subscribe",
+      "destination": "/api/submissions?op=subscribe"
+    },
+    {
       "source": "/solutions",
       "destination": "/solutions.html"
     },

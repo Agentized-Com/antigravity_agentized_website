@@ -4,6 +4,7 @@
 import { ApiError, getSubmission, resetAgentKey } from "../lib/articles.js";
 import { CORS, errorResponse, json, mailer, readJson, store } from "../lib/runtime.js";
 import { QuoteError, submitQuote } from "../lib/quote.js";
+import { SubscribeError, subscribe } from "../lib/subscribe.js";
 // POST /api/quote-request (vercel.json rewrites it here with ?op=quote): see lib/quote.js. Kept in this function so the site
 // does not need another serverless function.
 
@@ -19,10 +20,28 @@ async function quote(request) {
   }
 }
 
+// POST /api/subscribe (vercel.json rewrites it here with ?op=subscribe): see lib/subscribe.js. A browser form post gets a
+// redirect to the thank-you page; a JSON post gets JSON.
+async function subscribeOp(request) {
+  const isForm = !/application\/json/i.test(request.headers.get("content-type") || "");
+  const fail = (status, error) => isForm ? new Response(error, { status, headers: { "content-type": "text/plain; charset=utf-8" } }) : json({ ok: false, error }, status);
+  if (request.method !== "POST") return fail(405, "Use POST.");
+  try {
+    const ip = (request.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "unknown";
+    const out = await subscribe(await request.text(), { contentType: request.headers.get("content-type") || "", ip, store, mailer });
+    return isForm ? new Response(null, { status: 303, headers: { location: "/thanks.html" } }) : json(out);
+  } catch (err) {
+    if (err instanceof SubscribeError) return fail(err.status, err.message);
+    console.error(err);
+    return fail(502, "Could not subscribe right now. Please try again later.");
+  }
+}
+
 export default {
   async fetch(request) {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
     if (new URL(request.url).searchParams.get("op") === "quote") return quote(request);
+    if (new URL(request.url).searchParams.get("op") === "subscribe") return subscribeOp(request);
     try {
       if (request.method === "POST" && new URL(request.url).searchParams.get("op") === "reset") {
         return json(await resetAgentKey(await readJson(request), { store, mailer }));

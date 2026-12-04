@@ -444,3 +444,23 @@ test("Quote request API: validates, emails Jas and Mark, spam trap, 5 per hour p
   assert.equal((await q(good, "198.51.100.2")).status, 200, "another IP is fine");
   assert.equal((await call(submissions, new Request(`${SITE}/api/submissions?op=quote`))).status, 405);
 });
+
+test("Subscribe API: form post emails Cole and Mark and redirects; JSON; spam trap; bad email; 5 per hour per IP", async () => {
+  const form = (body, ip = "203.0.113.9") => call(submissions, new Request(`${SITE}/api/submissions?op=subscribe`, { method: "POST", redirect: "manual",
+    headers: { "Content-Type": "application/x-www-form-urlencoded", "x-forwarded-for": ip }, body }));
+  const n = emails.length;
+  const r = await form("email=reader%40example.com&website=");
+  assert.equal(r.status, 303, r.text); assert.equal(r.headers.get("location"), "/thanks.html");
+  const m = emails.at(-1);
+  assert.deepEqual(m.to, ["cole@agentized.com", "mark@agentized.com"]);
+  assert.equal(m.reply_to, "reader@example.com"); assert.match(m.text, /reader@example\.com/);
+  assert.equal((await form("email=reader%40example.com&website=http%3A%2F%2Fspam")).status, 303);
+  assert.equal(emails.length, n + 1, "spam trap sends nothing");
+  assert.equal((await form("email=nope")).status, 400);
+  const j = await call(submissions, new Request(`${SITE}/api/submissions?op=subscribe`, { method: "POST",
+    headers: { "Content-Type": "application/json", "x-forwarded-for": "198.51.100.9" }, body: JSON.stringify({ email: "json@example.com" }) }));
+  assert.equal(j.status, 200); assert.equal(j.json.ok, true);
+  for (let i = 0; i < 4; i++) assert.equal((await form("email=a%40example.com")).status, 303);
+  assert.equal((await form("email=a%40example.com")).status, 429, "sixth in an hour");
+  assert.equal((await call(submissions, new Request(`${SITE}/api/submissions?op=subscribe`))).status, 405);
+});
