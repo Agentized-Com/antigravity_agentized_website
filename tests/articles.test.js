@@ -428,7 +428,7 @@ test("Quote request API: validates, emails Jas and Mark, spam trap, 5 per hour p
   assert.equal(r.status, 200, r.text);
   assert.deepEqual(r.json, { ok: true, message: "Received. Mark Fidelman or Jas Dhillon will reply with a quote." });
   const m = emails.at(-1);
-  assert.deepEqual(m.to, ["jdhillon@pivotalvc.com", "mark@agentized.com"]);
+  assert.deepEqual(m.to, ["jdhillon@pivotalvc.com", "cole@agentized.com", "mark@agentized.com"]);
   assert.equal(m.reply_to, "pat@example.com");
   assert.match(m.text, /qualify inbound leads/);
   assert.doesNotMatch(m.text, /\$\d/);
