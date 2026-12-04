@@ -469,7 +469,10 @@
         show(results);
         var ring = $("ring-val"), C = 490.1;
         ring.setAttribute("stroke-dashoffset", String(C * (1 - total / 14)));
-        if (!finished) { finished = true; trackEvent("Scorecard Completed", { band: band, total: total }); }
+        if (!finished) {
+          finished = true; trackEvent("Scorecard Completed", { band: band, total: total });
+          try { fetch("/api/scorecard", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ scores: scores }), keepalive: true }).catch(function () {}); } catch (e) {}
+        }
       }
 
       function start() {

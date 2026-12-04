@@ -5,6 +5,7 @@ import { ApiError, getSubmission, resetAgentKey } from "../lib/articles.js";
 import { CORS, errorResponse, json, mailer, readJson, store } from "../lib/runtime.js";
 import { QuoteError, submitQuote } from "../lib/quote.js";
 import { SubscribeError, subscribe } from "../lib/subscribe.js";
+import { ScorecardError, scorecardDone } from "../lib/scorecard.js";
 // POST /api/quote-request (vercel.json rewrites it here with ?op=quote): see lib/quote.js. Kept in this function so the site
 // does not need another serverless function.
 
@@ -37,11 +38,25 @@ async function subscribeOp(request) {
   }
 }
 
+// POST /api/scorecard (vercel.json rewrites it here with ?op=scorecard): see lib/scorecard.js.
+async function scorecardOp(request) {
+  if (request.method !== "POST") return json({ ok: false, error: "Use POST." }, 405);
+  try {
+    const ip = (request.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "unknown";
+    return json(await scorecardDone(await request.text(), { ip, store, mailer }));
+  } catch (err) {
+    if (err instanceof ScorecardError) return json({ ok: false, error: err.message }, err.status);
+    console.error(err);
+    return json({ ok: false, error: "Could not send the result." }, 502);
+  }
+}
+
 export default {
   async fetch(request) {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
     if (new URL(request.url).searchParams.get("op") === "quote") return quote(request);
     if (new URL(request.url).searchParams.get("op") === "subscribe") return subscribeOp(request);
+    if (new URL(request.url).searchParams.get("op") === "scorecard") return scorecardOp(request);
     try {
       if (request.method === "POST" && new URL(request.url).searchParams.get("op") === "reset") {
         return json(await resetAgentKey(await readJson(request), { store, mailer }));

@@ -25,6 +25,10 @@
       "destination": "/api/submissions?op=subscribe"
     },
     {
+      "source": "/api/scorecard",
+      "destination": "/api/submissions?op=scorecard"
+    },
+    {
       "source": "/solutions",
       "destination": "/solutions.html"
     },

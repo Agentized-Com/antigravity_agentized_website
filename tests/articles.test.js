@@ -464,3 +464,17 @@ test("Subscribe API: form post emails Cole and Mark and redirects; JSON; spam tr
   assert.equal((await form("email=a%40example.com")).status, 429, "sixth in an hour");
   assert.equal((await call(submissions, new Request(`${SITE}/api/submissions?op=subscribe`))).status, 405);
 });
+
+test("Scorecard API: emails Cole and Mark the result; validates; 5 per hour per IP", async () => {
+  const sc = (body, ip = "203.0.113.11") => call(submissions, new Request(`${SITE}/api/submissions?op=scorecard`, { method: "POST",
+    headers: { "Content-Type": "application/json", "x-forwarded-for": ip }, body: typeof body === "string" ? body : JSON.stringify(body) }));
+  const r = await sc({ scores: [2, 1, 0, 2, 2, 1, 2] });
+  assert.equal(r.status, 200, r.text); assert.equal(r.json.ok, true);
+  const m = emails.at(-1);
+  assert.deepEqual(m.to, ["cole@agentized.com", "mark@agentized.com"]);
+  assert.match(m.subject, /10\/14/); assert.match(m.text, /Highest area: Sales follow-up/);
+  for (const bad of [{ scores: [2, 1] }, { scores: [3, 0, 0, 0, 0, 0, 0] }, {}, "nope"]) assert.equal((await sc(bad)).status, 400);
+  for (let i = 0; i < 4; i++) assert.equal((await sc({ scores: [0, 0, 0, 0, 0, 0, 0] })).status, 200);
+  assert.equal((await sc({ scores: [0, 0, 0, 0, 0, 0, 0] })).status, 429, "sixth in an hour");
+  assert.equal((await call(submissions, new Request(`${SITE}/api/submissions?op=scorecard`))).status, 405);
+});
