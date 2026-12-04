@@ -64,13 +64,13 @@
     }
   },
   "fit": [
-    "At least $1 million in revenue, or a comparably complex operating environment.",
+    "At least $10 million in revenue, or a comparably complex operating environment.",
     "A senior executive who will sponsor the work and give access to functional leaders.",
     "Enough operating data to set a baseline (how the work runs today, in numbers).",
     "A defined revenue, cost, capacity or speed problem worth real money.",
     "Leadership prepared to fund a pilot if the evidence supports it."
   ],
-  "not_a_fit": "Businesses under about $1 million in revenue, or without a defined problem. Free help: SCORE and local Small Business Development Centers.",
+  "not_a_fit": "Businesses under about $10 million in revenue, or without a defined problem. Free help: SCORE and local Small Business Development Centers.",
   "offers": [
     {
       "id": "assessment",

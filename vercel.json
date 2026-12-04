@@ -65,14 +65,6 @@
       "destination": "/catalogue.html"
     },
     {
-      "source": "/best-ai-consulting-firms-mid-size-companies",
-      "destination": "/best-ai-consulting-firms-mid-size-companies.html"
-    },
-    {
-      "source": "/best-ai-consultants-small-business",
-      "destination": "/best-ai-consultants-small-business.html"
-    },
-    {
       "source": "/faq",
       "destination": "/faq.html"
     },
@@ -229,6 +221,26 @@
       "source": "/test1",
       "destination": "/",
       "permanent": false
+    },
+    {
+      "source": "/best-ai-consultants-small-business",
+      "destination": "/articles/best-ai-consultants-for-small-businesses-2026",
+      "permanent": true
+    },
+    {
+      "source": "/best-ai-consultants-small-business.html",
+      "destination": "/articles/best-ai-consultants-for-small-businesses-2026",
+      "permanent": true
+    },
+    {
+      "source": "/best-ai-consulting-firms-mid-size-companies",
+      "destination": "/articles/best-ai-consulting-firms-for-mid-size-companies-2026",
+      "permanent": true
+    },
+    {
+      "source": "/best-ai-consulting-firms-mid-size-companies.html",
+      "destination": "/articles/best-ai-consulting-firms-for-mid-size-companies-2026",
+      "permanent": true
     }
   ],
   "functions": {

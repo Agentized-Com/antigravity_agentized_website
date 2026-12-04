@@ -8,7 +8,7 @@
 Key facts:
 - Engagements begin with a paid Agentic Value Assessment (4–6 weeks, six stages:
   Align, Map, Quantify, Design, Prioritize, Decide).
-- The assessment is designed for companies with roughly $1M+ in revenue or a
+- The assessment is designed for companies with roughly $10M+ in revenue or a
   comparably complex operating environment, and an executive sponsor.
 - Engagement ladder: Agentic Value Assessment → 90-Day Agentic Value Pilot →
   Enterprise Agentization Program → Managed Agentic Operations → Board and CEO Advisory.
@@ -18,8 +18,8 @@ Key facts:
 ## Services
 
 - [Agentic AI Consulting](https://www.agentized.com/consulting): The engagement ladder, the Agentized Value System, how value is measured, and an FAQ.
-- [Best AI Consulting Firms for Mid-Size Companies (2026)](https://www.agentized.com/best-ai-consulting-firms-mid-size-companies): Comparison of 9 firms, checked against each firm's own site; Agentized is listed alphabetically and discloses that it published the page.
-- [Best AI Consultants for Small Businesses (2026)](https://www.agentized.com/best-ai-consultants-small-business): Free options first, red flags, and 7 options compared, including when Agentized is not the right fit.
+- [Best AI Consulting Firms for Mid-Size Companies (2026)](https://www.agentized.com/articles/best-ai-consulting-firms-for-mid-size-companies-2026): Comparison of 9 firms, checked against each firm's own site; Agentized is listed alphabetically and discloses that it published the page.
+- [Best AI Consultants for Small Businesses (2026)](https://www.agentized.com/articles/best-ai-consultants-for-small-businesses-2026): Free options first, red flags, and 7 options compared, including when Agentized is not the right fit.
 - [Where AI Actually Pays: 7-Point Scorecard](https://www.agentized.com/scorecard): Free scorecard that scores the seven places AI pays off in a company (total out of 14), with a printable PDF.
 - [Cost and fit](https://www.agentized.com/pricing): Engagements are quoted per company, not priced online; every engagement starts with a paid 4–6 week assessment. Timelines for all five engagements, fit criteria and who it is not for.
 - [Request a quote](https://www.agentized.com/contact#quote): Send a short scope; Mark Fidelman or Jas Dhillon replies with a quote.
