@@ -511,7 +511,7 @@
         for (const [i, ch] of CHAPTERS.entries()) {
             const s0 = s; chapterStart.push(s0);
             let cs = s0 + 3;
-            for (const c of ch.cards) cs += card(c, cs, i) + 0.9;
+            ch.cards.forEach((c, k) => { const d = card(c, cs, i); if (k === 0) { const n = flatText('← Click to view', { px: 40, color: 'rgba(255,255,255,0.9)', fam: 'Inter', w: 600, h: 0.6 }); n.position.set(6.6 + n.geometry.parameters.width / 2, 0.02, 0); place(new THREE.Group(), cs + d / 2, 0, 0).add(n); } cs += d + 0.9; });
             // side details: chapter name and wireframe props
             for (const sd of [-1, 1]) { const n = flatText(ch.name, { px: 40, color: 'rgba(255,255,255,0.45)', fam: 'Inter', w: 400, h: 0.55 }); n.position.set(sd * (W / 2 + 3.5), 0, 0); place(new THREE.Group(), s0 + 4, 0, 0).add(n); }
             { // the chapter name stands after its cards, like a sign you pass
