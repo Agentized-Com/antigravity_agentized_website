@@ -111,6 +111,106 @@
   ],
   "redirects": [
     {
+      "source": "/index.html",
+      "destination": "/",
+      "statusCode": 301
+    },
+    {
+      "source": "/introduction.html",
+      "destination": "/introduction",
+      "statusCode": 301
+    },
+    {
+      "source": "/command",
+      "destination": "/platform",
+      "statusCode": 301
+    },
+    {
+      "source": "/command/",
+      "destination": "/platform",
+      "statusCode": 301
+    },
+    {
+      "source": "/((?!about$)[Aa][Bb][Oo][Uu][Tt]/?)",
+      "destination": "/about",
+      "statusCode": 301
+    },
+    {
+      "source": "/((?!consulting$)[Cc][Oo][Nn][Ss][Uu][Ll][Tt][Ii][Nn][Gg]/?)",
+      "destination": "/consulting",
+      "statusCode": 301
+    },
+    {
+      "source": "/((?!assessment$)[Aa][Ss][Ss][Ee][Ss][Ss][Mm][Ee][Nn][Tt]/?)",
+      "destination": "/assessment",
+      "statusCode": 301
+    },
+    {
+      "source": "/((?!book$)[Bb][Oo][Oo][Kk]/?)",
+      "destination": "/book",
+      "statusCode": 301
+    },
+    {
+      "source": "/((?!contact$)[Cc][Oo][Nn][Tt][Aa][Cc][Tt]/?)",
+      "destination": "/contact",
+      "statusCode": 301
+    },
+    {
+      "source": "/((?!faq$)[Ff][Aa][Qq]/?)",
+      "destination": "/faq",
+      "statusCode": 301
+    },
+    {
+      "source": "/((?!platform$)[Pp][Ll][Aa][Tt][Ff][Oo][Rr][Mm]/?)",
+      "destination": "/platform",
+      "statusCode": 301
+    },
+    {
+      "source": "/((?!solutions$)[Ss][Oo][Ll][Uu][Tt][Ii][Oo][Nn][Ss]/?)",
+      "destination": "/solutions",
+      "statusCode": 301
+    },
+    {
+      "source": "/((?!pricing$)[Pp][Rr][Ii][Cc][Ii][Nn][Gg]/?)",
+      "destination": "/pricing",
+      "statusCode": 301
+    },
+    {
+      "source": "/((?!governance$)[Gg][Oo][Vv][Ee][Rr][Nn][Aa][Nn][Cc][Ee]/?)",
+      "destination": "/governance",
+      "statusCode": 301
+    },
+    {
+      "source": "/((?!introduction$)[Ii][Nn][Tt][Rr][Oo][Dd][Uu][Cc][Tt][Ii][Oo][Nn]/?)",
+      "destination": "/introduction",
+      "statusCode": 301
+    },
+    {
+      "source": "/((?!resources$)[Rr][Ee][Ss][Oo][Uu][Rr][Cc][Ee][Ss]/?)",
+      "destination": "/resources",
+      "statusCode": 301
+    },
+    {
+      "source": "/((?!catalogue$)[Cc][Aa][Tt][Aa][Ll][Oo][Gg][Uu][Ee]/?)",
+      "destination": "/catalogue",
+      "statusCode": 301
+    },
+    {
+      "source": "/((?!scorecard$)[Ss][Cc][Oo][Rr][Ee][Cc][Aa][Rr][Dd]/?)",
+      "destination": "/scorecard",
+      "statusCode": 301
+    },
+    {
+      "source": "/((?!articles$)[Aa][Rr][Tt][Ii][Cc][Ll][Ee][Ss]/?)",
+      "destination": "/articles",
+      "statusCode": 301
+    },
+    {
+      "source": "/articles/:slug/",
+      "destination": "/articles/:slug",
+      "statusCode": 301
+    },
+    {
       "source": "/services",
       "destination": "/consulting",
       "permanent": true
@@ -264,5 +364,32 @@
     "api/llms.js": {
       "includeFiles": "llms-base.txt"
     }
-  }
+  },
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data: blob: https:; connect-src 'self' https://cdn.jsdelivr.net; frame-src https://www.youtube-nocookie.com https://player.vimeo.com https://www.loom.com; form-action 'self' https://formsubmit.co; frame-ancestors 'self'; base-uri 'self'; object-src 'none'"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "SAMEORIGIN"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+        }
+      ]
+    }
+  ]
 }
