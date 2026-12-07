@@ -1,38 +1,25 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="canonical" href="https://www.agentized.com/">
-    <title>Agentized | Agentic AI Consulting and Transformation</title>
-    <meta name="description"
-        content="Agentized helps mid-market companies redesign high-value revenue and operating workflows around governed AI agents, then build, integrate and measure the result.">
-
-
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
-    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png">
-    <link rel="icon" href="/favicon.ico" sizes="any">
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-
-    <meta property="og:type" content="website">
-    <meta property="og:url" content="https://www.agentized.com/">
-    <meta property="og:title" content="Agentized | Agentic AI Consulting and Transformation">
-    <meta property="og:description" content="Agentized helps mid-market companies redesign high-value revenue and operating workflows around governed AI agents, then build, integrate and measure the result.">
-    <meta property="og:image" content="https://www.agentized.com/og-image.png">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Agentized | Agentic AI Consulting and Transformation">
-    <meta name="twitter:description" content="Agentized helps mid-market companies redesign high-value revenue and operating workflows around governed AI agents, then build, integrate and measure the result.">
-    <meta name="twitter:image" content="https://www.agentized.com/og-image.png">
-
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link
-        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500&display=swap"
-        rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=59">
-    <script type="application/ld+json">
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="canonical" href="https://www.agentized.com/" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://www.agentized.com/" />
+<meta property="og:title" content="Agentized — Put AI Agents to Work Across Your Entire Business" />
+<meta property="og:description" content="Agentized assesses first, then builds custom AI agents that live in the systems you already use. Home of the AGENT SHOCK framework and Agentized Command." />
+<meta property="og:image" content="https://www.agentized.com/og-image.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Agentized — Put AI Agents to Work Across Your Entire Business" />
+<meta name="twitter:description" content="Agentized assesses first, then builds custom AI agents that live in the systems you already use. Home of the AGENT SHOCK framework and Agentized Command." />
+<meta name="twitter:image" content="https://www.agentized.com/og-image.png" />
+<script type="application/ld+json">
     {
       "@context": "https://schema.org",
       "@graph": [
@@ -109,623 +96,1332 @@
       ]
     }
     </script>
-</head>
+<title>Agentized — Put AI Agents to Work Across Your Entire Business</title>
+<meta name="description" content="Agentized assesses first, then builds custom AI agents that live in the systems you already use. Home of the AGENT SHOCK framework and Agentized Command." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;1,8..60,400;1,8..60,500&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --cream:#EFEFE6;
+    --paper:#F8F7F1;
+    --card:#FFFFFF;
+    --ink:#152219;
+    --ink-soft:#3E4A42;
+    --ink-faint:#6B7A70;
+    --green:#17402C;
+    --green-deep:#0E2A1D;
+    --green-ink:#0B2016;
+    --mint:#7BD3A6;
+    --mint-soft:#DDEEE2;
+    --line:rgba(21,34,25,.12);
+    --orange:#EE5F27;
+    --blue:#2E7CD6;
+    --shadow:0 24px 60px -24px rgba(11,32,22,.25);
+    --radius:26px;
+    --serif:"Source Serif 4", Georgia, "Times New Roman", serif;
+    --sans:"Archivo", -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --cream:#0D1F16;
+      --paper:#0A1A12;
+      --card:#14301F;
+      --ink:#EFF4EC;
+      --ink-soft:#C3D2C6;
+      --ink-faint:#8FA295;
+      --green:#1D5A3B;
+      --mint-soft:#1C3A28;
+      --line:rgba(239,244,236,.14);
+      --shadow:0 24px 60px -24px rgba(0,0,0,.6);
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  html,body{overflow-x:hidden}
+  body{
+    margin:0;
+    font-family:var(--sans);
+    background:var(--cream);
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+    line-height:1.5;
+  }
+  button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]),a.btn{min-height:2.25rem}
+  img{max-width:100%;display:block}
+  a{color:inherit}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+  .serif{font-family:var(--serif)}
 
+  /* ---------- reveal on scroll ---------- */
+  .rv{opacity:0;transform:translateY(34px);transition:opacity .9s cubic-bezier(.22,.8,.3,1),transform .9s cubic-bezier(.22,.8,.3,1)}
+  .rv.in{opacity:1;transform:none}
+  .rv-d1{transition-delay:.08s}.rv-d2{transition-delay:.16s}.rv-d3{transition-delay:.24s}.rv-d4{transition-delay:.32s}.rv-d5{transition-delay:.4s}
+
+  /* ---------- nav ---------- */
+  header.nav{
+    position:fixed;inset:0 0 auto 0;z-index:60;
+    transition:background .45s ease, box-shadow .45s ease, color .45s ease;
+    color:#fff;
+  }
+  header.nav .nav-in{
+    max-width:1280px;margin:0 auto;padding:14px 24px;
+    display:flex;align-items:center;gap:28px;
+  }
+  .logo{display:inline-flex;align-items:center;text-decoration:none;line-height:0;flex:none}
+  .logo img{height:32px;width:auto}
+  nav.links{display:flex;gap:30px;margin-left:auto;align-items:center}
+  nav.links a{
+    text-decoration:none;font-size:.92rem;font-weight:600;opacity:.92;
+    display:inline-flex;align-items:center;min-height:2.25rem;
+  }
+  nav.links a:hover{opacity:1}
+  nav.links a .car{font-size:.65rem;margin-left:5px;opacity:.7}
+  .badge-new{background:#E4572E;color:#fff;font-size:.6rem;font-weight:800;letter-spacing:.06em;padding:2px 6px;border-radius:5px;margin-left:7px;vertical-align:2px}
+  .nav-cta{display:flex;gap:10px;margin-left:8px}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:9px;
+    font-family:var(--sans);font-weight:700;font-size:.95rem;text-decoration:none;
+    padding:11px 22px;border-radius:13px;border:1px solid transparent;cursor:pointer;
+    transition:transform .25s ease, background .25s ease, color .25s ease, border-color .25s ease;
+    white-space:nowrap;
+  }
+  .btn:hover{transform:translateY(-1px)}
+  .btn:active{transform:translateY(0)}
+  .btn-ghost-w{border-color:rgba(255,255,255,.55);color:#fff;background:rgba(255,255,255,.06);backdrop-filter:blur(6px)}
+  .btn-white{background:#fff;color:#12271B}
+  .btn-outline{border-color:var(--line);color:var(--ink);background:transparent}
+  .btn-green{background:var(--green);color:#fff}
+  .btn-orange{background:var(--orange);color:#fff}
+  header.nav.scrolled{background:color-mix(in srgb, var(--cream) 88%, transparent);backdrop-filter:blur(14px);color:var(--ink);box-shadow:0 1px 0 var(--line)}
+  header.nav.scrolled .btn-ghost-w{border-color:var(--line);color:var(--ink);background:transparent;backdrop-filter:none}
+  header.nav.scrolled .btn-white{background:var(--green);color:#fff}
+  .nav-toggle{display:none;margin-left:auto;background:none;border:0;color:inherit;cursor:pointer;padding:8px}
+  .mobile-menu{display:none}
+
+  /* ---------- hero ---------- */
+  .hero{
+    position:relative;min-height:100svh;display:flex;flex-direction:column;
+    color:#fff;overflow:hidden;background:#0A1A12;
+  }
+  .hero-bg{position:absolute;left:0;right:0;top:-18%;height:118%;overflow:hidden}
+  .hero-bg img{
+    width:100%;height:100%;object-fit:cover;object-position:center 30%;
+    animation:kenburns 26s ease-in-out infinite alternate;
+    will-change:transform;
+  }
+  @keyframes kenburns{from{transform:scale(1.02)}to{transform:scale(1.14)}}
+  .hero-shade{
+    position:absolute;inset:0;
+    background:
+      radial-gradient(ellipse 90% 62% at 50% 46%, rgba(7,20,13,.55) 0%, rgba(7,20,13,0) 78%),
+      linear-gradient(180deg, rgba(7,20,13,.8) 0%, rgba(7,20,13,.72) 34%, rgba(7,20,13,.8) 68%, rgba(6,17,11,.96) 100%);
+  }
+  .hero-in{
+    position:relative;z-index:2;flex:1;display:flex;flex-direction:column;justify-content:center;
+    text-align:center;max-width:1060px;margin:0 auto;padding:150px 24px 30px;width:100%;
+  }
+  .hero-eyebrow{
+    font-weight:600;font-size:1rem;letter-spacing:.01em;color:rgba(255,255,255,.92);
+    opacity:0;animation:riseIn 1s cubic-bezier(.22,.8,.3,1) .15s forwards;
+  }
+  .hero h1{
+    font-family:var(--serif);font-weight:500;letter-spacing:-.015em;
+    font-size:clamp(2.9rem,7.2vw,5.9rem);line-height:1.04;margin:22px 0 0;
+    text-shadow:0 2px 30px rgba(6,17,11,.55), 0 1px 6px rgba(6,17,11,.5);
+  }
+  .hero h1 .line{display:block;overflow:hidden;padding-bottom:.08em;margin-bottom:-.08em}
+  .hero h1 .line > span{display:block;transform:translateY(110%);animation:lineUp 1.15s cubic-bezier(.19,.8,.26,1) forwards}
+  .hero h1 .line:nth-child(1) > span{animation-delay:.3s}
+  .hero h1 .line:nth-child(2) > span{animation-delay:.48s}
+  .hero h1 .mint{color:var(--mint)}
+  @keyframes lineUp{to{transform:translateY(0)}}
+  @keyframes riseIn{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
+  .hero-sub{
+    max-width:720px;margin:30px auto 0;font-size:clamp(1.05rem,1.6vw,1.3rem);line-height:1.55;
+    color:rgba(255,255,255,.94);font-weight:500;
+    text-shadow:0 1px 16px rgba(6,17,11,.6);
+    opacity:0;animation:riseIn 1s cubic-bezier(.22,.8,.3,1) .75s forwards;
+  }
+  .hero-ctas{
+    display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:42px;
+    opacity:0;animation:riseIn 1s cubic-bezier(.22,.8,.3,1) .95s forwards;
+  }
+  .hero-ctas .btn{padding:16px 30px;font-size:1.02rem;border-radius:15px}
+  .hero-foot{
+    position:relative;z-index:2;padding:26px 24px 44px;text-align:center;
+    opacity:0;animation:riseIn 1.1s ease 1.25s forwards;
+  }
+  .hero-foot p{margin:0 0 20px;font-size:.92rem;color:rgba(255,255,255,.85);font-weight:500}
+  .hero-pillars{
+    display:flex;justify-content:center;gap:0;flex-wrap:wrap;max-width:1080px;margin:0 auto;
+  }
+  .hero-pillars .pillar{
+    padding:4px 30px;text-align:center;border-left:1px solid rgba(255,255,255,.22);
+  }
+  .hero-pillars .pillar:first-child{border-left:0}
+  .pillar .p-name{font-weight:800;font-size:1.02rem;letter-spacing:.01em}
+  .pillar .p-cap{display:block;margin-top:5px;font-size:.8rem;color:var(--mint);font-weight:600}
+
+  /* ---------- sections ---------- */
+  section{padding:110px 0}
+  .sec-head{max-width:880px;margin:0 auto 64px;text-align:center}
+  .sec-head h2{
+    font-family:var(--serif);font-weight:500;letter-spacing:-.015em;
+    font-size:clamp(2.2rem,4.6vw,3.7rem);line-height:1.12;margin:0;
+  }
+  .sec-head p{margin:20px auto 0;max-width:640px;color:var(--ink-soft);font-size:1.08rem}
+  .paper-sec{background:var(--paper)}
+
+  /* ---------- outcome cards ---------- */
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+  .oc{
+    background:var(--card);border-radius:var(--radius);padding:38px 40px 34px;
+    box-shadow:0 1px 0 var(--line);
+    transition:transform .4s cubic-bezier(.22,.8,.3,1), box-shadow .4s ease;
+    display:flex;flex-direction:column;
+  }
+  .oc:hover{transform:translateY(-5px);box-shadow:var(--shadow)}
+  .oc.dark{background:var(--green);color:#F2F6F0}
+  .oc-top{display:flex;justify-content:space-between;align-items:center;gap:14px}
+  .oc-tag{font-weight:800;font-size:.95rem;letter-spacing:.01em}
+  .oc-chip{
+    font-size:.78rem;font-weight:700;padding:8px 14px;border-radius:10px;
+    background:var(--mint-soft);color:var(--green);white-space:nowrap;
+  }
+  .oc.dark .oc-chip{background:#fff;color:var(--green-deep)}
+  .oc-big{
+    font-family:var(--serif);font-weight:500;font-size:clamp(3.4rem,6vw,4.9rem);
+    line-height:1;margin:30px 0 6px;letter-spacing:-.01em;
+  }
+  .oc-big .count{display:inline-block}
+  .oc-label{font-weight:800;font-size:1.06rem}
+  .oc-sub{color:var(--ink-faint);font-size:.92rem;margin-top:3px}
+  .oc.dark .oc-sub{color:rgba(242,246,240,.65)}
+  .oc-quote{
+    font-family:var(--serif);font-size:1.28rem;line-height:1.45;margin:26px 0 0;font-weight:400;
+  }
+  .oc-foot{margin-top:auto;padding-top:28px;display:flex;align-items:center;gap:14px}
+  .oc-ava{
+    width:52px;height:52px;border-radius:50%;flex:none;
+    display:flex;align-items:center;justify-content:center;
+    font-weight:800;font-size:.9rem;background:var(--mint-soft);color:var(--green);
+  }
+  .oc.dark .oc-ava{background:rgba(255,255,255,.16);color:#fff}
+  .oc-who b{display:block;font-size:.98rem}
+  .oc-who span{font-size:.86rem;color:var(--ink-faint)}
+  .oc.dark .oc-who span{color:rgba(242,246,240,.65)}
+</style>
+<style>
+  /* ---------- playbook (pinned horizontal on desktop) ---------- */
+  .playbook-sec{background:var(--paper);padding:110px 0 90px;overflow:hidden}
+  .pb-pin{position:relative}
+  .pb-sticky{position:sticky;top:0;min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:96px 0 30px}
+  .pb-viewport{overflow:hidden}
+  @media (max-width:880px){ .pb-sticky{position:static;min-height:0;padding:0} }
+  .pb-track{
+    display:flex;gap:22px;padding:10px max(24px, calc((100vw - 1180px)/2)) 30px;
+    will-change:transform;
+  }
+  .pb-card{
+    flex:0 0 min(430px, 82vw);background:var(--card);border-radius:var(--radius);
+    padding:36px 36px 40px;min-height:340px;display:flex;flex-direction:column;
+    box-shadow:0 1px 0 var(--line);opacity:.45;transform:scale(.985);
+    transition:opacity .5s ease, transform .5s ease, background .5s ease, color .5s ease;
+  }
+  .pb-card.active{opacity:1;transform:none}
+  .pb-card.active.hot{background:var(--green);color:#F2F6F0}
+  .pb-card.active.hot .pb-desc{color:rgba(242,246,240,.78)}
+  .pb-card.active.hot .pb-num{background:#fff;color:var(--green)}
+  .pb-card.active.hot .pb-kicker{background:rgba(255,255,255,.14);color:#fff}
+  .pb-kicker{
+    align-self:flex-start;font-size:.78rem;font-weight:700;padding:7px 13px;border-radius:9px;
+    background:var(--mint-soft);color:var(--green);margin-bottom:26px;
+  }
+  .pb-num{
+    width:52px;height:52px;border-radius:50%;background:var(--green);color:#fff;
+    display:flex;align-items:center;justify-content:center;
+    font-family:var(--serif);font-size:1.35rem;margin-bottom:auto;
+  }
+  .pb-card h3{font-family:var(--serif);font-weight:500;font-size:1.7rem;margin:26px 0 10px}
+  .pb-desc{color:var(--ink-soft);font-size:1rem;line-height:1.55;margin:0}
+  .pb-progress{
+    max-width:1180px;margin:6px auto 0;padding:0 24px;
+  }
+  .pb-bar{height:4px;border-radius:99px;background:var(--line);overflow:hidden}
+  .pb-bar i{display:block;height:100%;width:0;background:var(--green);border-radius:99px;transition:width .2s linear}
+  .pb-link{text-align:center;margin-top:34px}
+  .pb-link a{font-weight:700;text-decoration:none;color:var(--green);display:inline-flex;gap:8px;align-items:center;padding:10px}
+  @media (prefers-color-scheme: dark){ .pb-link a{color:var(--mint)} }
+
+  /* ---------- departments / tabs ---------- */
+  .tabs{
+    display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:34px;
+  }
+  .tab{
+    font-family:var(--sans);font-weight:700;font-size:.95rem;cursor:pointer;
+    padding:13px 22px;border-radius:14px;border:1px solid var(--line);
+    background:var(--card);color:var(--ink);
+    display:inline-flex;align-items:center;gap:9px;
+    transition:background .3s ease,color .3s ease,transform .3s ease,border-color .3s ease;
+  }
+  .tab svg{width:17px;height:17px;flex:none}
+  .tab:hover{transform:translateY(-2px)}
+  .tab.active{background:var(--green);color:#fff;border-color:var(--green)}
+  .dept-panel{
+    display:grid;grid-template-columns:1fr 1.08fr;gap:22px;align-items:stretch;
+  }
+  .dept-panel.swap{animation:panelIn .55s cubic-bezier(.22,.8,.3,1)}
+  @keyframes panelIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+  .dept-left{
+    background:var(--card);border-radius:var(--radius);padding:38px 38px 30px;
+    box-shadow:0 1px 0 var(--line);
+  }
+  .dept-left h3{
+    font-family:var(--serif);font-weight:500;font-size:clamp(1.7rem,2.6vw,2.15rem);
+    line-height:1.2;margin:0 0 24px;letter-spacing:-.01em;
+  }
+  .agent-row{
+    background:color-mix(in srgb, var(--cream) 65%, var(--card));
+    border:1px solid var(--line);border-radius:16px;padding:17px 19px;margin-bottom:12px;
+    opacity:0;transform:translateY(14px);
+  }
+  .dept-panel.play .agent-row{animation:rowIn .6s cubic-bezier(.22,.8,.3,1) forwards}
+  .dept-panel.play .agent-row:nth-child(2){animation-delay:.1s}
+  .dept-panel.play .agent-row:nth-child(3){animation-delay:.22s}
+  .dept-panel.play .agent-row:nth-child(4){animation-delay:.34s}
+  .dept-panel.play .agent-row:nth-child(5){animation-delay:.46s}
+  @keyframes rowIn{to{opacity:1;transform:none}}
+  .agent-row b{font-size:.99rem}
+  .agent-row p{margin:4px 0 0;font-size:.93rem;color:var(--ink-soft);line-height:1.5}
+  .agent-row .res{
+    display:inline-block;margin-top:10px;font-size:.78rem;font-weight:700;
+    background:var(--card);border:1px solid var(--line);border-radius:8px;padding:5px 10px;color:var(--green);
+  }
+  @media (prefers-color-scheme: dark){ .agent-row .res{color:var(--mint)} }
+
+  /* agent feed (right) */
+  .feed{
+    background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);
+    display:flex;flex-direction:column;overflow:hidden;min-height:480px;
+  }
+  .feed-head{
+    display:flex;align-items:center;gap:10px;padding:16px 20px;border-bottom:1px solid var(--line);
+    font-size:.9rem;
+  }
+  .feed-dots{display:flex;gap:6px}
+  .feed-dots i{width:10px;height:10px;border-radius:50%;background:var(--line)}
+  .feed-head b{margin-left:6px}
+  .feed-head .chan{color:var(--ink-faint);font-weight:500}
+  .live{
+    margin-left:auto;font-size:.75rem;font-weight:700;color:var(--green);
+    background:var(--mint-soft);padding:5px 11px;border-radius:99px;
+    display:inline-flex;align-items:center;gap:6px;
+  }
+  @media (prefers-color-scheme: dark){ .live{color:var(--mint)} }
+  .live i{width:7px;height:7px;border-radius:50%;background:#2FA36B;animation:pulse 1.8s ease infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+  .feed-body{display:flex;flex:1;min-height:0}
+  .feed-side{
+    width:178px;flex:none;border-right:1px solid var(--line);padding:18px 14px;
+    font-size:.83rem;
+  }
+  .feed-side h5{margin:0 0 10px;font-size:.68rem;letter-spacing:.12em;color:var(--ink-faint);font-weight:800}
+  .side-agent{
+    display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:9px;font-weight:600;color:var(--ink-soft);
+  }
+  .side-agent.on{background:color-mix(in srgb, var(--cream) 70%, var(--card));color:var(--ink)}
+  .side-agent .av{
+    width:24px;height:24px;border-radius:8px;flex:none;font-size:.62rem;font-weight:800;
+    display:flex;align-items:center;justify-content:center;background:var(--mint-soft);color:var(--green);
+  }
+  .feed-main{flex:1;padding:20px 20px 8px;overflow:hidden;position:relative}
+  .msg{margin-bottom:20px;opacity:0;transform:translateY(12px)}
+  .dept-panel.play .msg{animation:rowIn .55s cubic-bezier(.22,.8,.3,1) forwards}
+  .msg-head{display:flex;align-items:center;gap:9px;margin-bottom:5px}
+  .msg-head .av{
+    width:30px;height:30px;border-radius:9px;flex:none;font-size:.68rem;font-weight:800;
+    display:flex;align-items:center;justify-content:center;background:var(--mint-soft);color:var(--green);
+  }
+  .msg-head .av.warm{background:#FBE3CF;color:#9A4A12}
+  .msg-head b{font-size:.92rem}
+  .msg-head .tag{font-size:.72rem;font-weight:700;background:color-mix(in srgb, var(--cream) 70%, var(--card));border:1px solid var(--line);padding:3px 8px;border-radius:7px;color:var(--ink-soft)}
+  .msg p{margin:0 0 0 39px;font-size:.9rem;color:var(--ink-soft);line-height:1.5;max-width:42ch}
+  .msg .done{
+    margin:9px 0 0 39px;display:inline-block;font-size:.8rem;font-weight:700;color:var(--green);
+    background:var(--mint-soft);padding:6px 12px;border-radius:9px;
+  }
+  @media (prefers-color-scheme: dark){ .msg .done{color:var(--mint)} }
+  .typing{margin-left:39px;display:none;gap:5px;padding:6px 0}
+  .typing i{width:7px;height:7px;border-radius:50%;background:var(--ink-faint);animation:tp 1s ease infinite}
+  .typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+  @keyframes tp{0%,100%{transform:none;opacity:.4}50%{transform:translateY(-4px);opacity:1}}
+  .feed-foot{
+    border-top:1px solid var(--line);padding:12px 20px;font-size:.78rem;color:var(--ink-faint);
+    display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;
+  }
+  .dept-more{text-align:center;margin-top:36px}
+  .dept-more a{font-weight:700;text-decoration:none;color:var(--green);display:inline-flex;gap:8px;align-items:center;padding:10px}
+  @media (prefers-color-scheme: dark){ .dept-more a{color:var(--mint)} }
+
+  /* ---------- assessment / estimator ---------- */
+  .assess-card{
+    background:var(--card);border-radius:32px;box-shadow:0 1px 0 var(--line);
+    display:grid;grid-template-columns:1fr 1fr;gap:20px;padding:56px;align-items:center;
+  }
+  .assess-copy h2{
+    font-family:var(--serif);font-weight:500;font-size:clamp(2rem,3.6vw,3rem);
+    line-height:1.15;margin:0 0 18px;letter-spacing:-.01em;
+  }
+  .assess-copy p{color:var(--ink-soft);font-size:1.05rem;line-height:1.6;margin:0 0 28px;max-width:46ch}
+  .est-controls{display:grid;gap:16px;max-width:460px}
+  .est-field label{display:flex;justify-content:space-between;font-size:.86rem;font-weight:700;margin-bottom:7px}
+  .est-field label output{color:var(--green);font-weight:800}
+  @media (prefers-color-scheme: dark){ .est-field label output{color:var(--mint)} }
+  .est-field input[type="range"]{width:100%;accent-color:var(--green);min-height:2rem;padding:0}
+  .est-note{font-size:.8rem;color:var(--ink-faint);margin-top:4px}
+  .report-frame{
+    background:var(--green);border-radius:28px;padding:14px;
+    transform:rotate(.5deg);
+  }
+  .report{
+    background:var(--paper);border-radius:20px;padding:30px 30px 24px;color:var(--ink);
+  }
+  @media (prefers-color-scheme: dark){ .report{background:#0E2417} }
+  .report-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+  .report .skl{height:12px;border-radius:99px;background:var(--line);width:46%}
+  .report .skl.s2{width:64%;margin-top:9px}
+  .ex-chip{font-size:.68rem;font-weight:800;letter-spacing:.1em;background:var(--mint-soft);color:var(--green);padding:6px 10px;border-radius:7px}
+  .report-total{
+    font-family:var(--serif);font-weight:500;font-size:clamp(2.4rem,4.4vw,3.4rem);
+    margin:22px 0 2px;letter-spacing:-.01em;
+  }
+  .report-sub{font-size:.88rem;color:var(--ink-faint);margin-bottom:24px}
+  .bar-row{display:grid;grid-template-columns:22px 1fr auto;gap:12px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
+  .bar-row .n{font-family:var(--serif);font-size:1.05rem;color:var(--ink-faint)}
+  .bar-row .bt{font-weight:700;font-size:.92rem;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .bar-row .bt .dept-tag{font-size:.68rem;font-weight:700;background:var(--mint-soft);color:var(--green);padding:3px 8px;border-radius:6px}
+  .bar-track{height:7px;border-radius:99px;background:var(--line);margin-top:8px;overflow:hidden}
+  .bar-fill{height:100%;width:0;border-radius:99px;background:var(--green);transition:width 1.1s cubic-bezier(.22,.8,.3,1)}
+  .bar-row .val{font-weight:800;font-size:.9rem;color:var(--ink-soft);white-space:nowrap}
+  .report-foot{margin-top:18px;font-size:.78rem;color:var(--ink-faint)}
+
+  /* ---------- book band ---------- */
+  .book-sec{background:var(--green-deep);color:#F2F6F0;overflow:hidden;position:relative}
+  .book-grid{display:grid;grid-template-columns:400px 1fr;gap:70px;align-items:center}
+  .book-cover{
+    display:block;width:100%;height:auto;border-radius:6px 14px 14px 6px;
+    box-shadow:30px 40px 80px -20px rgba(0,0,0,.55);
+    transform:rotate(-2.5deg);
+  }
+  .book-copy .kick{font-size:.8rem;font-weight:800;letter-spacing:.18em;color:var(--mint);text-transform:uppercase}
+  .book-copy h2{
+    font-family:var(--serif);font-weight:500;font-size:clamp(2.1rem,4vw,3.3rem);
+    line-height:1.14;margin:16px 0 20px;letter-spacing:-.01em;
+  }
+  .book-copy p{color:rgba(242,246,240,.82);font-size:1.06rem;line-height:1.65;max-width:54ch;margin:0 0 18px}
+  .book-points{display:grid;gap:12px;margin:28px 0 36px}
+  .book-points div{display:flex;gap:12px;align-items:flex-start;font-size:1rem}
+  .book-points .tick{
+    width:24px;height:24px;flex:none;border-radius:50%;background:rgba(123,211,166,.18);
+    color:var(--mint);display:flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:800;margin-top:1px;
+  }
+
+  /* ---------- principles masonry ---------- */
+  .masonry{columns:4;column-gap:20px}
+  .prin{
+    break-inside:avoid;background:var(--card);border-radius:20px;padding:26px 26px 22px;
+    margin-bottom:20px;box-shadow:0 1px 0 var(--line);
+    transition:transform .35s ease, box-shadow .35s ease;
+  }
+  .prin:hover{transform:translateY(-4px);box-shadow:var(--shadow)}
+  .prin .stars{color:#F2A93B;font-size:.85rem;letter-spacing:3px;margin-bottom:12px}
+  .prin q{
+    font-family:var(--serif);font-size:1.14rem;line-height:1.45;display:block;quotes:"“" "”";
+  }
+  .prin q b{font-weight:600}
+  .prin .attr{border-top:1px solid var(--line);margin-top:18px;padding-top:14px}
+  .prin .attr b{display:block;font-size:.9rem}
+  .prin .attr span{font-size:.8rem;color:var(--ink-faint)}
+  .prin .metric{
+    font-family:var(--serif);font-size:2rem;font-weight:500;color:var(--green);line-height:1;margin-bottom:8px;
+  }
+  @media (prefers-color-scheme: dark){ .prin .metric{color:var(--mint)} }
+  .rating-line{text-align:center;margin-top:14px;font-size:.98rem;color:var(--ink-soft)}
+  .rating-line .stars{color:#F2A93B;letter-spacing:3px;margin-right:8px}
+
+  /* ---------- FAQ ---------- */
+  .faq{max-width:820px;margin:0 auto}
+  .faq-item{border-bottom:1px solid var(--line)}
+  .faq-item:first-child{border-top:1px solid var(--line)}
+  .faq-q{
+    width:100%;background:none;border:0;cursor:pointer;text-align:left;color:var(--ink);
+    font-family:var(--sans);font-weight:700;font-size:1.08rem;
+    padding:24px 8px;display:flex;justify-content:space-between;align-items:center;gap:18px;min-height:3.5rem;
+  }
+  .faq-q .plus{
+    width:34px;height:34px;flex:none;border-radius:50%;border:1px solid var(--line);
+    display:flex;align-items:center;justify-content:center;font-weight:400;font-size:1.25rem;
+    transition:transform .4s cubic-bezier(.22,.8,.3,1), background .3s ease, color .3s ease;
+  }
+  .faq-item.open .faq-q .plus{transform:rotate(45deg);background:var(--green);color:#fff;border-color:var(--green)}
+  .faq-a{max-height:0;overflow:hidden;transition:max-height .5s cubic-bezier(.22,.8,.3,1)}
+  .faq-a p{margin:0;padding:0 8px 26px;color:var(--ink-soft);font-size:1rem;line-height:1.65;max-width:64ch}
+
+  /* ---------- final CTA + footer ---------- */
+  .cta-sec{position:relative;color:#fff;overflow:hidden;padding:130px 0}
+  .cta-sec .cta-bg{position:absolute;inset:0}
+  .cta-sec .cta-bg img{width:100%;height:100%;object-fit:cover}
+  .cta-sec .cta-shade{position:absolute;inset:0;background:linear-gradient(120deg, rgba(8,24,15,.93) 30%, rgba(8,24,15,.72))}
+  .cta-in{position:relative;z-index:2;text-align:center;max-width:820px;margin:0 auto;padding:0 24px}
+  .cta-in h2{font-family:var(--serif);font-weight:500;font-size:clamp(2.3rem,5vw,3.9rem);line-height:1.12;margin:0 0 18px;letter-spacing:-.01em}
+  .cta-in p{color:rgba(255,255,255,.88);font-size:1.1rem;max-width:56ch;margin:0 auto 36px;line-height:1.6}
+  footer{background:var(--green-ink);color:rgba(242,246,240,.75);padding:64px 0 40px}
+  .foot-grid{display:flex;justify-content:space-between;gap:40px;flex-wrap:wrap}
+  footer .logo img{height:42px}
+  .foot-tag{margin-top:12px;max-width:34ch;font-size:.92rem;line-height:1.55}
+  .foot-cols{display:flex;gap:70px;flex-wrap:wrap}
+  .foot-cols h5{color:#fff;font-size:.8rem;letter-spacing:.12em;margin:4px 0 14px;font-weight:800}
+  .foot-cols a{display:block;text-decoration:none;padding:5px 0;font-size:.94rem;min-height:2rem}
+  .foot-cols a:hover{color:#fff}
+  .foot-base{
+    border-top:1px solid rgba(255,255,255,.14);margin-top:48px;padding-top:24px;
+    display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:.82rem;color:rgba(242,246,240,.5);
+  }
+
+  /* ---------- sticky bottom pill ---------- */
+  .pill{
+    position:fixed;left:50%;bottom:22px;z-index:55;width:min(1060px, calc(100vw - 32px));
+    transform:translate(-50%, 140%);transition:transform .7s cubic-bezier(.22,.8,.3,1);
+    background:#101613;color:#fff;border-radius:18px;box-shadow:0 30px 60px -18px rgba(0,0,0,.5);
+    display:flex;align-items:center;gap:18px;padding:14px 14px 14px 22px;
+  }
+  .pill.show{transform:translate(-50%,0)}
+  .pill .p-ico{
+    width:44px;height:44px;flex:none;border-radius:12px;background:var(--orange);
+    display:flex;align-items:center;justify-content:center;
+  }
+  .pill .p-ico svg{width:22px;height:22px}
+  .pill b{display:block;font-size:.98rem}
+  .pill span{font-size:.85rem;color:rgba(255,255,255,.65)}
+  .pill .btn{margin-left:auto;padding:13px 22px}
+  .pill .p-close{
+    background:none;border:0;color:rgba(255,255,255,.6);cursor:pointer;font-size:1.15rem;
+    padding:10px;min-width:2.75rem;min-height:2.75rem;
+  }
+
+  /* ---------- responsive ---------- */
+  @media (max-width:1020px){
+    .masonry{columns:3}
+    .book-grid{grid-template-columns:320px 1fr;gap:44px}
+    .feed-side{display:none}
+    .msg p,.msg .done,.typing{margin-left:0}
+  }
+  @media (max-width:880px){
+    nav.links{display:none}
+    .nav-cta .btn-ghost-w{display:none}
+    .nav-toggle{display:block}
+    header.nav.open{background:var(--green-ink);color:#fff}
+    header.nav.open .mobile-menu{
+      display:flex;flex-direction:column;gap:4px;padding:6px 24px 22px;
+    }
+    .mobile-menu a{text-decoration:none;font-weight:600;padding:12px 4px;border-top:1px solid rgba(255,255,255,.14);min-height:3rem;display:flex;align-items:center}
+    section{padding:76px 0}
+    .grid-2{grid-template-columns:1fr}
+    .dept-panel{grid-template-columns:1fr}
+    .feed{min-height:0}
+    .assess-card{grid-template-columns:1fr;padding:34px 26px}
+    .book-grid{grid-template-columns:1fr;gap:48px}
+    .book-cover{max-width:340px;margin:0 auto}
+    .masonry{columns:2}
+    .pb-track{flex-direction:column;padding:0 24px}
+    .pb-card{flex:none;opacity:1;transform:none;min-height:0}
+    .pb-card .pb-num{margin-bottom:0}
+    .pb-progress{display:none}
+    .hero-pillars .pillar{padding:10px 16px;border-left:0}
+    .pill{flex-wrap:wrap}
+    .pill .btn{margin-left:0}
+  }
+  @media (max-width:540px){
+    .logo img{height:25px}
+    header.nav .nav-in{gap:14px}
+    footer .logo img{height:36px}
+    .masonry{columns:1}
+    .hero-ctas .btn{width:100%}
+    .oc{padding:30px 26px}
+    .dept-left{padding:28px 24px}
+    .tab{padding:12px 16px;font-size:.88rem}
+  }
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important}
+    .rv{opacity:1;transform:none}
+    .hero h1 .line > span{transform:none}
+    .hero-eyebrow,.hero-sub,.hero-ctas,.hero-foot{opacity:1}
+    .agent-row,.msg{opacity:1;transform:none}
+  }
+</style>
+</head>
 <body>
 
-    <!-- H01 Announcement bar -->
-    <!-- H02 Navigation -->
-    <nav class="navbar">
-        <div class="container">
-            <a href="/" class="logo"><span class="agent">AGENT</span><span class="ized">IZED</span></a>
-            <button class="mobile-menu-btn" aria-label="Toggle navigation" aria-expanded="false">
-                <span></span><span></span><span></span>
-            </button>
-            <ul class="nav-links">
-                <li><a href="/solutions">Solutions</a></li>
-                <li><a href="/consulting">Consulting</a></li>
-                <li><a href="/platform">Platform</a></li>
-                <li><a href="/articles">Articles</a></li>
-                <li><a href="/book">Book</a></li>
-                <li><a href="/about">About</a></li>
-                <li><a href="/faq">FAQ</a></li>
-                <li class="nav-cta-mobile"><a href="/scorecard" class="btn btn-primary">Fill Out the Scorecard</a></li>
-            </ul>
-            <a href="/scorecard" class="btn btn-primary nav-cta">Fill Out the Scorecard</a>
-        </div>
+<header class="nav" id="topnav">
+  <div class="nav-in">
+    <a class="logo" href="#top" aria-label="Agentized home"><img src="/agentized-logo.webp" alt="Agentized" width="1138" height="168" /></a>
+    <nav class="links" aria-label="Primary">
+      <a href="#playbook">Solutions <span class="car">▾</span></a>
+      <a href="#departments">Agents <span class="car">▾</span></a>
+      <a href="#book">The Book <span class="badge-new">NEW</span></a>
+      <a href="#principles">Principles</a>
+      <a href="#faq">FAQ</a>
     </nav>
+    <button class="nav-toggle" id="navToggle" aria-label="Open menu" aria-expanded="false">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+    <div class="nav-cta">
+      <a class="btn btn-ghost-w" href="#assessment">Get assessment</a>
+      <a class="btn btn-white" href="https://www.agentized.com/book">Book call</a>
+    </div>
+  </div>
+  <div class="mobile-menu" id="mobileMenu">
+    <a href="#playbook">Solutions</a>
+    <a href="#departments">Agents</a>
+    <a href="#book">The Book</a>
+    <a href="#principles">Principles</a>
+    <a href="#faq">FAQ</a>
+    <a href="#assessment">Get assessment</a>
+  </div>
+</header>
 
-    <!-- H03 Hero -->
-    <style>
-        /* ---------- 3D flythrough test (/test1) ---------- */
-        /* The nav floats over the scene with no bar behind it */
-        .navbar { position: fixed; left: 0; right: 0; background: transparent; box-shadow: none !important; }
-        .navbar .nav-links a, .navbar .logo { text-shadow: 0 1px 10px rgba(0,0,0,0.85); }
-        .fly { position: relative; background: #030409; color: #fff; }
-        .fly-intro { padding: 120px 0 40px; text-align: center; background: #030409; }
-        .fly-intro .eyebrow { color: var(--agent-blue); }
-        .fly-intro h1 { color: #fff; max-width: 900px; margin: 0 auto 16px; font-size: clamp(2.2rem, 4.4vw, 3.6rem); }
-        .fly-intro p { color: rgba(255,255,255,0.7); max-width: 640px; margin: 0 auto; font-size: 1.1rem; }
+<main id="top">
 
-        /* Plain stacked list: phones, reduced motion, no WebGL. Also the content the 3D scene is built from. */
-        .fly-list { padding: 20px 20px 80px; max-width: 760px; margin: 0 auto; }
-        .fly-chapter { margin-bottom: 64px; }
-        .fly-title { font-family: var(--font-display); font-weight: 800; font-size: 2.6rem; color: #fff; margin: 0 0 6px; }
-        .fly-num { font-family: var(--font-mono); color: var(--human-orange); font-size: 0.85rem; letter-spacing: 0.1em; }
-        .fly-card { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.18); border-radius: 10px; padding: 18px 20px; margin-top: 16px; }
-        .fly-card h3 { color: #fff; font-size: 1.15rem; margin: 0 0 6px; }
-        .fly-card p { color: rgba(255,255,255,0.75); margin: 0; font-size: 0.98rem; line-height: 1.5; }
-        .fly-steps { position: absolute; top: 100%; left: 0; right: 0; z-index: 6; pointer-events: none; opacity: 0; transition: opacity 0.35s ease; padding: 14px 20px; background: #000000; box-shadow: 0 10px 30px rgba(0,0,0,0.45); color: #ffffff; text-align: center; font: 800 1.7rem/1.1 Inter, Arial, sans-serif; letter-spacing: -0.01em; white-space: nowrap; }
-        .fly-steps.on { opacity: 1; animation: flySteps 0.7s linear; }
-        @keyframes flySteps { 0% { opacity: 0; } 8% { opacity: 0.7; } 14% { opacity: 0.1; } 24% { opacity: 0.85; } 32% { opacity: 0.2; } 50% { opacity: 1; } 100% { opacity: 1; } }
-        @media (max-width: 899px) { .fly-steps { font-size: 1.25rem; padding: 11px 16px; } }
-        .fly-hero { position: relative; overflow: hidden; min-height: 100vh; min-height: 100svh; box-sizing: border-box; display: flex; align-items: center; padding: 150px 0 90px; }
-        .fly-hero-copy { position: relative; z-index: 1; }
-        .fly-hero h1 { font-size: clamp(2.6rem, 5.4vw, 4.6rem); }
-        .fly-hero p { max-width: 720px; }
-        .fly-hero .cta-row { justify-content: center; margin-top: 32px; }
-        .fly-items { list-style: none; margin: 12px 0 0; padding: 0; }
-        .fly-items li { border-top: 1px solid rgba(255,255,255,0.12); }
-        .fly-items summary { cursor: pointer; padding: 10px 0; color: rgba(255,255,255,0.8); font-size: 0.95rem; }
-        .fly-items summary strong { color: #fff; margin-right: 6px; }
-        .fly-items details p { margin: 0 0 12px; color: rgba(255,255,255,0.7); font-size: 0.92rem; }
-        .fly-more { display: inline-block; margin-top: 12px; color: var(--human-orange); font-weight: 600; font-size: 0.92rem; }
-        /* no chapter list or corner fade at any size */
-        html.fly-gl .fly-index, html.fly-gl .fly-stage::after { display: none; }
-        /* phones and narrow windows: the 3D scroll runs too; drop the chapter list and its corner fade, keep the progress bar at the edge */
-        @media (max-width: 899px) {
-            
-            html.fly-gl .fly-stage { height: 100lvh; }
-            html.fly-gl .fly-stage::before { height: 110px; }
-            html.fly-gl .fly-bar { right: 10px; height: 120px; }
-            html.fly-gl .fly-track { height: 1200vh; }
-        }
-        .fly-card ul { margin: 10px 0 0; padding-left: 18px; color: rgba(255,255,255,0.8); font-size: 0.95rem; line-height: 1.5; }
-        .fly-label { font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--agent-blue); display: block; margin-bottom: 6px; }
-        .fly-stage, .fly-index, .fly-hud, .fly-bar { display: none; }
+  <!-- ================= HERO ================= -->
+  <section class="hero" style="padding:0">
+    <div class="hero-bg" id="heroBg">
+      <img src="/home-hero.webp" fetchpriority="high" alt="Mark Fidelman standing at the head of a boardroom table, caught mid-gesture while looking at one of the seated team members, with a corporate agent workflow diagram on the screen behind him" />
+      <div class="hero-shade"></div>
+    </div>
+    <div class="hero-in">
+      <p class="hero-eyebrow">AI Agents &amp; Implementation for Companies That Run on People, Not Code</p>
+      <h1>
+        <span class="line"><span>Put AI agents to work</span></span>
+        <span class="line"><span class="mint">across your entire business.</span></span>
+      </h1>
+      <p class="hero-sub">More output and hours back, without new hires. We assess first, find the work worth automating, then build agents that live in the systems you already use, and train your team to run them.</p>
+      <div class="hero-ctas">
+        <a class="btn btn-ghost-w" href="#playbook">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3 6 1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17" transform="translate(0,-.5)"/></svg>
+          How it works <span aria-hidden="true">→</span>
+        </a>
+        <a class="btn btn-white" href="https://www.agentized.com/book">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+          Book a call <span aria-hidden="true">→</span>
+        </a>
+      </div>
+    </div>
+    <div class="hero-foot">
+      <p>Built for owner-led and mid-size companies, roughly $15M–$200M in revenue</p>
+      <div class="hero-pillars">
+        <div class="pillar"><span class="p-name">Assessment-first</span><span class="p-cap">No build before the numbers</span></div>
+        <div class="pillar"><span class="p-name">Agentized Command</span><span class="p-cap">Every agent, one view</span></div>
+        <div class="pillar"><span class="p-name">AGENT SHOCK</span><span class="p-cap">The framework, in print</span></div>
+        <div class="pillar"><span class="p-name">EU AI Act &amp; GDPR</span><span class="p-cap">Built in from day one</span></div>
+      </div>
+    </div>
+  </section>
 
-        /* 3D (WebGL) version */
-        .fly-gl .fly-list { display: none; }
-        .fly-gl .fly-track { height: 1500vh; }
-        .fly-gl .fly-stage { display: block; position: sticky; top: 0; height: 100vh; overflow: hidden; }
-        /* Fade the scene to dark under the menu and behind the chapter list, so both stay readable */
-        .fly-gl .fly-stage::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 190px; z-index: 3; pointer-events: none;
-            background: linear-gradient(#030409 0%, #030409 45%, rgba(3,4,9,0) 100%); }
-        .fly-gl .fly-stage::after { content: ""; position: absolute; left: 0; bottom: 0; width: 420px; height: 380px; z-index: 3; pointer-events: none;
-            background: radial-gradient(ellipse 100% 100% at 0% 100%, rgba(3,4,9,0.96) 0%, rgba(3,4,9,0.88) 50%, rgba(3,4,9,0) 100%); }
-        .fly-gl .fly-stage canvas { display: block; width: 100%; height: 100%; }
-        .fly-gl .fly-index { display: block; position: absolute; left: 36px; bottom: 34px; z-index: 5; list-style: none; margin: 0; padding: 0; }
-        .fly-index li { margin: 0; }
-        .fly-index a { display: flex; align-items: center; justify-content: space-between; width: 150px; padding: 5px 0; font-family: var(--font-mono); font-size: 0.82rem; color: rgba(255,255,255,0.5); text-decoration: none; transition: color .3s; }
-        .fly-index a i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; transition: all .3s; }
-        .fly-index a.on { color: #fff; }
-        .fly-index a.on i { width: 7px; height: 7px; background: #fff; box-shadow: 0 0 10px #fff; }
-        .fly-gl .fly-lines { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 4; pointer-events: none; fill: none; stroke: rgba(255,255,255,0.75); stroke-width: 1; }
-        .fly-lines circle { fill: #fff; stroke: none; }
-        .fly-callout { position: absolute; left: 0; top: 0; z-index: 5; pointer-events: none; color: #fff; font-family: var(--font-display); font-weight: 600; font-size: 0.95rem;
-            white-space: nowrap; padding-bottom: 4px; border-bottom: 1px solid rgba(255,255,255,0.75); opacity: 0; transition: opacity .3s; text-shadow: 0 1px 8px rgba(0,0,0,0.6); }
-        .fly-gl .fly-hud { display: flex; position: absolute; left: 0; right: 0; bottom: 26px; justify-content: center; z-index: 5; pointer-events: none;
-            font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(255,255,255,0.6); transition: opacity .4s; }
-        .fly-hud span::after { content: " ↓"; }
-        .fly-gl .fly-bar { display: block; position: absolute; right: 40px; top: 50%; width: 2px; height: 180px; transform: translateY(-50%); background: rgba(255,255,255,0.15); z-index: 5; }
-        .fly-bar i { position: absolute; left: 0; top: 0; width: 2px; height: 0; background: var(--human-orange); }
+  <!-- ================= OUTCOMES ================= -->
+  <section id="outcomes">
+    <div class="wrap">
+      <div class="sec-head rv">
+        <h2>Here&rsquo;s what changes when agents do the busywork.</h2>
+      </div>
+      <div class="grid-2">
+        <article class="oc dark rv">
+          <div class="oc-top"><span class="oc-tag">Instant Lead Responder</span><span class="oc-chip">The agent &#8599;</span></div>
+          <div class="oc-big"><span class="count" data-count="2" data-prefix="&lt;" data-suffix=" min">&lt;0 min</span></div>
+          <div class="oc-label">every lead answered</div>
+          <div class="oc-sub">Day or night, weekends included</div>
+          <p class="oc-quote">&ldquo;The agent replies, qualifies and books the meeting while your team is doing the work that actually needs a human.&rdquo;</p>
+          <div class="oc-foot"><div class="oc-ava">LR</div><div class="oc-who"><b>Lead Responder</b><span>Sales agent, always on</span></div></div>
+        </article>
+        <article class="oc rv rv-d1">
+          <div class="oc-top"><span class="oc-tag">Dormant Pipeline Reactivator</span><span class="oc-chip">The agent &#8599;</span></div>
+          <div class="oc-big"><span class="count" data-count="100" data-suffix="%">0%</span></div>
+          <div class="oc-label">of closed-lost deals re-checked</div>
+          <div class="oc-sub">Nothing sits in the CRM unexamined</div>
+          <p class="oc-quote">&ldquo;It finds the deals you lost where the reason has since changed, and drafts the email that reopens them.&rdquo;</p>
+          <div class="oc-foot"><div class="oc-ava">PR</div><div class="oc-who"><b>Pipeline Reactivator</b><span>Sales agent, works the archive</span></div></div>
+        </article>
+        <article class="oc rv">
+          <div class="oc-top"><span class="oc-tag">Pre-Call Brief</span><span class="oc-chip">The agent &#8599;</span></div>
+          <div class="oc-big"><span class="count" data-count="1" data-suffix=" page">0 page</span></div>
+          <div class="oc-label">before every single call</div>
+          <div class="oc-sub">The account, the people, the history</div>
+          <p class="oc-quote">&ldquo;Your newest rep walks in as prepared as your most senior one. The research gap just disappears.&rdquo;</p>
+          <div class="oc-foot"><div class="oc-ava">PB</div><div class="oc-who"><b>Pre-Call Brief</b><span>Sales agent, does the homework</span></div></div>
+        </article>
+        <article class="oc rv rv-d1">
+          <div class="oc-top"><span class="oc-tag">Multi-Touch Follow-Up</span><span class="oc-chip">The agent &#8599;</span></div>
+          <div class="oc-big"><span class="count" data-count="0">0</span></div>
+          <div class="oc-label">proposals left to go quiet</div>
+          <div class="oc-sub">Every quote chased until someone answers</div>
+          <p class="oc-quote">&ldquo;It follows up on every lead, quote and proposal, in your voice, and stops the moment a person replies.&rdquo;</p>
+          <div class="oc-foot"><div class="oc-ava">FU</div><div class="oc-who"><b>Follow-Up</b><span>Sales agent, never forgets</span></div></div>
+        </article>
+      </div>
+    </div>
+  </section>
 
-        .fly-outro { background: #030409; padding: 120px 0; text-align: center; }
-        .fly-outro h2 { color: #fff; max-width: 760px; margin: 0 auto 24px; }
-        .fly-outro p { color: rgba(255,255,255,0.7); max-width: 600px; margin: 0 auto 32px; }
-    </style>
-
-    <header class="fly-intro fly-hero">
-        <div class="hero-field" aria-hidden="true">
-            <svg class="hero-field-grid" aria-hidden="true"></svg>
-            <div class="hero-glow hero-glow-left"></div>
-            <div class="hero-glow hero-glow-right"></div>
+  <!-- ================= PLAYBOOK ================= -->
+  <section class="playbook-sec" id="playbook" style="padding-top:110px">
+    <div class="wrap">
+      <div class="sec-head rv">
+        <h2>Our proven<br />implementation playbook.</h2>
+        <p>Five steps. Assessment first, agents in production second, and everything handed over documented and yours. Keep scrolling, the steps light up as you go.</p>
+      </div>
+    </div>
+    <div class="pb-pin" id="pbPin">
+     <div class="pb-sticky">
+      <div class="pb-viewport">
+        <div class="pb-track" id="pbTrack">
+          <article class="pb-card" data-step>
+            <span class="pb-kicker">The plan</span>
+            <div class="pb-num">1</div>
+            <h3>Agentic Value Assessment</h3>
+            <p class="pb-desc">We map your workflows, cost the busywork in hours and money, and rank what to automate first by payback. You see the numbers before anyone writes a line of code.</p>
+          </article>
+          <article class="pb-card" data-step>
+            <span class="pb-kicker">The standard</span>
+            <div class="pb-num">2</div>
+            <h3>One definition of done</h3>
+            <p class="pb-desc">Agentized Command gives you one view of every agent: what it did, what it saved, and what is waiting on a human. The whole team works to the same standard.</p>
+          </article>
+          <article class="pb-card" data-step>
+            <span class="pb-kicker">The build</span>
+            <div class="pb-num">3</div>
+            <h3>Agents on your stack</h3>
+            <p class="pb-desc">Custom agents, built on the systems you already use: your CRM, your inbox, your files. Nothing rip-and-replace, nothing your team has to move house for.</p>
+          </article>
+          <article class="pb-card" data-step>
+            <span class="pb-kicker">The training</span>
+            <div class="pb-num">4</div>
+            <h3>Your team, on real work</h3>
+            <p class="pb-desc">People learn on their own pipeline, tickets and proposals, with the agents beside them. Not a tool demo. Their actual Tuesday, done faster.</p>
+          </article>
+          <article class="pb-card" data-step>
+            <span class="pb-kicker">The handover</span>
+            <div class="pb-num">5</div>
+            <h3>Documented, and yours</h3>
+            <p class="pb-desc">Code, prompts and playbooks are documented and owned by you. We stay available, but the system runs without us in the room.</p>
+          </article>
         </div>
-        <div class="container fly-hero-copy">
-            <h1>AI agents that move the P&amp;L.</h1>
-            <p>Agentized helps mid-market companies redesign high-value revenue and operating workflows around governed AI agents.
-                We identify where value exists, build and integrate the systems, and measure the effect on revenue, margin, capacity and execution speed.</p>
-            <div class="cta-row">
-                <a href="/assessment" class="btn btn-primary">Apply for an Agentic Value Assessment</a>
-                <a href="#fly" class="btn btn-secondary">Scroll through how it works</a>
+      </div>
+      <div class="pb-progress"><div class="pb-bar"><i id="pbBarFill"></i></div></div>
+      <div class="pb-link rv"><a href="#assessment">Start with the assessment <span aria-hidden="true">→</span></a></div>
+     </div>
+    </div>
+  </section>
+
+  <!-- ================= DEPARTMENTS ================= -->
+  <section id="departments">
+    <div class="wrap">
+      <div class="sec-head rv">
+        <h2>What your business could look like.</h2>
+        <p>Pick a department. These are the agents we build there, and what the feed inside Agentized Command looks like while they work.</p>
+      </div>
+      <div class="tabs rv" id="deptTabs" role="tablist" aria-label="Departments"></div>
+      <div class="dept-panel rv" id="deptPanel"></div>
+      <div class="dept-more rv"><a href="https://www.agentized.com/book">Talk through your department <span aria-hidden="true">→</span></a></div>
+    </div>
+  </section>
+
+  <!-- ================= ASSESSMENT ================= -->
+  <section class="paper-sec" id="assessment">
+    <div class="wrap">
+      <div class="assess-card rv">
+        <div class="assess-copy">
+          <h2>See what AI agents are worth to your company.</h2>
+          <p>The Agentic Value Assessment maps your workflows and prices the busywork. Move the sliders with your own rough numbers to feel the scale, then book the real thing: a ranked list of the agents that fit your teams, what each is worth a year, and how fast it pays for itself.</p>
+          <div class="est-controls">
+            <div class="est-field">
+              <label for="estPeople">People on the team <output id="outPeople">25</output></label>
+              <input type="range" id="estPeople" min="5" max="250" step="5" value="25" />
             </div>
+            <div class="est-field">
+              <label for="estHours">Hours per person, per week, on repetitive work <output id="outHours">6 hrs</output></label>
+              <input type="range" id="estHours" min="1" max="20" step="1" value="6" />
+            </div>
+            <div class="est-field">
+              <label for="estRate">Loaded cost per hour <output id="outRate">$55</output></label>
+              <input type="range" id="estRate" min="20" max="150" step="5" value="55" />
+            </div>
+            <p class="est-note">A rough sketch from your inputs, not a quote. The paid assessment replaces it with your real workflows and real numbers.</p>
+          </div>
         </div>
-    </header>
-
-    <section class="fly" id="fly" aria-label="How an Agentized engagement works">
-        <div class="fly-track">
-            <div class="fly-stage" id="fly-stage" aria-hidden="true">
-                <svg class="fly-lines" id="fly-lines" aria-hidden="true"></svg>
-                <ol class="fly-index" id="fly-index"></ol>
-                <div class="fly-bar"><i id="fly-bar"></i></div>
-                <div class="fly-hud" id="fly-hud"><span>Scroll</span></div>
+        <div class="report-frame">
+          <div class="report" id="reportCard">
+            <div class="report-top">
+              <div style="flex:1"><div class="skl"></div><div class="skl s2"></div></div>
+              <span class="ex-chip">ESTIMATE</span>
             </div>
-
-            <div class="fly-list" id="fly-list">
-                <article class="fly-chapter">
-                    <span class="fly-num">01</span><h2 class="fly-title">WHY NOW</h2>
-                    <div class="fly-card"><span class="fly-label">The basics</span><h3>What an AI agent is</h3><p>An AI agent is software that takes steps toward a goal. A chatbot answers a question. An agent reads the email, checks the calendar and books the meeting.</p><ul class="fly-items"><li><details><summary><strong>Reads</strong> It reads what comes in.</summary><p>Emails, forms, tickets and documents. The agent reads each one and works out what it is asking for.</p></details></li><li><details><summary><strong>Decides</strong> It picks the next step.</summary><p>It chooses what to do next from the rules and examples it is given. If it is not sure, it asks a person.</p></details></li><li><details><summary><strong>Acts</strong> It uses your systems.</summary><p>It can update a record, send an email or book a meeting. It only gets access to the systems it needs.</p></details></li><li><details><summary><strong>Checks in</strong> A person approves big calls.</summary><p>Prices, refunds and anything risky go to a named person first. The agent waits for the answer.</p></details></li></ul><a class="fly-more" href="/articles">Read the articles →</a></div><div class="fly-card"><span class="fly-label">From AGENT SHOCK</span><h3>One rung ahead</h3><p>Agents take over work from the bottom of a ladder, one rung at a time. Work one rung above what agents can do, and give agents the rungs below you.</p><ul class="fly-items"><li><details><summary><strong>1. Tasks</strong> Doing the work.</summary><p>The bottom rung. This is where agents start: single pieces of work, such as a first draft or sorting a request.</p></details></li><li><details><summary><strong>2. Workflows</strong> Running the systems that do it.</summary><p>One rung up. People here design and run the chain of steps that agents carry out.</p></details></li><li><details><summary><strong>3. Fleets</strong> Owning agents and robots at scale.</summary><p>Running many agents across a company, with an owner and rules for each one.</p></details></li><li><details><summary><strong>4. Direction</strong> Deciding what is worth doing.</summary><p>Choosing which problems the company should point its agents at, and which to leave alone.</p></details></li><li><details><summary><strong>5. Purpose and trust</strong> Why anyone lets you do it.</summary><p>The top rung. Customers, staff and boards have to trust the people who run the agents.</p></details></li></ul><a class="fly-more" href="/book">About the book →</a></div>
-                </article>
-                <article class="fly-chapter">
-                    <span class="fly-num">02</span><h2 class="fly-title">DIAGNOSE</h2>
-                    <div class="fly-card"><span class="fly-label">Opportunity map</span><h3>Find where agents pay off</h3><p>We talk to your leaders, map how the work gets done today, then score each workflow on value and ease.</p><ul class="fly-items"><li><details><summary><strong>Interviews</strong> What matters to the business.</summary><p>We interview your executives about priorities, limits and how much risk they will accept. That sets how each workflow is judged.</p></details></li><li><details><summary><strong>Workflow map</strong> How the work runs today.</summary><p>We list each workflow with its steps, systems, data and handoffs, and mark where it gets stuck.</p></details></li><li><details><summary><strong>Value and ease</strong> Two scores per workflow.</summary><p>Value is how much it could make or save. Ease is how hard it is to build and run, given the data, the systems and the risk.</p></details></li><li><details><summary><strong>Ranked list</strong> High on both goes first.</summary><p>Workflows that score high on value and ease go to the top. That is where the pilot starts.</p></details></li></ul><a class="fly-more" href="/assessment">About the Assessment →</a></div><div class="fly-card"><span class="fly-label">Where to start</span><h3>Agentic Value Assessment</h3><p>A four- to six-week executive engagement. It ends with a report that says what to build first and why.</p><ul class="fly-items"><li><details><summary><strong>Opportunity map</strong> Workflows ranked by value and ease.</summary><p>A chart of every workflow we looked at, so you can see which ones to start with.</p></details></li><li><details><summary><strong>Financial model</strong> Value, cost and return.</summary><p>What the work could be worth over three years, what it would cost to build and run, and when it pays back.</p></details></li><li><details><summary><strong>Workflow design</strong> Which agents, which systems.</summary><p>How the agents fit together, and which of your systems each one connects to.</p></details></li><li><details><summary><strong>90-day plan</strong> What happens each month.</summary><p>The pilot plan, month by month: what gets built, tested and launched.</p></details></li><li><details><summary><strong>Governance plan</strong> Who approves what.</summary><p>Who owns each agent, what it may do alone, and how its work is checked.</p></details></li></ul><a class="fly-more" href="/assessment">Apply for the Assessment →</a></div>
-                </article>
-                <article class="fly-chapter">
-                    <span class="fly-num">03</span><h2 class="fly-title">REDESIGN</h2>
-                    <div class="fly-card"><span class="fly-label">Sales workflow</span><h3>Grow revenue</h3><p>Agents help find, win and keep customers. A person still reviews pricing and gives final approval.</p><ul class="fly-items"><li><details><summary><strong>Signals</strong> Spot companies that may buy.</summary><p>An agent watches market news, events and intent data for signs that a company is ready to buy.</p></details></li><li><details><summary><strong>Research</strong> Learn each account.</summary><p>An agent researches the account, the people in it and their projects before anyone reaches out.</p></details></li><li><details><summary><strong>Messages</strong> Write for each account.</summary><p>An agent drafts messages for each account, so outreach fits what that buyer cares about.</p></details></li><li><details><summary><strong>Proposals</strong> Draft proposals faster.</summary><p>An agent drafts proposals and supporting documents. A person reviews the pricing and approves the final version.</p></details></li><li><details><summary><strong>Customers</strong> Help customers renew.</summary><p>An agent helps current customers use what they bought and flags chances to expand or renew.</p></details></li></ul><a class="fly-more" href="/solutions">See the solutions →</a></div><div class="fly-card"><span class="fly-label">Operations workflow</span><h3>Lower the cost of routine work</h3><p>Agents handle large amounts of repeat work: documents, requests, tickets and invoices. People handle the hard cases.</p><ul class="fly-items"><li><details><summary><strong>Sort</strong> Send each item to the right place.</summary><p>Documents, requests, tickets and invoices arrive in one stream. The first agent sorts them and routes each one.</p></details></li><li><details><summary><strong>Research</strong> Find the policy and history.</summary><p>The next agent pulls the policy, past cases and the facts needed to handle the item.</p></details></li><li><details><summary><strong>Process</strong> Do the routine steps.</summary><p>An agent completes the routine steps the same way every time.</p></details></li><li><details><summary><strong>Check</strong> Test quality and the rules.</summary><p>An agent checks the work for quality and policy. Anything it is unsure about stops here.</p></details></li><li><details><summary><strong>Report</strong> Update the dashboard.</summary><p>An agent sums up what happened and updates the reports leaders read.</p></details></li><li><details><summary><strong>Exceptions</strong> Hard cases go to a person.</summary><p>Anything unusual or uncertain goes to a person, who handles it and approves the edge cases.</p></details></li></ul><a class="fly-more" href="/solutions">See the solutions →</a></div><div class="fly-card"><span class="fly-label">Decision rights</span><h3>Decide who decides</h3><p>Every new workflow states what the agent may do alone, what it may only suggest, and what a person must approve.</p><ul class="fly-items"><li><details><summary><strong>Recommend</strong> The agent suggests, a person acts.</summary><p>For work where mistakes are costly. The agent does the research and suggests an answer. A person makes the call.</p></details></li><li><details><summary><strong>Draft</strong> The agent writes, a person sends.</summary><p>For work customers will see. The agent writes the draft, and a person checks it before it goes out.</p></details></li><li><details><summary><strong>Act with limits</strong> The agent acts inside set rules.</summary><p>For routine, low-risk work. The agent acts on its own inside limits, such as a maximum refund amount.</p></details></li></ul><a class="fly-more" href="/governance">How approvals work →</a></div>
-                </article>
-                <article class="fly-chapter">
-                    <span class="fly-num">04</span><h2 class="fly-title">DEPLOY</h2>
-                    <div class="fly-card"><span class="fly-label">Architecture</span><h3>How an agent is built</h3><p>An agent connects to the systems you already use. It can run on your own servers or in the cloud. It plans a task, takes the steps and adjusts as it goes.</p><ul class="fly-items"><li><details><summary><strong>Data</strong> Your records and systems.</summary><p>Customer records (CRM), finance and orders (ERP), support tickets and the other systems the work depends on.</p></details></li><li><details><summary><strong>Memory</strong> Context and history.</summary><p>The agent keeps the context of a task and what happened before, so it does not start from zero each time.</p></details></li><li><details><summary><strong>Tools</strong> Search, code, analysis.</summary><p>Tools let the agent look things up, run calculations and work with files.</p></details></li><li><details><summary><strong>Where it runs</strong> Your servers or the cloud.</summary><p>Agents can run on your own servers or in the cloud, depending on your data and security rules.</p></details></li><li><details><summary><strong>Permissions</strong> What it can see and do.</summary><p>Rules set which data the agent can see and which actions it may take. Everything else is off limits.</p></details></li><li><details><summary><strong>Approval</strong> People sign off on risk.</summary><p>Decisions with real risk go to a named person before the agent acts.</p></details></li></ul><a class="fly-more" href="/platform">See the platform →</a></div><div class="fly-card"><span class="fly-label">90-Day Agentic Value Pilot</span><h3>Launch in production</h3><p>We build, connect, test and launch agents in a controlled live setting. The pilot covers one to three workflows.</p><ul class="fly-items"><li><details><summary><strong>Days 1 to 30</strong> Check the data, confirm the work.</summary><p>We confirm the workflows, check that the data is ready and list the agents to build.</p></details></li><li><details><summary><strong>Days 31 to 60</strong> Build and connect.</summary><p>We build the agents, connect them to your systems and test them.</p></details></li><li><details><summary><strong>Days 61 to 90</strong> Launch, measure, improve.</summary><p>We launch the pilot, measure it against the baseline and fix what does not work.</p></details></li></ul><a class="fly-more" href="/pricing#pilot">About the Pilot →</a></div>
-                </article>
-                <article class="fly-chapter">
-                    <span class="fly-num">05</span><h2 class="fly-title">PROVE</h2>
-                    <div class="fly-card"><span class="fly-label">Measurement</span><h3>Measure against the baseline</h3><p>We compare the result with how the work ran before. The comparison includes what the agents and the technology cost.</p><ul class="fly-items"><li><details><summary><strong>Volume</strong> How much work gets done.</summary><p>The number of items finished in a set period, before and after the agents.</p></details></li><li><details><summary><strong>Cost per case</strong> What each result costs.</summary><p>The full cost of each finished item, including the agents and the technology they run on.</p></details></li><li><details><summary><strong>Cycle time</strong> Start to finish.</summary><p>How long an item takes from the moment it arrives to the moment it is done.</p></details></li><li><details><summary><strong>Quality</strong> Right and within the rules.</summary><p>The share of results that are correct and follow policy.</p></details></li><li><details><summary><strong>Exceptions</strong> How many need a person.</summary><p>How often a person has to step in, and how fast those cases get resolved.</p></details></li></ul><a class="fly-more" href="/consulting#measure">How we measure →</a></div><div class="fly-card"><span class="fly-label">Design concept</span><h3>Agentized Command</h3><p>A design for one screen that leaders can check. It shows each agent, who owns it, what it may do and what it is worth.</p><ul class="fly-items"><li><details><summary><strong>Owners</strong> Every agent has an owner.</summary><p>Each agent has a named person who answers for it.</p></details></li><li><details><summary><strong>Authority</strong> A set level for each agent.</summary><p>Each agent&#x27;s authority is written down: recommend, draft, or act with limits.</p></details></li><li><details><summary><strong>Approvals</strong> One list of decisions.</summary><p>Decisions waiting on a person are collected in one list, so nothing gets lost.</p></details></li><li><details><summary><strong>Value</strong> Value and cost, week by week.</summary><p>Leaders see what each workflow is worth and what it costs, week by week.</p></details></li></ul><a class="fly-more" href="/platform">See Command →</a></div>
-                </article>
-                <article class="fly-chapter">
-                    <span class="fly-num">06</span><h2 class="fly-title">SCALE</h2>
-                    <div class="fly-card"><span class="fly-label">Roadmap</span><h3>Twelve months, four stages</h3><p>A plan to go from the first workflow to a company where agents are part of daily work. A person makes the call at each key point.</p><ul class="fly-items"><li><details><summary><strong>Diagnose</strong> Days 1 to 30.</summary><p>Find and rank the opportunities, check readiness and approve the target design.</p></details></li><li><details><summary><strong>Pilot</strong> Days 31 to 90.</summary><p>Build, test and launch the first workflows with real users.</p></details></li><li><details><summary><strong>Scale</strong> Months 3 to 6.</summary><p>Add more processes, harden security and roll out to more teams.</p></details></li><li><details><summary><strong>Operate</strong> Months 6 to 12.</summary><p>Agents become part of daily work, with people overseeing and improving them.</p></details></li></ul><a class="fly-more" href="/pricing">See the engagements →</a></div><div class="fly-card"><span class="fly-label">What to plan</span><h3>Five parts move together</h3><p>Scaling takes more than adding agents. Five parts of the company change at the same time.</p><ul class="fly-items"><li><details><summary><strong>Technology</strong> The platform and connections.</summary><p>Set up the agent platform, connect it to your systems and keep it secure.</p></details></li><li><details><summary><strong>Workflow</strong> How the work gets done.</summary><p>Redesign each process around what agents do and what people decide.</p></details></li><li><details><summary><strong>People</strong> Training and new skills.</summary><p>Train teams, find champions and help roles change as agents take on tasks.</p></details></li><li><details><summary><strong>Governance</strong> Rules, risk and compliance.</summary><p>Set policies and controls, check risk and review what agents do.</p></details></li><li><details><summary><strong>Measurement</strong> Track value, keep improving.</summary><p>Decide what success means, track it and adjust the plan.</p></details></li></ul><a class="fly-more" href="/pricing#enterprise">Enterprise program →</a></div><div class="fly-card"><span class="fly-label">Enterprise Agentization Program</span><h3>Across the company</h3><p>The program takes the agents that work and adds them to more functions, teams and business units.</p><ul class="fly-items"><li><details><summary><strong>Sales</strong> Find and win customers.</summary><p>Agents research accounts, draft outreach and prepare proposals for review.</p></details></li><li><details><summary><strong>Support</strong> Answer and resolve faster.</summary><p>Agents sort tickets, find answers and draft replies, with people on the hard cases.</p></details></li><li><details><summary><strong>Finance</strong> Process and report.</summary><p>Agents process invoices, match records and prepare reports for review.</p></details></li><li><details><summary><strong>Operations</strong> Run routine work.</summary><p>Agents handle repeat requests and documents, and pass exceptions to people.</p></details></li><li><details><summary><strong>Marketing</strong> Write and target.</summary><p>Agents draft content and adjust messages for each audience.</p></details></li><li><details><summary><strong>Leadership</strong> See it in one place.</summary><p>Leaders see every agent, its owner, its value and its cost.</p></details></li></ul><a class="fly-more" href="/pricing#enterprise">Enterprise program →</a></div>
-                </article>
+            <div class="report-total" id="reportTotal">$0</div>
+            <div class="report-sub" id="reportSub">of repetitive work on the table, per year</div>
+            <div class="bar-row">
+              <span class="n">1</span>
+              <div><div class="bt">Lead response &amp; follow-up <span class="dept-tag">Sales</span></div><div class="bar-track"><div class="bar-fill" data-share="0.42"></div></div></div>
+              <span class="val" data-val="0.42">$0</span>
             </div>
+            <div class="bar-row">
+              <span class="n">2</span>
+              <div><div class="bt">Research &amp; call prep <span class="dept-tag">Sales</span></div><div class="bar-track"><div class="bar-fill" data-share="0.33"></div></div></div>
+              <span class="val" data-val="0.33">$0</span>
+            </div>
+            <div class="bar-row">
+              <span class="n">3</span>
+              <div><div class="bt">Admin, notes &amp; reporting <span class="dept-tag">Ops</span></div><div class="bar-track"><div class="bar-fill" data-share="0.25"></div></div></div>
+              <span class="val" data-val="0.25">$0</span>
+            </div>
+            <p class="report-foot" id="reportFoot">Agents typically take on 40–60% of this work once they are running in your systems.</p>
+          </div>
         </div>
-    </section>
+      </div>
+    </div>
+  </section>
 
+  <!-- ================= BOOK ================= -->
+  <section class="book-sec" id="book">
+    <div class="wrap">
+      <div class="book-grid">
+        <div class="rv">
+          <img class="book-cover" src="/agent-shock-cover.webp" loading="lazy" width="800" height="1200" alt="AGENT SHOCK book cover: Surviving and Profiting from the Rise of AI Agents and Robots, by Jas Dhillon and Mark Fidelman" />
+        </div>
+        <div class="book-copy rv rv-d1">
+          <span class="kick">The book behind the work</span>
+          <h2>The method has a name. It&rsquo;s called AGENT SHOCK.</h2>
+          <p>Most companies do not have an AI problem. They have a scattered-use problem: a tool here, a prompt there, nothing in the workflow, nothing measured. AGENT SHOCK is the framework we run every engagement on, written down so your team can run it too.</p>
+          <p>It is also the backbone of Agentized Command, the dashboard where every agent, saving and approval lives in one view.</p>
+          <div class="book-points">
+            <div><span class="tick">✓</span><span>Assess first. The numbers decide what gets built, not the demo.</span></div>
+            <div><span class="tick">✓</span><span>Agents do the busywork. People keep the judgment calls.</span></div>
+            <div><span class="tick">✓</span><span>Built on your stack, documented, and owned by you.</span></div>
+          </div>
+          <a class="btn btn-white" href="https://www.agentized.com/book">Get the book &amp; a call <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </div>
+  </section>
 
-    <script type="importmap">
-    { "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
-        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
-    } }
-    </script>
-    <script type="module">
-    import * as THREE from 'three';
-    import { FontLoader } from 'three/addons/loaders/FontLoader.js';
-    import { TTFLoader } from 'three/addons/loaders/TTFLoader.js';
-    import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
+  <!-- ================= PRINCIPLES ================= -->
+  <section class="paper-sec" id="principles">
+    <div class="wrap">
+      <div class="sec-head rv">
+        <h2>How we work, in the open.</h2>
+        <p>No client stories dressed up here. These are the operating principles every Agentized engagement runs on, taken straight from the AGENT SHOCK framework.</p>
+      </div>
+      <div class="masonry" id="masonry">
+        <article class="prin rv"><div class="metric">First</div><q>Automate the <b>assessment</b> before you automate the work. Otherwise you are guessing at scale.</q><div class="attr"><b>AGENT SHOCK</b><span>The framework, chapter one</span></div></article>
+        <article class="prin rv"><q>Agents do the busywork. <b>People keep the judgment.</b> Any system that forgets which is which will cost you a customer.</q><div class="attr"><b>Operating principle</b><span>Agentized engagements</span></div></article>
+        <article class="prin rv"><div class="metric">1 view</div><q>Having <b>everything in one Command view</b> lets you see where things should move quicker, and where they are on pace.</q><div class="attr"><b>Agentized Command</b><span>The dashboard</span></div></article>
+        <article class="prin rv"><q>Start with the <b>workflow, not the tool</b>. Tools change every quarter. The work is the constant.</q><div class="attr"><b>Operating principle</b><span>Agentized engagements</span></div></article>
+        <article class="prin rv"><div class="metric">100%</div><q>Every send waits for <b>a person&rsquo;s OK</b> until the agent has earned more room. Trust is a setting, not a hope.</q><div class="attr"><b>Agentized Command</b><span>Approval rules</span></div></article>
+        <article class="prin rv"><q>If it does not live in <b>your existing systems</b>, it will not survive Monday morning.</q><div class="attr"><b>Operating principle</b><span>Agentized engagements</span></div></article>
+        <article class="prin rv"><q>Small agents, <b>shipped fast</b>, beat one giant platform that is still being scoped at Christmas.</q><div class="attr"><b>AGENT SHOCK</b><span>The framework</span></div></article>
+        <article class="prin rv"><div class="metric">Yours</div><q>You own the <b>code, the prompts and the playbooks</b>. A system you cannot run without us is a subscription, not an asset.</q><div class="attr"><b>The handover</b><span>Playbook, step five</span></div></article>
+        <article class="prin rv"><q>One dashboard, <b>one definition of &ldquo;done.&rdquo;</b> That is what turns scattered AI use into an operating system.</q><div class="attr"><b>Agentized Command</b><span>The standard</span></div></article>
+        <article class="prin rv"><q>Train people on <b>their real work</b>. Sales learns on your pipeline. Ops learns on your tickets. Nobody learns from a slide deck.</q><div class="attr"><b>Operating principle</b><span>Agentized engagements</span></div></article>
+        <article class="prin rv"><div class="metric">$</div><q>Documented decisions, <b>human in the loop</b>, data that stays yours. That is how you pass the EU AI Act and GDPR without slowing down.</q><div class="attr"><b>Compliance posture</b><span>Built in, not bolted on</span></div></article>
+        <article class="prin rv"><q>The first call names <b>the first three agents</b> we would build for you. You keep the list either way.</q><div class="attr"><b>The first call</b><span>Thirty minutes</span></div></article>
+      </div>
+      <p class="rating-line rv"><span class="stars" aria-hidden="true">★★★★★</span>Assessment-first, on your stack, documented and yours. <a href="https://www.agentized.com/book" style="font-weight:700">Start with a call →</a></p>
+    </div>
+  </section>
 
-    // ---------- content: main point per card, small boxes, and the fuller text each box opens ----------
-    const CHAPTERS = [{"name": "WHY NOW", "color": "#10A9F4", "tags": ["Tasks", "Workflows", "Fleets", "Direction"], "cards": [{"title": "What an AI agent is", "label": "The basics", "button": "Read the articles", "href": "/articles", "text": "An AI agent is software that takes steps toward a goal. A chatbot answers a question. An agent reads the email, checks the calendar and books the meeting.", "items": [{"t": "Reads", "d": "It reads what comes in.", "m": "Emails, forms, tickets and documents. The agent reads each one and works out what it is asking for."}, {"t": "Decides", "d": "It picks the next step.", "m": "It chooses what to do next from the rules and examples it is given. If it is not sure, it asks a person."}, {"t": "Acts", "d": "It uses your systems.", "m": "It can update a record, send an email or book a meeting. It only gets access to the systems it needs."}, {"t": "Checks in", "d": "A person approves big calls.", "m": "Prices, refunds and anything risky go to a named person first. The agent waits for the answer."}]}, {"title": "One rung ahead", "label": "From AGENT SHOCK", "button": "About the book", "href": "/book", "text": "Agents take over work from the bottom of a ladder, one rung at a time. Work one rung above what agents can do, and give agents the rungs below you.", "items": [{"t": "1. Tasks", "d": "Doing the work.", "m": "The bottom rung. This is where agents start: single pieces of work, such as a first draft or sorting a request."}, {"t": "2. Workflows", "d": "Running the systems that do it.", "m": "One rung up. People here design and run the chain of steps that agents carry out."}, {"t": "3. Fleets", "d": "Owning agents and robots at scale.", "m": "Running many agents across a company, with an owner and rules for each one."}, {"t": "4. Direction", "d": "Deciding what is worth doing.", "m": "Choosing which problems the company should point its agents at, and which to leave alone."}, {"t": "5. Purpose and trust", "d": "Why anyone lets you do it.", "m": "The top rung. Customers, staff and boards have to trust the people who run the agents."}]}]}, {"name": "DIAGNOSE", "color": "#409CC3", "tags": ["Value", "Ease", "Priority", "Report"], "cards": [{"title": "Find where agents pay off", "label": "Opportunity map", "button": "About the Assessment", "href": "/assessment", "text": "We talk to your leaders, map how the work gets done today, then score each workflow on value and ease.", "items": [{"t": "Interviews", "d": "What matters to the business.", "m": "We interview your executives about priorities, limits and how much risk they will accept. That sets how each workflow is judged."}, {"t": "Workflow map", "d": "How the work runs today.", "m": "We list each workflow with its steps, systems, data and handoffs, and mark where it gets stuck."}, {"t": "Value and ease", "d": "Two scores per workflow.", "m": "Value is how much it could make or save. Ease is how hard it is to build and run, given the data, the systems and the risk."}, {"t": "Ranked list", "d": "High on both goes first.", "m": "Workflows that score high on value and ease go to the top. That is where the pilot starts."}]}, {"title": "Agentic Value Assessment", "label": "Where to start", "button": "Apply for the Assessment", "href": "/assessment", "text": "A four- to six-week executive engagement. It ends with a report that says what to build first and why.", "items": [{"t": "Opportunity map", "d": "Workflows ranked by value and ease.", "m": "A chart of every workflow we looked at, so you can see which ones to start with."}, {"t": "Financial model", "d": "Value, cost and return.", "m": "What the work could be worth over three years, what it would cost to build and run, and when it pays back."}, {"t": "Workflow design", "d": "Which agents, which systems.", "m": "How the agents fit together, and which of your systems each one connects to."}, {"t": "90-day plan", "d": "What happens each month.", "m": "The pilot plan, month by month: what gets built, tested and launched."}, {"t": "Governance plan", "d": "Who approves what.", "m": "Who owns each agent, what it may do alone, and how its work is checked."}]}]}, {"name": "REDESIGN", "color": "#708F92", "tags": ["Revenue", "Cost", "Approvals", "Exceptions"], "cards": [{"title": "Grow revenue", "label": "Sales workflow", "button": "See the solutions", "href": "/solutions", "text": "Agents help find, win and keep customers. A person still reviews pricing and gives final approval.", "items": [{"t": "Signals", "d": "Spot companies that may buy.", "m": "An agent watches market news, events and intent data for signs that a company is ready to buy."}, {"t": "Research", "d": "Learn each account.", "m": "An agent researches the account, the people in it and their projects before anyone reaches out."}, {"t": "Messages", "d": "Write for each account.", "m": "An agent drafts messages for each account, so outreach fits what that buyer cares about."}, {"t": "Proposals", "d": "Draft proposals faster.", "m": "An agent drafts proposals and supporting documents. A person reviews the pricing and approves the final version."}, {"t": "Customers", "d": "Help customers renew.", "m": "An agent helps current customers use what they bought and flags chances to expand or renew."}]}, {"title": "Lower the cost of routine work", "label": "Operations workflow", "button": "See the solutions", "href": "/solutions", "text": "Agents handle large amounts of repeat work: documents, requests, tickets and invoices. People handle the hard cases.", "items": [{"t": "Sort", "d": "Send each item to the right place.", "m": "Documents, requests, tickets and invoices arrive in one stream. The first agent sorts them and routes each one."}, {"t": "Research", "d": "Find the policy and history.", "m": "The next agent pulls the policy, past cases and the facts needed to handle the item."}, {"t": "Process", "d": "Do the routine steps.", "m": "An agent completes the routine steps the same way every time."}, {"t": "Check", "d": "Test quality and the rules.", "m": "An agent checks the work for quality and policy. Anything it is unsure about stops here."}, {"t": "Report", "d": "Update the dashboard.", "m": "An agent sums up what happened and updates the reports leaders read."}, {"t": "Exceptions", "d": "Hard cases go to a person.", "m": "Anything unusual or uncertain goes to a person, who handles it and approves the edge cases."}]}, {"title": "Decide who decides", "label": "Decision rights", "button": "How approvals work", "href": "/governance", "text": "Every new workflow states what the agent may do alone, what it may only suggest, and what a person must approve.", "items": [{"t": "Recommend", "d": "The agent suggests, a person acts.", "m": "For work where mistakes are costly. The agent does the research and suggests an answer. A person makes the call."}, {"t": "Draft", "d": "The agent writes, a person sends.", "m": "For work customers will see. The agent writes the draft, and a person checks it before it goes out."}, {"t": "Act with limits", "d": "The agent acts inside set rules.", "m": "For routine, low-risk work. The agent acts on its own inside limits, such as a maximum refund amount."}]}]}, {"name": "DEPLOY", "color": "#9F8262", "tags": ["Data", "Memory", "Tools", "Permissions"], "cards": [{"title": "How an agent is built", "label": "Architecture", "button": "See the platform", "href": "/platform", "text": "An agent connects to the systems you already use. It can run on your own servers or in the cloud. It plans a task, takes the steps and adjusts as it goes.", "items": [{"t": "Data", "d": "Your records and systems.", "m": "Customer records (CRM), finance and orders (ERP), support tickets and the other systems the work depends on."}, {"t": "Memory", "d": "Context and history.", "m": "The agent keeps the context of a task and what happened before, so it does not start from zero each time."}, {"t": "Tools", "d": "Search, code, analysis.", "m": "Tools let the agent look things up, run calculations and work with files."}, {"t": "Where it runs", "d": "Your servers or the cloud.", "m": "Agents can run on your own servers or in the cloud, depending on your data and security rules."}, {"t": "Permissions", "d": "What it can see and do.", "m": "Rules set which data the agent can see and which actions it may take. Everything else is off limits."}, {"t": "Approval", "d": "People sign off on risk.", "m": "Decisions with real risk go to a named person before the agent acts."}]}, {"title": "Launch in production", "label": "90-Day Agentic Value Pilot", "button": "About the Pilot", "href": "/pricing#pilot", "text": "We build, connect, test and launch agents in a controlled live setting. The pilot covers one to three workflows.", "items": [{"t": "Days 1 to 30", "d": "Check the data, confirm the work.", "m": "We confirm the workflows, check that the data is ready and list the agents to build."}, {"t": "Days 31 to 60", "d": "Build and connect.", "m": "We build the agents, connect them to your systems and test them."}, {"t": "Days 61 to 90", "d": "Launch, measure, improve.", "m": "We launch the pilot, measure it against the baseline and fix what does not work."}]}]}, {"name": "PROVE", "color": "#CF7531", "tags": ["Volume", "Cost", "Time", "Quality"], "cards": [{"title": "Measure against the baseline", "label": "Measurement", "button": "How we measure", "href": "/consulting#measure", "text": "We compare the result with how the work ran before. The comparison includes what the agents and the technology cost.", "items": [{"t": "Volume", "d": "How much work gets done.", "m": "The number of items finished in a set period, before and after the agents."}, {"t": "Cost per case", "d": "What each result costs.", "m": "The full cost of each finished item, including the agents and the technology they run on."}, {"t": "Cycle time", "d": "Start to finish.", "m": "How long an item takes from the moment it arrives to the moment it is done."}, {"t": "Quality", "d": "Right and within the rules.", "m": "The share of results that are correct and follow policy."}, {"t": "Exceptions", "d": "How many need a person.", "m": "How often a person has to step in, and how fast those cases get resolved."}]}, {"title": "Agentized Command", "label": "Design concept", "button": "See Command", "href": "/platform", "text": "A design for one screen that leaders can check. It shows each agent, who owns it, what it may do and what it is worth.", "items": [{"t": "Owners", "d": "Every agent has an owner.", "m": "Each agent has a named person who answers for it."}, {"t": "Authority", "d": "A set level for each agent.", "m": "Each agent's authority is written down: recommend, draft, or act with limits."}, {"t": "Approvals", "d": "One list of decisions.", "m": "Decisions waiting on a person are collected in one list, so nothing gets lost."}, {"t": "Value", "d": "Value and cost, week by week.", "m": "Leaders see what each workflow is worth and what it costs, week by week."}]}]}, {"name": "SCALE", "color": "#FF6800", "tags": ["Technology", "People", "Governance", "Measurement"], "cards": [{"title": "Twelve months, four stages", "label": "Roadmap", "button": "See the engagements", "href": "/pricing", "text": "A plan to go from the first workflow to a company where agents are part of daily work. A person makes the call at each key point.", "items": [{"t": "Diagnose", "d": "Days 1 to 30.", "m": "Find and rank the opportunities, check readiness and approve the target design."}, {"t": "Pilot", "d": "Days 31 to 90.", "m": "Build, test and launch the first workflows with real users."}, {"t": "Scale", "d": "Months 3 to 6.", "m": "Add more processes, harden security and roll out to more teams."}, {"t": "Operate", "d": "Months 6 to 12.", "m": "Agents become part of daily work, with people overseeing and improving them."}]}, {"title": "Five parts move together", "label": "What to plan", "button": "Enterprise program", "href": "/pricing#enterprise", "text": "Scaling takes more than adding agents. Five parts of the company change at the same time.", "items": [{"t": "Technology", "d": "The platform and connections.", "m": "Set up the agent platform, connect it to your systems and keep it secure."}, {"t": "Workflow", "d": "How the work gets done.", "m": "Redesign each process around what agents do and what people decide."}, {"t": "People", "d": "Training and new skills.", "m": "Train teams, find champions and help roles change as agents take on tasks."}, {"t": "Governance", "d": "Rules, risk and compliance.", "m": "Set policies and controls, check risk and review what agents do."}, {"t": "Measurement", "d": "Track value, keep improving.", "m": "Decide what success means, track it and adjust the plan."}]}, {"title": "Across the company", "label": "Enterprise Agentization Program", "button": "Enterprise program", "href": "/pricing#enterprise", "text": "The program takes the agents that work and adds them to more functions, teams and business units.", "items": [{"t": "Sales", "d": "Find and win customers.", "m": "Agents research accounts, draft outreach and prepare proposals for review."}, {"t": "Support", "d": "Answer and resolve faster.", "m": "Agents sort tickets, find answers and draft replies, with people on the hard cases."}, {"t": "Finance", "d": "Process and report.", "m": "Agents process invoices, match records and prepare reports for review."}, {"t": "Operations", "d": "Run routine work.", "m": "Agents handle repeat requests and documents, and pass exceptions to people."}, {"t": "Marketing", "d": "Write and target.", "m": "Agents draft content and adjust messages for each audience."}, {"t": "Leadership", "d": "See it in one place.", "m": "Leaders see every agent, its owner, its value and its cost."}]}]}];
+  <!-- ================= FAQ ================= -->
+  <section id="faq">
+    <div class="wrap">
+      <div class="sec-head rv">
+        <h2>Frequently asked questions</h2>
+      </div>
+      <div class="faq rv" id="faqList">
+        <div class="faq-item">
+          <button class="faq-q" aria-expanded="false">Who is Agentized for?<span class="plus" aria-hidden="true">+</span></button>
+          <div class="faq-a"><p>Owner-led and mid-size companies, roughly $15M–$200M in revenue, often family-owned or facing succession, that bought AI tools and still do not see them in the work. And leaders who want agents running in production without hiring a development team to get there.</p></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q" aria-expanded="false">Do I need to be technical?<span class="plus" aria-hidden="true">+</span></button>
+          <div class="faq-a"><p>No. If you can write an email, you can run this. Most of the people we train and build for are operators, not developers. The technical parts are ours to handle, and they are documented in plain language when we hand them over.</p></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q" aria-expanded="false">What do you actually do?<span class="plus" aria-hidden="true">+</span></button>
+          <div class="faq-a"><p>We start with the Agentic Value Assessment: your workflows mapped, your busywork priced, and a ranked list of what to build first. Then we build custom agents that keep running after the workshops end, train your team on their real work, and track everything in Agentized Command. You own the code, the prompts and the playbooks.</p></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q" aria-expanded="false">What is a custom agent?<span class="plus" aria-hidden="true">+</span></button>
+          <div class="faq-a"><p>Software that does a job on its own: answering leads, chasing proposals, writing call briefs, cleaning CRM notes. We build it on your stack, with a person approving anything that leaves the building, until it has earned more room.</p></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q" aria-expanded="false">What about the EU AI Act and GDPR?<span class="plus" aria-hidden="true">+</span></button>
+          <div class="faq-a"><p>Built in, not bolted on. Every agent decision is documented, humans stay in the loop where the risk is real, and your data stays in your systems under your control. That posture is part of the design from the assessment onward, not a compliance pass at the end.</p></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q" aria-expanded="false">I do not know what to build. Is that a problem?<span class="plus" aria-hidden="true">+</span></button>
+          <div class="faq-a"><p>No. That is the first thing the assessment figures out. It is the normal starting point, not the exception.</p></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q" aria-expanded="false">How do we start?<span class="plus" aria-hidden="true">+</span></button>
+          <div class="faq-a"><p>Book a free 30-minute call. We look at where you are and name the first three agents we would build. If it is a fit, the next step is the Agentic Value Assessment: a baseline of your numbers and a ranked build list.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
 
-    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const canGL = (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } })();
-    if (!reduce && canGL) start().catch((e) => { console.error(e); document.documentElement.classList.remove('fly-gl'); });
+  <!-- ================= FINAL CTA ================= -->
+  <section class="cta-sec" style="padding:130px 0">
+    <div class="cta-bg"><img src="/home-cta.webp" alt="" loading="lazy" /><div class="cta-shade"></div></div>
+    <div class="cta-in rv">
+      <h2>Put agents to work.<br />Start this week.</h2>
+      <p>Thirty minutes on where you are. You leave with the first three agents we would build for your company, either way.</p>
+      <a class="btn btn-white" href="https://www.agentized.com/book" style="padding:16px 32px;font-size:1.02rem">Book your call <span aria-hidden="true">→</span></a>
+    </div>
+  </section>
 
-    async function start() {
-        const fly = document.getElementById('fly'), stage = document.getElementById('fly-stage');
+</main>
 
-        // ---------- the ring: we ride on the inside of a huge drum, so the floor ahead curves UP into a wall ----------
-        const R = 64, W = 15, LOOP = 2 * Math.PI * R; // big enough that the end never wraps round to the start
-        const at = (s, x = 0, h = 0) => { const t = s / R, r = R - h; return new THREE.Vector3(x, R - r * Math.cos(t), -r * Math.sin(t)); };
-        const place = (obj, s, x = 0, h = 0) => { obj.position.copy(at(s, x, h)); obj.rotation.set(s / R, 0, 0); scene.add(obj); return obj; };
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <a class="logo" href="#top" aria-label="Agentized home"><img src="/agentized-logo.webp" alt="Agentized" width="1138" height="168" /></a>
+        <p class="foot-tag">AI agents and implementation for companies that run on people, not code. Assessment first. Built on your stack. Yours to keep.</p>
+      </div>
+      <div class="foot-cols">
+        <div>
+          <h5>SOLUTIONS</h5>
+          <a href="/assessment">Agentic Value Assessment</a>
+          <a href="/#playbook">Implementation playbook</a>
+          <a href="/#departments">Agents by department</a>
+          <a href="/consulting">Consulting</a>
+          <a href="/platform">Platform</a>
+          <a href="/governance">Governance</a>
+        </div>
+        <div>
+          <h5>RESOURCES</h5>
+          <a href="/book">AGENT SHOCK, the book</a>
+          <a href="/articles">Articles</a>
+          <a href="/articles#guides">AI Consulting Rankings</a>
+          <a href="/resources">Resources</a>
+          <a href="/#principles">Operating principles</a>
+          <a href="/faq">FAQ</a>
+        </div>
+        <div>
+          <h5>START</h5>
+          <a href="/book">Book a call</a>
+          <a href="/assessment">Get assessment</a>
+          <a href="/scorecard">Free AI Scorecard</a>
+          <a href="/contact">Contact</a>
+        </div>
+        <div>
+          <h5>COMPANY</h5>
+          <a href="/about">About</a>
+          <a href="/consulting#results">Results</a>
+          <a href="/about#speaking">Speaking</a>
+        </div>
+      </div>
+    </div>
+    <div class="foot-base">
+      <span>© 2026 Agentized. All rights reserved.</span>
+      <span>Home of AGENT SHOCK and Agentized Command.</span>
+    </div>
+  </div>
+</footer>
 
-        const renderer = new THREE.WebGLRenderer({ antialias: true });
-        renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
-        renderer.outputColorSpace = THREE.SRGBColorSpace;
-        stage.prepend(renderer.domElement);
-        const scene = new THREE.Scene();
-        scene.background = new THREE.Color('#030409');
-        scene.fog = new THREE.Fog('#030409', 80, 150);
-        const camera = new THREE.PerspectiveCamera(48, 1, 0.1, 600);
-        scene.add(new THREE.AmbientLight(0xffffff, 1.1));
-        const sun = new THREE.DirectionalLight(0xffffff, 2.0); scene.add(sun, sun.target);
+<!-- sticky assessment pill -->
+<div class="pill" id="stickyPill" role="complementary" aria-label="Agentic Value Assessment">
+  <div class="p-ico" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h.01M12 12h.01M15 12h.01M9 15.5h.01M12 15.5h.01M15 15.5h.01"/></svg>
+  </div>
+  <div><b>Agentic Value Assessment</b><span>Find the first three agents we would build for your company, and what each is worth.</span></div>
+  <a class="btn btn-orange" href="#assessment">Run the numbers <span aria-hidden="true">→</span></a>
+  <button class="p-close" id="pillClose" aria-label="Dismiss">✕</button>
+</div>
 
-        // ---------- helpers ----------
-        const tex = (canvas) => { const t = new THREE.CanvasTexture(canvas); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; renderer.initTexture(t); return t; };
-        const loader = new THREE.TextureLoader();
-        const loadTex = (url) => new Promise((res) => loader.load(url, (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; res(t); }, undefined, () => res(null)));
-        const F = (w, px, fam = 'Inter') => `${w} ${px}px ${fam}, Arial, sans-serif`;
-        function flatText(text, { px = 40, color = 'rgba(255,255,255,0.55)', fam = 'IBM Plex Mono', w = 500, h = 0.5 } = {}) {
-            const c = document.createElement('canvas'), g = c.getContext('2d'); g.font = F(w, px, fam);
-            c.width = Math.ceil(g.measureText(text).width) + 8; c.height = Math.ceil(px * 1.3);
-            g.font = F(w, px, fam); g.fillStyle = color; g.textBaseline = 'middle'; g.fillText(text, 4, c.height / 2);
-            const m = new THREE.Mesh(new THREE.PlaneGeometry(h * c.width / c.height, h), new THREE.MeshBasicMaterial({ map: tex(c), transparent: true, depthWrite: false }));
-            m.rotation.x = -Math.PI / 2; return m;
-        }
-        const blobTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
-            const gr = g.createRadialGradient(64, 64, 4, 64, 64, 64); gr.addColorStop(0, 'rgba(0,0,30,0.55)'); gr.addColorStop(1, 'rgba(0,0,30,0)');
-            g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return tex(c); })();
-        function shadow(w, d, o = 1) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, opacity: o }));
-            m.rotation.x = -Math.PI / 2; m.position.y = 0.012; return m; }
-        const lineMat = (o = 0.5, color = '#ffffff') => new THREE.LineBasicMaterial({ color, transparent: true, opacity: o });
-        const wire = (geo, o = 0.55) => new THREE.LineSegments(new THREE.EdgesGeometry(geo), lineMat(o, '#e6eeff'));
-        function wrap(g, text, maxW) { const words = text.split(' '), out = []; let line = '';
-            for (const w of words) { const t = line ? line + ' ' + w : w; if (g.measureText(t).width > maxW && line) { out.push(line); line = w; } else line = t; }
-            if (line) out.push(line); return out; }
+<script>
+(function(){
+  "use strict";
+  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-        // ---------- runway: flat vivid colour per chapter ----------
-        const seg = [];
-        function strip(s0, s1, color, color2 = color) {
-            const n = Math.ceil((s1 - s0) * 1.5), geo = new THREE.PlaneGeometry(W, s1 - s0, 8, n), pos = geo.attributes.position, col = [];
-            const a = new THREE.Color(color), b = new THREE.Color(color2), c = new THREE.Color(), edge = new THREE.Color(), hsl = {};
-            for (let i = 0; i < pos.count; i++) {
-                const x = pos.getX(i), u = (pos.getY(i) + (s1 - s0) / 2) / (s1 - s0), p = at(s0 + u * (s1 - s0), x); pos.setXYZ(i, p.x, p.y, p.z);
-                const k = u; c.copy(a).lerp(b, k * k * (3 - 2 * k)); // blend into the next chapter's colour
-                col.push(c.r, c.g, c.b);
-            }
-            geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-            const rw = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: true, opacity: 0.8 })); rw.renderOrder = -2; scene.add(rw);
-        }
-        // Lines on the rest of the drum (they curve up with it, like the arcs in the dark) and the runway edges
-        function lengthLine(x, s0, s1, o) { const pts = []; for (let s = s0; s <= s1; s += 0.8) pts.push(at(s, x, 0.01)); scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), lineMat(o))); }
+  /* ---------- nav state + mobile menu ---------- */
+  var nav = document.getElementById("topnav");
+  function onScrollNav(){ nav.classList.toggle("scrolled", window.scrollY > window.innerHeight * 0.72); }
+  var toggle = document.getElementById("navToggle");
+  toggle.addEventListener("click", function(){
+    var open = nav.classList.toggle("open");
+    toggle.setAttribute("aria-expanded", open ? "true" : "false");
+  });
+  document.getElementById("mobileMenu").addEventListener("click", function(e){
+    if (e.target.tagName === "A") nav.classList.remove("open");
+  });
 
-        // ---------- layout: intro, then one block per chapter ----------
-        let font; try { font = new FontLoader().parse(await new TTFLoader().loadAsync('https://cdn.jsdelivr.net/npm/@fontsource/inter@5/files/inter-latin-800-normal.woff')); }
-        catch (err) { font = await new FontLoader().loadAsync('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/fonts/helvetiker_bold.typeface.json'); }
-        await document.fonts.ready;
-        const white = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.5, emissive: '#ffffff', emissiveIntensity: 0.75 }), side = new THREE.MeshStandardMaterial({ color: '#d8d8d8', roughness: 0.7 });
-        const TILT3D = Math.PI / 2; // the 3D words stand straight up
-        const facers = []; // 3D words that tilt to face the camera
-        const text3d = (str, size, depth) => { const g = new TextGeometry(str, { font, size, depth, curveSegments: 6, bevelEnabled: false }); g.computeBoundingBox(); return new THREE.Mesh(g, [white, side]); };
-        // A word on a small tile (used in clusters and the grid)
-        const tileCache = {};
-        function wordTile(word, dark = false) {
-            const key = word + dark; if (tileCache[key]) return tileCache[key];
-            const c = document.createElement('canvas'), g = c.getContext('2d'); g.font = F(600, 40);
-            c.width = Math.max(200, Math.ceil(g.measureText(word).width) + 60); c.height = 84;
-            g.fillStyle = dark ? 'rgba(255,255,255,0.16)' : '#ffffff'; g.beginPath(); g.roundRect(0, 0, c.width, c.height, 14); g.fill();
-            g.font = F(600, 40); g.fillStyle = dark ? '#ffffff' : '#141a3a'; g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillText(word, c.width / 2, c.height / 2 + 2);
-            return (tileCache[key] = { map: tex(c), aspect: c.width / c.height });
-        }
+  /* ---------- hero parallax ---------- */
+  var heroBg = document.getElementById("heroBg");
+  function onScrollHero(){
+    if (reduced) return;
+    var y = window.scrollY;
+    if (y < window.innerHeight * 1.2) heroBg.style.transform = "translateY(" + (y * 0.22) + "px)";
+  }
 
-        // A cluster: a hub wired to floating picture tiles and small dots, a ring on the floor and a small label
-        function cluster(s, x, ids, label, r = 2.6) {
-            const g = place(new THREE.Group(), s, x, 0);
-            const hubH = 0.9, hub = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.28, 0.28), new THREE.MeshBasicMaterial({ color: '#ffffff' })); hub.position.y = hubH; g.add(hub);
-            const pts = [], n = ids.length + 6;
-            for (let k = 0; k < n; k++) {
-                const a = k / n * Math.PI * 2 + s * 0.37, rr = r * (0.45 + ((k * 53) % 10) / 18), p = new THREE.Vector3(Math.cos(a) * rr, hubH + ((k * 7) % 5) * 0.28 - 0.2, Math.sin(a) * rr);
-                pts.push(new THREE.Vector3(0, hubH, 0), p);
-                if (k < ids.length) {
-                    const wt = wordTile(ids[k]), th = 0.42;
-                    const tile = new THREE.Mesh(new THREE.PlaneGeometry(th * wt.aspect, th), new THREE.MeshBasicMaterial({ map: wt.map, transparent: true }));
-                    tile.position.copy(p); tile.rotation.x = -0.55; g.add(tile);
-                } else {
-                    const dot = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), new THREE.MeshBasicMaterial({ color: '#ffffff' })); dot.position.copy(p); g.add(dot);
-                }
-            }
-            g.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), lineMat(0.65)));
-            const ring = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(new THREE.EllipseCurve(0, 0, r * 1.05, r * 1.05).getPoints(64).map((p) => new THREE.Vector3(p.x, 0.02, p.y))), lineMat(0.35));
-            g.add(ring, shadow(r * 2.2, r * 2.2, 0.6));
-            if (label) { const t = flatText(label, { px: 40, color: 'rgba(255,255,255,0.75)', h: 0.42 }); t.position.set(0.4, 0.03, r * 0.55); g.add(t); }
-            return g;
-        }
+  /* ---------- reveal on scroll ---------- */
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(en){
+      if (en.isIntersecting){ en.target.classList.add("in"); io.unobserve(en.target); }
+    });
+  }, { threshold: 0.12, rootMargin: "0px 0px -6% 0px" });
+  document.querySelectorAll(".rv").forEach(function(el){ io.observe(el); });
 
-        // A card: a thin see-through slab with the main point and a button, plus small see-through boxes.
-        // Clicking a box branches out a white card with the fuller explanation (like the clusters).
-        const labels = [], hits = [], boxes = [], folds = [], PROP = 1.0; // PROP: how far a card leans up toward you (radians)
-        function boxTex(it, open) {
-            const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 560; c.height = 210;
-            g.fillStyle = open ? 'rgba(255,255,255,0.24)' : 'rgba(255,255,255,0.09)'; g.strokeStyle = open ? '#ff8a3d' : 'rgba(255,255,255,0.65)'; g.lineWidth = 3;
-            g.beginPath(); g.roundRect(3, 3, c.width - 6, c.height - 6, 18); g.fill(); g.stroke();
-            g.textBaseline = 'top'; g.fillStyle = '#ffffff'; g.font = F(700, 46); g.fillText(it.t, 26, 22, c.width - 110);
-            g.font = F(500, 34); g.fillStyle = 'rgba(255,255,255,0.88)'; wrap(g, it.d, c.width - 52).slice(0, 2).forEach((l, i) => g.fillText(l, 26, 92 + i * 44));
-            const cx = c.width - 44, cy = 46; g.strokeStyle = open ? '#ff8a3d' : '#ffffff'; g.lineWidth = 4;
-            g.beginPath(); g.arc(cx, cy, 18, 0, Math.PI * 2); g.stroke();
-            g.beginPath(); g.moveTo(cx - 8, cy); g.lineTo(cx + 8, cy); if (!open) { g.moveTo(cx, cy - 8); g.lineTo(cx, cy + 8); } g.stroke();
-            return tex(c);
-        }
-        function noteTex(c, it) {
-            const cv = document.createElement('canvas'), g = cv.getContext('2d'), PW = 640, pad = 40;
-            g.font = F(500, 32); const lines = wrap(g, it.m, PW - pad * 2);
-            cv.width = PW; cv.height = pad + 30 + 58 + lines.length * 44 + pad - 6;
-            g.fillStyle = '#ffffff'; g.beginPath(); g.roundRect(0, 0, cv.width, cv.height, 28); g.fill();
-            g.fillStyle = '#ff6b1a'; g.fillRect(pad, pad + 4, 6, 18);
-            g.textBaseline = 'top'; g.font = F(600, 22); g.fillStyle = '#5a63a8'; g.fillText((c.label || c.title).toUpperCase(), pad + 16, pad);
-            g.font = F(700, 38); g.fillStyle = '#141a3a'; g.fillText(it.t, pad, pad + 32);
-            g.font = F(500, 32); g.fillStyle = '#2a3050'; lines.forEach((l, i) => g.fillText(l, pad, pad + 30 + 58 + i * 44));
-            return { map: tex(cv), aspect: cv.height / cv.width };
-        }
-        // The hologram: the white card floats above the folded-down card, gently bobbing. No lines.
-        function branch(b) {
-            const n = noteTex(b.c, b.it), nw = 5.4, nh = nw * n.aspect, y = 1.4 + nh / 2;
-            const g = new THREE.Group(), x = Math.max(-b.w / 2 + nw / 2, Math.min(b.w / 2 - nw / 2, b.x));
-            const note = new THREE.Mesh(new THREE.PlaneGeometry(nw, nh), new THREE.MeshBasicMaterial({ map: n.map, transparent: true, opacity: 0, depthTest: false, depthWrite: false }));
-            note.rotation.x = -0.32; note.renderOrder = 20; g.add(note);
-            const sh = shadow(nw * 1.15, 2.4, 0); sh.position.y = -y + 0.06; g.add(sh);
-            g.position.set(x, y, 0.3); g.visible = false;
-            g.userData = { k: 0, dir: 1, y, note, sh };
-            return g;
-        }
-        function card(c, s, chapterIndex) {
-            const w = 12.4, tw = 5.4, gap = 0.26;
-            const cv = document.createElement('canvas'), cw = 620, gx = cv.getContext('2d'); gx.font = F(500, 34);
-            const lines = wrap(gx, c.text, cw - 70); cv.width = cw; cv.height = 70 + 62 + lines.length * 48 + 110;
-            let tpx = 40; gx.font = F(700, tpx); while (gx.measureText('▸ ' + c.title).width > cw - 40 && tpx > 26) gx.font = F(700, --tpx); // long titles shrink to fit
-            gx.textBaseline = 'top'; gx.fillStyle = '#ffffff'; gx.fillText('▸ ' + c.title, 20, 30 + (40 - tpx) / 2);
-            gx.font = F(500, 34); gx.fillStyle = '#ffffff'; lines.forEach((l, i) => gx.fillText(l, 52, 92 + i * 48));
-            const by = 110 + lines.length * 48; gx.font = F(600, 30); const bwp = gx.measureText(c.button + '  →').width + 56;
-            gx.fillStyle = 'rgba(10,14,40,0.8)'; gx.beginPath(); gx.roundRect(52, by, bwp, 58, 29); gx.fill(); gx.fillStyle = '#fff'; gx.fillText(c.button + '  →', 80, by + 14);
-            const th = tw * cv.height / cv.width;
-            const x0 = -w / 2 + 0.3 + tw + 0.35, bw = (w / 2 - 0.3 - x0 - gap) / 2, bh = bw * 210 / 560, rows = Math.ceil(c.items.length / 2);
-            const d = Math.max(th + 0.6, rows * (bh + gap) - gap + 0.6, 4.4);
-            const g = place(new THREE.Group(), s + d / 2, 0, 0.05);
-            const hinge = new THREE.Group(); hinge.position.z = d / 2; g.add(hinge);
-            const inner = new THREE.Group(); inner.position.z = -d / 2; hinge.add(inner);
-            const fold = { hinge, k: 0, target: 0 }; folds.push(fold); hinge.rotation.x = 0;
-            const ps = shadow(w * 1.05, d * 0.8, 0.55); ps.position.z = -d * 0.15; g.add(ps);
-            const slab = new THREE.Mesh(new THREE.BoxGeometry(w, 0.08, d), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.1, depthWrite: true }));
-            slab.position.y = -0.03; slab.renderOrder = -1; fold.slab = slab; // frosted glass when propped (see the fold loop)
-            inner.add(slab, wire(new THREE.BoxGeometry(w, 0.08, d), 0.55)); hits.push({ mesh: slab, kind: 'card', fold });
-            const tm = new THREE.Mesh(new THREE.PlaneGeometry(tw, th), new THREE.MeshBasicMaterial({ map: tex(cv), transparent: true, depthWrite: false }));
-            tm.rotation.x = -Math.PI / 2; tm.position.set(-w / 2 + 0.3 + tw / 2, 0.05, -d / 2 + 0.3 + th / 2); inner.add(tm);
-            const hitMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
-            const bhit = new THREE.Mesh(new THREE.PlaneGeometry(bwp / cw * tw, 58 / cv.height * th), hitMat);
-            bhit.position.set(((52 + bwp / 2) / cw - 0.5) * tw, (0.5 - (by + 29) / cv.height) * th, 0.01); tm.add(bhit); hits.push({ mesh: bhit, kind: 'link', href: c.href });
-            c.items.forEach((it, k) => {
-                const col = k % 2, r = Math.floor(k / 2), x = x0 + col * (bw + gap) + bw / 2, z = -d / 2 + 0.3 + r * (bh + gap) + bh / 2;
-                const closed = boxTex(it, false);
-                const m = new THREE.Mesh(new THREE.PlaneGeometry(bw, bh), new THREE.MeshBasicMaterial({ map: closed, transparent: true, depthWrite: false }));
-                m.rotation.x = -Math.PI / 2; m.position.set(x, 0.06, z); inner.add(m);
-                const box = { mesh: m, closed, open: null, c, it, card: g, fold, w, x, z, br: null }; boxes.push(box); hits.push({ mesh: m, kind: 'box', box });
-            });
-            labels.push({ chapter: chapterIndex, text: c.title, anchor: at(s + d - 0.2, -w / 2, 0.1), s: s + d });
-            return d; // cards lie flat; propping one up tips it back over its own spot, so no extra room is needed
-        }
-
-        // Wireframe building beside the runway, with measurement notes
-        function building(s, x, h1 = 5, h2 = 2.2) {
-            const g = place(new THREE.Group(), s, x, 0);
-            const base = new THREE.Group(); base.add(wire(new THREE.BoxGeometry(2.2, h1, 2.2), 0.6)); base.position.y = h1 / 2; g.add(base);
-            for (let y = 0.6; y < h1; y += 0.6) { const f = wire(new THREE.PlaneGeometry(2.2, 0.01), 0.25); f.position.set(0, y, 1.1); g.add(f); }
-            const top = wire(new THREE.BoxGeometry(1.4, h2, 1.4), 0.6); top.position.set(0.2, h1 + h2 / 2, 0.1); g.add(top);
-            const ant = wire(new THREE.BoxGeometry(0.1, 1.2, 0.1), 0.6); ant.position.set(0.2, h1 + h2 + 0.6, 0.1); g.add(ant);
-            const dim = flatText(`${(h1 / 2.2).toFixed(1)} m`, { px: 40, h: 0.38, color: 'rgba(255,255,255,0.7)' }); dim.rotation.x = 0; dim.position.set(x < 0 ? 1.7 : -1.7, h1 * 0.55, 1.2); g.add(dim);
-            const tick = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x < 0 ? 1.3 : -1.3, 0, 1.2), new THREE.Vector3(x < 0 ? 1.3 : -1.3, h1, 1.2)]), lineMat(0.5)); g.add(tick);
-            return g;
-        }
-
-        // ----- intro: the name lying on the floor with the book beside it, then the six steps as a tidy grid -----
-        let s = 4;
-        {
-            const nm = text3d('AGENTIZED', 1.4, 0.4); nm.rotation.x = -Math.PI / 2 + TILT3D; const nb = nm.geometry.boundingBox;
-            const total = nb.max.x + 1.0 + 1.5, x0 = -total / 2;
-            const ng = place(new THREE.Group(), s, 0, 0); nm.position.set(x0, 0.02, 0); ng.add(nm); facers.push(nm);
-            const bookTex = (() => { const c = document.createElement('canvas'); c.width = 400; c.height = 600; const g = c.getContext('2d');
-                g.fillStyle = '#0b1230'; g.fillRect(0, 0, 400, 600); g.fillStyle = '#ffffff'; g.font = F(800, 92); g.fillText('AGENT', 30, 210);
-                g.fillStyle = '#3d8bff'; g.fillText('SHOCK', 30, 305); g.fillStyle = 'rgba(255,255,255,0.8)'; g.font = F(500, 26);
-                g.fillText('Jas Dhillon', 32, 500); g.fillText('Mark Fidelman', 32, 536); g.fillStyle = '#ff6b1a'; g.fillRect(32, 340, 90, 6); return tex(c); })();
-            const book = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.26, 0.22), [side, side, side, side, new THREE.MeshBasicMaterial({ map: bookTex }), side]);
-            const bg2 = place(new THREE.Group(), s + 0.4, x0 + nb.max.x + 1.0 + 0.75, 0); book.position.y = 1.13; book.rotation.y = -0.25; bg2.add(book, shadow(2.4, 1.6, 0.9));
-        }
-        {
-            const tilt = 0.5, pw = 4.3;
-            CHAPTERS.forEach((ch, i) => {
-                const c = document.createElement('canvas'); c.width = 560; c.height = 330; const g = c.getContext('2d');
-                g.fillStyle = 'rgba(8,12,70,0.55)'; g.beginPath(); g.roundRect(2, 2, 556, 326, 26); g.fill();
-                g.strokeStyle = 'rgba(255,255,255,0.45)'; g.lineWidth = 3; g.stroke();
-                g.textBaseline = 'top'; g.font = F(700, 40); g.fillStyle = '#ff8a3d'; g.fillText(String(i + 1).padStart(2, '0'), 32, 30);
-                g.font = F(700, 58); g.fillStyle = '#ffffff'; g.fillText(ch.name, 32, 82);
-                g.font = F(500, 28); let x = 32, y = 180;
-                for (const t of ch.tags) { const tw = g.measureText(t).width + 36; if (x + tw > 528) { x = 32; y += 60; }
-                    g.fillStyle = 'rgba(255,255,255,0.16)'; g.beginPath(); g.roundRect(x, y, tw, 48, 24); g.fill();
-                    g.fillStyle = '#ffffff'; g.fillText(t, x + 18, y + 10); x += tw + 12; }
-                const ph = pw * c.height / c.width, col = i % 3, row = Math.floor(i / 3);
-                const gg = place(new THREE.Group(), s + 7 + row * 4.4, (col - 1) * 4.65, 0);
-                const m = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), new THREE.MeshBasicMaterial({ map: tex(c), transparent: true, depthWrite: false }));
-                m.rotation.x = -Math.PI / 2 + tilt; m.position.y = (ph / 2) * Math.sin(tilt) + 0.05; gg.add(m, shadow(pw * 1.1, ph * 0.9, 0.5));
-            });
-        }
-        s += 24;
-
-        const chapterStart = []; let WHY_S = 1e9; const banner = document.createElement('div'); banner.className = 'fly-steps'; banner.textContent = 'Our 5 steps'; (document.querySelector('.navbar') || stage).appendChild(banner);
-        for (const [i, ch] of CHAPTERS.entries()) {
-            const s0 = s; chapterStart.push(s0);
-            let cs = s0 + 3;
-            ch.cards.forEach((c, k) => { const d = card(c, cs, i); if (k === 0) { const n = flatText('← Click to view', { px: 40, color: 'rgba(255,255,255,0.9)', fam: 'Inter', w: 600, h: 0.6 }); n.position.set(6.6 + n.geometry.parameters.width / 2, 0.02, 0); place(new THREE.Group(), cs + d / 2, 0, 0).add(n); } cs += d + 0.9; });
-            // side details: chapter name and wireframe props
-            for (const sd of [-1, 1]) { const n = flatText(ch.name, { px: 40, color: 'rgba(255,255,255,0.45)', fam: 'Inter', w: 400, h: 0.55 }); n.position.set(sd * (W / 2 + 3.5), 0, 0); place(new THREE.Group(), s0 + 4, 0, 0).add(n); }
-            { // the chapter name stands after its cards, like a sign you pass
-              const t = text3d(ch.name, 1.7, 0.45); t.rotation.x = -Math.PI / 2 + TILT3D; const tb = t.geometry.boundingBox;
-              const tg = place(new THREE.Group(), cs + 1.5, 0, 0); t.position.set(-tb.max.x / 2, -tb.min.y + 0.02, 0); tg.add(t); facers.push(t); // lift by the descender so y, g and p sit on the floor
-              cs += 4; }
-            if (i === 0) WHY_S = cs - 2.5;
-            const next = cs + 4;
-            strip(i === 0 ? -20 : s0, i === CHAPTERS.length - 1 ? LOOP - 21 : next, ch.color, (CHAPTERS[i + 1] || ch).color);
-            s = next;
-        }
-        const END = s;
-        // the end: one line of next step lying on the floor
-        { const g = place(new THREE.Group(), END + 2, 0, 0), stack = new THREE.Group(); g.add(stack); facers.push(stack);
-          const t1 = text3d('Start with the', 1.25, 0.35), t2 = text3d('scorecard', 1.25, 0.35);
-          t1.position.set(-t1.geometry.boundingBox.max.x / 2, 3.6, 0); t2.position.set(-t2.geometry.boundingBox.max.x / 2, 1.85, 0); stack.add(t1, t2);
-          const bc = document.createElement('canvas'); bc.width = 768; bc.height = 176; const bx = bc.getContext('2d');
-          bx.fillStyle = '#FF6800'; bx.beginPath(); bx.roundRect(0, 0, 768, 176, 22); bx.fill();
-          bx.fillStyle = '#ffffff'; bx.font = F(700, 64); bx.textAlign = 'center'; bx.textBaseline = 'middle'; bx.fillText('Fill Out the Scorecard', 384, 90);
-          const btn = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 1.47), new THREE.MeshBasicMaterial({ map: tex(bc), transparent: true }));
-          btn.position.set(0, 0.85, 0.2); stack.add(btn); hits.push({ mesh: btn, kind: 'link', href: '/scorecard' }); }
-        // drum lines, runway edges, ruler numbers
-        // ---------- the homepage hero pattern (dotted grid, crosses, blinking hexagons, streaks, glows), bent onto the ring ----------
-        const BLUE = new THREE.Color('#ffffff'), GS = 3.4, X0 = W / 2 + 1.3, NC = 12, S0 = -30, S1 = LOOP - 31;
-        const fadeAt = (k) => Math.max(0.12, 1 - k / NC * 0.9);
-        const add = { transparent: true, blending: THREE.AdditiveBlending, depthWrite: false };
-        {
-            // one texture tile = one grid cell: dotted edges and a cross on the corner, repeated over one curved mesh per side
-            const T = 128, c = document.createElement('canvas'); c.width = c.height = T; const g = c.getContext('2d');
-            g.fillStyle = 'rgba(255,255,255,0.4)'; for (let q = 0; q < T; q += 8) { g.fillRect(q, 0, 2, 2); g.fillRect(0, q, 2, 2); }
-            g.fillStyle = 'rgba(255,255,255,0.9)'; g.fillRect(0, 0, 12, 2); g.fillRect(T - 10, 0, 10, 2); g.fillRect(0, 0, 2, 12); g.fillRect(0, T - 10, 2, 10);
-            const gt = new THREE.CanvasTexture(c); gt.colorSpace = THREE.SRGBColorSpace; gt.anisotropy = 4; gt.wrapS = gt.wrapT = THREE.RepeatWrapping; // set repeat before the first upload (tex() uploads at once)
-            const ns = Math.ceil((S1 - S0) / 1.2);
-            for (const sd of [-1, 1]) {
-                const geo = new THREE.PlaneGeometry(1, 1, NC, ns), pos = geo.attributes.position, uv = geo.attributes.uv, col = [];
-                for (let i = 0; i < pos.count; i++) {
-                    const k = (pos.getX(i) + 0.5) * NC, ss = S0 + (pos.getY(i) + 0.5) * (S1 - S0), q = at(ss, sd * (X0 + k * GS), 0.01);
-                    pos.setXYZ(i, q.x, q.y, q.z); uv.setXY(i, k, (ss - S0) / GS); const f = fadeAt(k) * 0.55 * Math.min(1, k / 1.5); col.push(f, f, f); // fades in from the runway edge so the lines don't bunch into stripes
-                }
-                geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-                scene.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: gt, vertexColors: true, side: THREE.DoubleSide, ...add })));
-            }
-        }
-        // blinking hexagons: a fluorescent-tube flicker on, a hold, then off (same curve as the old hero)
-        const FLICK = [[0, 0], [.04, .55], [.07, .05], [.11, .45], [.15, .05], [.21, .65], [.27, .1], [.32, .2], [.65, 1], [.88, 1], [1, 0]];
-        const curve = (K, u) => { for (let i = 1; i < K.length; i++) if (u <= K[i][0]) { const [a, va] = K[i - 1], [b, vb] = K[i]; return va + (vb - va) * (u - a) / (b - a); } return 0; };
-        const hexGeo = new THREE.PlaneGeometry(GS * 0.96, GS * 0.96); // a full grid square
-        const cells = Array.from({ length: 44 }, () => { const g = new THREE.Group(), m = new THREE.Mesh(hexGeo, new THREE.MeshBasicMaterial({ color: BLUE, opacity: 0, side: THREE.DoubleSide, ...add }));
-            m.rotation.x = -Math.PI / 2; m.position.y = 0.02; g.add(m); scene.add(g); return { g, m, t: -Math.random() * 6, dur: 4, peak: 0, live: false }; });
-        const gridPoint = (sc, ahead, cellCentre) => { const sd = Math.random() < 0.5 ? -1 : 1, k = Math.floor(Math.random() * NC * 0.75), row = Math.floor((sc - 6 + Math.random() * ahead - S0) / GS), o = cellCentre ? 0.5 : 0;
-            return { sd, k, s: S0 + (row + o) * GS, x: sd * (X0 + (k + o) * GS) }; };
-        // tiny lights on grid crossings
-        const dotTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-            gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,255,255,0.8)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return tex(c); })();
-        const BLINK = [[0, 0], [.15, 1], [.3, .2], [.45, 1], [1, 0]];
-        const lights = Array.from({ length: 18 }, () => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTex, color: BLUE, opacity: 0, ...add })); m.scale.setScalar(0.55); scene.add(m); return { m, t: -Math.random() * 4, dur: 2 }; });
-        // streaks: a short bright dash that sweeps the length of one grid line, fast
-        const streaks = Array.from({ length: 9 }, () => { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(9), 3));
-            geo.setAttribute('color', new THREE.Float32BufferAttribute([0, 0, 0, BLUE.r * 1.8, BLUE.g * 1.8, BLUE.b * 1.8, 0, 0, 0], 3));
-            const l = new THREE.Line(geo, new THREE.LineBasicMaterial({ vertexColors: true, ...add })); l.frustumCulled = false; l.visible = false; scene.add(l); return { l, t: -Math.random() * 3, dur: 0.7 }; });
-        // breathing glows: blue and orange, like the old hero
-        const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-            gr.addColorStop(0, 'rgba(255,255,255,0.8)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.3)'); gr.addColorStop(0.7, 'rgba(255,255,255,0.06)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return tex(c); })();
-        const glows = [];
-        for (let ss = 0, k = 0; ss < LOOP - 40; ss += 26, k++) {
-            // a soft pool of light lying flat on the surface (not a camera-facing sprite, which flooded the screen when close)
-            const orange = k % 3 === 2, m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: glowTex, color: orange ? '#ff6800' : '#ffffff', opacity: 0, side: THREE.DoubleSide, ...add }));
-            m.rotation.x = -Math.PI / 2; m.position.y = 0.03; m.scale.setScalar(orange ? 16 : 13); m.userData = { base: orange ? 0.22 : 0.08, ph: k * 1.7 }; glows.push(m);
-            place(new THREE.Group(), ss, (k % 2 ? 1 : -1) * (X0 + 9 + (k % 3) * 4), 0).add(m);
-        }
-        function tickPattern(dt, sc, time) {
-            for (const c of cells) {
-                c.t += dt; if (c.t < 0) { c.m.material.opacity = 0; continue; }
-                if (!c.live) { const p = gridPoint(sc, 70, true); c.g.position.copy(at(p.s, p.x, 0)); c.g.rotation.set(p.s / R, 0, 0); c.dur = 3.5 + Math.random() * 2; c.peak = fadeAt(p.k) * 0.22; c.live = true; }
-                const u = c.t / c.dur; if (u >= 1) { c.live = false; c.t = -Math.random() * 3; c.m.material.opacity = 0; continue; }
-                c.m.material.opacity = curve(FLICK, u) * c.peak;
-            }
-            for (const L of lights) {
-                L.t += dt; if (L.t < 0) { L.m.material.opacity = 0; continue; }
-                if (L.t - dt < 0 || !L.m.userData.on) { const p = gridPoint(sc, 60, false); L.m.position.copy(at(p.s, p.x, 0.05)); L.dur = 1.6 + Math.random(); L.m.userData.on = true; }
-                const u = L.t / L.dur; if (u >= 1) { L.t = -Math.random() * 2.5; L.m.userData.on = false; L.m.material.opacity = 0; continue; }
-                L.m.material.opacity = curve(BLINK, u);
-            }
-            for (const S of streaks) {
-                S.t += dt; if (S.t < 0) { S.l.visible = false; continue; }
-                if (!S.l.visible) { const p = gridPoint(sc, 50, false); S.p = p; S.along = Math.random() < 0.55; S.dur = S.along ? 0.7 + Math.random() * 0.4 : 0.45 + Math.random() * 0.3; S.l.visible = true; }
-                const u = S.t / S.dur; if (u >= 1) { S.t = -Math.random() * 2.5; S.l.visible = false; continue; }
-                const pos = S.l.geometry.attributes.position, e = u * u;
-                for (let j = 0; j < 3; j++) {
-                    const off = (j - 1) * 1.6, q = S.along ? at(S.p.s + e * 40 + off, S.p.x, 0.02) : at(S.p.s, S.p.sd * (X0 + e * NC * GS + off), 0.02);
-                    pos.setXYZ(j, q.x, q.y, q.z);
-                }
-                pos.needsUpdate = true;
-            }
-            for (const gl of glows) gl.material.opacity = gl.userData.base * (0.6 + 0.4 * Math.sin(time * (2 * Math.PI / 9) + gl.userData.ph));
-        }
-        for (const sd of [-1, 1]) lengthLine(sd * W / 2, -30, LOOP - 31, 0.6);
-        for (let k = 0, ss = 0; ss < END + 40; ss += 5, k++) for (const sd of [-1, 1]) {
-            const n = flatText(String(k * 500), { px: 36, h: 0.36, color: 'rgba(255,255,255,0.5)' }); n.position.set(sd * (W / 2 + 1.9), 0, 0); place(new THREE.Group(), ss, 0, 0).add(n);
-        }
-        // floating wireframe shapes over the dark part of the drum
-        const floaters = [];
-        const shapes = [() => new THREE.TorusGeometry(1.9, 0.75, 10, 22), () => new THREE.BoxGeometry(2.4, 2.4, 2.4), () => new THREE.IcosahedronGeometry(1.8, 1), () => new THREE.OctahedronGeometry(1.6, 0)];
-
-        // ---------- HTML overlay: index (bottom-left), callout labels and their lines ----------
-        document.documentElement.classList.add('fly-gl');
-        const index = document.getElementById('fly-index'), overlay = document.getElementById('fly-lines'), bar = document.getElementById('fly-bar'), hud = document.getElementById('fly-hud');
-        CHAPTERS.forEach((ch, i) => { const li = document.createElement('li'); li.innerHTML = `<a href="#"><span>${ch.name}</span><i></i></a>`;
-            li.firstChild.addEventListener('click', (e) => { e.preventDefault(); goTo(i); }); index.appendChild(li); });
-        const links = [...index.querySelectorAll('a')];
-        labels.length = 0; // no callout labels or lines
-        const labelEls = labels.map((l) => { const d = document.createElement('div'); d.className = 'fly-callout'; d.textContent = l.text; stage.appendChild(d); return d; });
-        let lsz = null, dotXY = null, lastPaths = null; const lstate = labelEls.map(() => ({ o: -1, tr: '' }));
-        const measure = () => { lsz = labelEls.map((el) => [el.offsetWidth, el.offsetHeight]); dotXY = null; }; addEventListener('resize', () => { lsz = null; dotXY = null; });
-
-        const FROM = -6, TO = END - 8;
-        const total = () => fly.offsetHeight - innerHeight;
-        function goTo(i) { const p = (chapterStart[i] - 2 - FROM) / (TO - FROM); scrollTo({ top: fly.offsetTop + p * total(), behavior: 'smooth' }); }
-        function resize() { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = Math.min(82, Math.max(48, 2 * Math.atan(0.65 / camera.aspect) * 180 / Math.PI)); camera.updateProjectionMatrix(); overlay.setAttribute('viewBox', `0 0 ${w} ${h}`); }
-        addEventListener('resize', resize); resize();
-
-        let openBox = null, propped = null;
-        function setOpen(b) {
-            if (propped && (!b || propped !== b.fold)) propped.target = 0; propped = null;
-            if (openBox) { openBox.mesh.material.map = openBox.closed; openBox.br.userData.dir = -1; openBox.fold.target = 0; }
-            if (b && b !== openBox) {
-                if (!b.br) { b.br = branch(b); b.card.add(b.br); b.open = boxTex(b.it, true); }
-                b.br.visible = true; b.br.userData.dir = 1; b.mesh.material.map = b.open; b.fold.target = 1; openBox = b;
-            } else openBox = null;
-        }
-        const ray = new THREE.Raycaster(), mouse = new THREE.Vector2(), cnv = renderer.domElement, hitMeshes = hits.map((h) => h.mesh);
-        function hitAt(ev) { const r = cnv.getBoundingClientRect(); mouse.set((ev.clientX - r.left) / r.width * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
-            ray.setFromCamera(mouse, camera); const hs = ray.intersectObjects(hitMeshes, false); return hs.length ? hits[hitMeshes.indexOf(hs[0].object)] : null; }
-        let lastMove = null; cnv.addEventListener('pointermove', (ev) => { lastMove = ev; }); // checked once per frame, not on every mouse event
-        cnv.addEventListener('click', (ev) => { const h = hitAt(ev); if (h && h.kind === 'link') { location.href = h.href; return; }
-            if (h && h.kind === 'card') { const f = h.fold, up = f.target === 0 || (openBox && openBox.fold === f); setOpen(null); if (up) { f.target = 1; propped = f; } return; }
-            setOpen(h ? h.box : null); });
-        const ease = (k) => k * k * (3 - 2 * k);
-        const FROST = new THREE.Color('#111318'), FROST_CLEAR = new THREE.Color('#ffffff'); // propped card: deep frosted glass
-
-        let cur = 0, active = -1; const clock = new THREE.Clock(), v = new THREE.Vector3(), fv = new THREE.Vector3();
-        let onScreen = true; new IntersectionObserver((es) => { onScreen = es[0].isIntersecting; if (!onScreen) banner.classList.remove('on'); }).observe(stage);
-        let pr = Math.min(devicePixelRatio, 1.5), slow = 0, fast = 0;
-        renderer.setAnimationLoop(() => {
-            const raw = clock.getDelta(), dt = Math.min(raw, 0.05);
-            if (!onScreen || document.hidden) return;
-            if (raw > 0.024) { slow++; fast = 0; } else { fast++; slow = Math.max(0, slow - 1); }
-            if (slow > 45 && pr > 1) { pr = Math.max(1, pr - 0.25); renderer.setPixelRatio(pr); resize(); slow = 0; }
-            const target = Math.min(1, Math.max(0, (scrollY - fly.offsetTop) / total()));
-            cur += (target - cur) * Math.min(1, dt * 7);
-            const sc = FROM + cur * (TO - FROM), t = sc / R;
-            const tall = camera.aspect < 0.9, back = tall ? Math.max(0, 1 - cur * 15) * 7 : 0; camera.position.copy(tall ? at(sc - 2 - back, 0, 7.5) : at(sc - 6.5, 0, 9.5)); // phones: closer, so the cards fill the screen
-            camera.up.set(0, Math.cos(t), Math.sin(t));
-            camera.lookAt(tall ? at(sc + 24 - back, 0, 9) : at(sc + 16, 0, 0)); // phones: aim higher, so the empty floor in front drops out of view
-            sun.position.copy(at(sc - 10, -10, 30)); sun.target.position.copy(at(sc + 10));
-            floaters.forEach((m) => { m.rotation.y += dt * m.userData.spin; m.rotation.x += dt * m.userData.spin * 0.5; });
-            tickPattern(dt, sc, clock.elapsedTime);
-            for (const f of facers) { fv.copy(camera.position); f.parent.worldToLocal(fv); // the camera in the word's own frame
-                const a = fv.z > 0.5 ? Math.min(1.25, Math.atan2(fv.y - f.position.y, fv.z)) : 0; f.rotation.x = -a; }
-            banner.classList.toggle('on', cur > 0.002 && sc > WHY_S - 14 && sc < (chapterStart[2] || 1e9) - 4);
-            if (lastMove) { cnv.style.cursor = hitAt(lastMove) ? 'pointer' : ''; lastMove = null; }
-            for (const f of folds) { if (Math.abs(f.target - f.k) < 0.001) continue; f.k += (f.target - f.k) * Math.min(1, dt * 7); f.hinge.rotation.x = PROP * ease(f.k);
-                const e = ease(f.k); f.slab.material.opacity = 0.1 + 0.82 * e; f.slab.material.color.copy(FROST_CLEAR).lerp(FROST, e); }
-            for (const b of boxes) { const br = b.br; if (!br || !br.visible) continue;
-                const u = br.userData; if (u.dir > 0 && b.fold.k < 0.6) continue; // the card folds down first, then the hologram appears
-                u.k = Math.min(1, Math.max(0, u.k + u.dir * dt * 3)); if (u.k <= 0) { br.visible = false; continue; }
-                const e = ease(u.k); u.note.material.opacity = e; u.sh.material.opacity = 0.5 * e; br.scale.setScalar(0.7 + 0.3 * e);
-                br.position.y = u.y - (1 - e) * 1.2 + Math.sin(clock.elapsedTime * 1.6 + b.x) * 0.12; }
-            bar.style.height = (cur * 100) + '%'; hud.style.opacity = cur < 0.015 ? 1 : 0;
-            let now = 0; chapterStart.forEach((c, i) => { if (sc > c - 10) now = i; });
-            if (now !== active) { active = now; dotXY = null; links.forEach((a, k) => a.classList.toggle('on', k === now)); }
-            renderer.render(scene, camera);
-
-            // callouts for the current chapter: label left of the card corner, line from the index dot
-            if (!lsz) measure();
-            if (!dotXY) { const dot = links[active].querySelector('i').getBoundingClientRect(), st = stage.getBoundingClientRect(); dotXY = [dot.left + dot.width / 2 - st.left, dot.top + dot.height / 2 - st.top, stage.clientWidth, stage.clientHeight]; }
-            const [ox, oy, W2, H2] = dotXY;
-            let paths = '';
-            labels.forEach((l, k) => {
-                const el = labelEls[k]; v.copy(l.anchor).project(camera);
-                let x = (v.x + 1) / 2 * W2, y = (1 - v.y) / 2 * H2; const ahead = l.s - sc;
-                const show = l.chapter === active && v.z < 1 && ahead > 4 && ahead < 40 && y > 140 && y < H2 - 20
-                    && !(x - lsz[k][0] - 10 < 240 && y > H2 - 300); // keep labels off the menu and the chapter list
-                const S = lstate[k], o = show ? 1 : 0; if (S.o !== o) { el.style.opacity = o; S.o = o; }
-                if (!show) return;
-                const tr = `translate(${Math.round(x - lsz[k][0] - 10)}px, ${Math.round(y - lsz[k][1])}px)`; if (S.tr !== tr) { el.style.transform = tr; S.tr = tr; }
-                const lx = Math.round(x - lsz[k][0] - 10), ly = Math.round(y); x = Math.round(x); y = Math.round(y);
-                paths += `<path d="M${ox},${oy} C${ox + 120},${oy} ${lx - 120},${ly} ${lx},${ly}" /><path d="M${lx},${ly} L${x},${y}" /><circle cx="${x}" cy="${y}" r="3" />`;
-            });
-            if (paths !== lastPaths) { overlay.innerHTML = paths; lastPaths = paths; }
-        });
+  /* ---------- count-up ---------- */
+  function fmtCount(el, val){
+    var dec = parseInt(el.getAttribute("data-dec") || "0", 10);
+    var prefix = (el.getAttribute("data-prefix") || "").replace("&lt;","<");
+    var suffix = el.getAttribute("data-suffix") || "";
+    el.textContent = prefix + val.toFixed(dec) + suffix;
+  }
+  function countUp(el){
+    var target = parseFloat(el.getAttribute("data-count"));
+    if (reduced){ fmtCount(el, target); return; }
+    var start = null, dur = 1500;
+    function step(ts){
+      if (!start) start = ts;
+      var p = Math.min((ts - start) / dur, 1);
+      var eased = 1 - Math.pow(1 - p, 3);
+      fmtCount(el, target * eased);
+      if (p < 1) requestAnimationFrame(step);
     }
-    </script>
-    <footer>
-        <div class="container">
-            <div class="footer-grid">
-                <div class="footer-brand">
-                    <a href="/" class="logo"><span class="agent">AGENT</span><span class="ized">IZED</span></a>
-                    <p>Agentic Business Transformation for the Mid-Market.</p>
-                </div>
-                <div><h4>Company</h4><ul><li><a href="/solutions">Solutions</a></li><li><a href="/consulting">Consulting</a></li><li><a href="/platform">Platform</a></li><li><a href="/governance">Governance</a></li><li><a href="/about">About</a></li><li><a href="/faq">FAQ</a></li></ul></div>
-                <div><h4>Authority</h4><ul><li><a href="/consulting#results">Results</a></li><li><a href="/articles">Articles</a></li><li><a href="/articles#guides">AI Consulting Rankings</a></li><li><a href="/book">Book</a></li><li><a href="/resources">Resources</a></li><li><a href="/about#speaking">Speaking</a></li></ul></div>
-                <div><h4>Get in touch</h4><ul><li><a href="/scorecard">Free AI Scorecard</a></li><li><a href="/assessment">Agentic Value Assessment</a></li><li><a href="/contact">Contact</a></li></ul></div>
-                <div><h4>For AI Agents</h4><ul><li><a href="/llms.txt">llms.txt</a></li></ul></div>
-            </div>
-            <div class="footer-bottom">
-                <span>Copyright 2026 Agentized. All rights reserved.</span>
-                <span></span>
-            </div>
-        </div>
-    </footer>
+    requestAnimationFrame(step);
+  }
+  var cio = new IntersectionObserver(function(entries){
+    entries.forEach(function(en){
+      if (en.isIntersecting){ countUp(en.target); cio.unobserve(en.target); }
+    });
+  }, { threshold: 0.5 });
+  document.querySelectorAll(".count").forEach(function(el){ cio.observe(el); });
 
-    <script defer src="script.js?v=55"></script>
-    <script defer src="/_vercel/insights/script.js"></script>
+  /* ---------- playbook: pinned horizontal scroll (desktop) ---------- */
+  var pin = document.getElementById("pbPin");
+  var track = document.getElementById("pbTrack");
+  var barFill = document.getElementById("pbBarFill");
+  var cards = Array.prototype.slice.call(track.querySelectorAll("[data-step]"));
+  function isDesktopPb(){ return window.innerWidth > 880; }
+  function pbMetrics(){
+    var overflow = Math.max(track.scrollWidth - track.clientWidth, 0);
+    return { overflow: overflow };
+  }
+  function layoutPin(){
+    if (isDesktopPb() && !reduced){
+      var m = pbMetrics();
+      pin.style.height = "calc(100vh + " + m.overflow + "px)";
+    } else {
+      pin.style.height = "";
+      track.style.transform = "";
+      cards.forEach(function(c){ c.classList.add("active"); });
+      if (barFill) barFill.style.width = "100%";
+    }
+  }
+  function onScrollPb(){
+    if (!isDesktopPb() || reduced) return;
+    var rect = pin.getBoundingClientRect();
+    var total = pin.offsetHeight - window.innerHeight;
+    var p = Math.min(Math.max(-rect.top / Math.max(total, 1), 0), 1);
+    var m = pbMetrics();
+    track.style.transform = "translateX(" + (-p * m.overflow) + "px)";
+    if (barFill) barFill.style.width = (p * 100).toFixed(1) + "%";
+    var idx = Math.min(cards.length - 1, Math.floor(p * cards.length * 1.15));
+    cards.forEach(function(c, i){
+      c.classList.toggle("active", i <= idx);
+      c.classList.toggle("hot", i === 2 && idx >= 2);
+    });
+  }
+
+  /* ---------- departments: tabs + animated agent feed ---------- */
+  var ICONS = {
+    sales: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>',
+    cs: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 12.6 12 20l-7.5-7.4A5 5 0 1 1 12 6.2a5 5 0 1 1 7.5 6.4Z"/></svg>',
+    mkt: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-6-4 14-6-4-2 5-2-1 1-6-5-2Z"/></svg>',
+    ops: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="12" r="2.5"/><path d="M8 7l7.5 3.5M8 17l7.5-3.5"/></svg>',
+    fin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 12h.01M18 12h.01"/></svg>',
+    lead: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5 5-2Z"/></svg>'
+  };
+  var DEPTS = {
+    sales: {
+      label: "Sales", icon: "sales",
+      title: "Every lead answered, every rep prepared",
+      agents: [
+        { name: "Every lead answered in under 2 minutes", body: "<b>Instant Lead Responder</b> replies, qualifies and books the meeting, day or night.", res: "The 2 a.m. enquiry gets a 2 a.m. answer" },
+        { name: "Lost deals back in play", body: "<b>Dormant Pipeline Reactivator</b> finds closed-lost deals where the reason changed, and drafts the email to reopen them." },
+        { name: "Every rep walks in prepared", body: "<b>Pre-Call Brief</b> writes a one-page brief on the account and the people before every call.", res: "New reps briefed like senior reps" },
+        { name: "No proposal goes quiet", body: "<b>Multi-Touch Follow-Up</b> follows up on every lead, quote and proposal until someone answers." }
+      ],
+      side: ["Lead Responder", "Pre-Call Brief", "Pipeline Reactivator", "Follow-Up"],
+      msgs: [
+        { av: "LR", name: "Lead Responder", tag: "#sales", warm: false, text: "New demo request from Dana Ortiz, VP Ops at Northwind (60 people). Replied in 48 seconds and qualified her.", done: "Meeting booked, Tue 2:30 PM" },
+        { av: "PB", name: "Pre-Call Brief", tag: "prep", warm: true, text: "Brief is ready for the Northwind call: their last two quarters, the hiring freeze, and who signs off over $50k.", done: "Brief sent to the rep" },
+        { av: "PR", name: "Pipeline Reactivator", tag: "archive", warm: true, text: "Northwind went closed-lost in March over timing. Their new budget year starts next month. Draft reopening email is waiting for your OK.", done: "Draft ready, nothing sent" }
+      ]
+    },
+    cs: {
+      label: "Customer success", icon: "cs",
+      title: "Every customer heard, no renewal a surprise",
+      agents: [
+        { name: "Every ticket triaged in minutes", body: "<b>Ticket Triage</b> reads, tags and routes every request, and drafts the first reply for the easy half.", res: "First response in minutes, not hours" },
+        { name: "Onboarding that runs itself", body: "<b>Onboarding Runner</b> chases the documents, bookings and check-ins a new customer owes you, so nothing stalls." },
+        { name: "Renewals flagged early", body: "<b>Renewal Watch</b> spots quiet accounts 60 days out and drafts the save play before the renewal date arrives." },
+        { name: "Every complaint summarised", body: "<b>Voice of Customer</b> turns a week of tickets and calls into one page: what is broken, what it is costing, what to fix first." }
+      ],
+      side: ["Ticket Triage", "Onboarding Runner", "Renewal Watch", "Voice of Customer"],
+      msgs: [
+        { av: "TT", name: "Ticket Triage", tag: "#support", warm: false, text: "14 new tickets sorted. 9 drafted replies are ready; 2 are angry and flagged for a human first.", done: "Queue clear by 9:05 AM" },
+        { av: "RW", name: "Renewal Watch", tag: "retention", warm: true, text: "Harborline has gone quiet: logins down 40% in 30 days, renewal in 58 days. Save-play draft is ready for review.", done: "Flagged 60 days early" },
+        { av: "OR", name: "Onboarding Runner", tag: "onboarding", warm: true, text: "New customer checklist is 6 of 7. The one missing item is their signed DPA; a polite chase is drafted, waiting for your OK.", done: "Nothing sent without approval" }
+      ]
+    },
+    mkt: {
+      label: "Marketing", icon: "mkt",
+      title: "One idea becomes a week of content",
+      agents: [
+        { name: "Every asset repurposed", body: "<b>Content Repurposer</b> turns one webinar, call or article into posts, clips briefs and a newsletter section, in your voice.", res: "One recording, a week of output" },
+        { name: "Campaigns briefed in an hour", body: "<b>Campaign Briefer</b> pulls last campaign's numbers, the audience and the offer into a brief a freelancer can run with." },
+        { name: "Lists that clean themselves", body: "<b>List Hygiene</b> dedupes, enriches and re-segments your contacts weekly, so sends land on real people." },
+        { name: "Competitors watched for you", body: "<b>Market Watch</b> tracks competitor launches, pricing and messaging, and sends a Monday digest of what changed." }
+      ],
+      side: ["Content Repurposer", "Campaign Briefer", "List Hygiene", "Market Watch"],
+      msgs: [
+        { av: "CR", name: "Content Repurposer", tag: "#content", warm: false, text: "Tuesday's webinar is now 5 posts, 3 clip briefs and a newsletter draft, all in your voice. Ready in the drafts folder.", done: "Drafts ready, nothing posted" },
+        { av: "MW", name: "Market Watch", tag: "intel", warm: true, text: "Competitor update: Aldgate dropped their entry price 15% and launched a partner program. Full digest is in Command.", done: "Monday digest delivered" },
+        { av: "LH", name: "List Hygiene", tag: "data", warm: true, text: "Weekly clean done: 212 duplicates merged, 96 contacts re-segmented. Bounce risk on the next send is down.", done: "List ready to send" }
+      ]
+    },
+    ops: {
+      label: "Operations", icon: "ops",
+      title: "Meetings end, the work is already assigned",
+      agents: [
+        { name: "Meetings become tasks", body: "<b>Meeting-to-Tasks</b> reads the call notes and creates the tasks, owners and deadlines before anyone leaves the room.", res: "No decision dies in a notebook" },
+        { name: "Inbox at zero, daily", body: "<b>Inbox Triage</b> sorts the shared inbox, drafts the routine replies, and surfaces only what needs a decision." },
+        { name: "SOPs that run on rails", body: "<b>SOP Runner</b> walks recurring processes step by step, checks each one off, and flags where a human has to step in." },
+        { name: "Reports that write themselves", body: "<b>Weekly Pack</b> assembles the numbers your Monday meeting needs, from the systems they already live in." }
+      ],
+      side: ["Meeting-to-Tasks", "Inbox Triage", "SOP Runner", "Weekly Pack"],
+      msgs: [
+        { av: "MT", name: "Meeting-to-Tasks", tag: "#ops", warm: false, text: "Ops call ended 4 minutes ago. 7 tasks created with owners and deadlines; 2 decisions logged to Command.", done: "Tasks assigned" },
+        { av: "IT", name: "Inbox Triage", tag: "inbox", warm: true, text: "Shared inbox: 63 in, 41 drafted, 5 need a decision. The supplier dispute is on top, with the thread summarised.", done: "5 decisions waiting" },
+        { av: "SR", name: "SOP Runner", tag: "process", warm: true, text: "Month-start checklist is 11 of 13. Step 12 needs a bank login only you have. Everything else is done and logged.", done: "Flagged at the human step" }
+      ]
+    },
+    fin: {
+      label: "Finance", icon: "fin",
+      title: "Invoices chased, month-end assembled",
+      agents: [
+        { name: "Every invoice chased politely", body: "<b>Invoice Chaser</b> follows overdue invoices on a schedule, firm but human, and stops the moment payment lands.", res: "Overdues touched every week" },
+        { name: "Expenses categorised as they land", body: "<b>Expense Sorter</b> reads receipts, matches them to projects and files them where your accountant expects them." },
+        { name: "Month-end pack, assembled", body: "<b>Month-End Pack</b> gathers the P&L inputs, flags the anomalies and drafts the commentary for your review." },
+        { name: "Cash position, every Monday", body: "<b>Cash Watch</b> sends one number and one paragraph: what came in, what is owed, what needs a decision." }
+      ],
+      side: ["Invoice Chaser", "Expense Sorter", "Month-End Pack", "Cash Watch"],
+      msgs: [
+        { av: "IC", name: "Invoice Chaser", tag: "#finance", warm: false, text: "Invoice 1187 is 12 days overdue ($18,400). Second chase is drafted in your usual tone, waiting for your OK.", done: "Draft ready, nothing sent" },
+        { av: "MP", name: "Month-End Pack", tag: "close", warm: true, text: "November pack is assembled. One anomaly: freight costs up 31% against October, flagged with the three invoices behind it.", done: "Anomaly flagged" },
+        { av: "CW", name: "Cash Watch", tag: "cash", warm: true, text: "Monday position: $212k in, $96k committed, 2 invoices past 30 days. Details and the two decisions are in Command.", done: "Digest delivered 7:00 AM" }
+      ]
+    },
+    lead: {
+      label: "Leadership", icon: "lead",
+      title: "The whole company, one page, every morning",
+      agents: [
+        { name: "A digest that respects your time", body: "<b>Command Digest</b> reads every department feed and sends one page: what moved, what stalled, what needs you.", res: "One page, 7:00 AM, daily" },
+        { name: "KPIs watched while you sleep", body: "<b>KPI Watch</b> tracks the numbers you named and speaks up only when one moves outside its band." },
+        { name: "Decisions, logged and findable", body: "<b>Decision Log</b> captures what was decided, by whom, and why, so the same debate never happens twice." },
+        { name: "Board pack without the scramble", body: "<b>Board Pack</b> assembles the monthly numbers, wins and risks into the deck format your board already knows." }
+      ],
+      side: ["Command Digest", "KPI Watch", "Decision Log", "Board Pack"],
+      msgs: [
+        { av: "CD", name: "Command Digest", tag: "#leadership", warm: false, text: "Morning page: pipeline up, one renewal at risk, freight costs flagged by Finance. Three items need you; the rest is handled.", done: "Delivered 7:00 AM" },
+        { av: "KW", name: "KPI Watch", tag: "kpi", warm: true, text: "Response time moved outside its band yesterday: 4.1 hrs against a 2 hr standard. The two tickets behind it are linked.", done: "Flagged with the cause" },
+        { av: "DL", name: "Decision Log", tag: "record", warm: true, text: "Logged: Aldgate pricing response approved by you at 9:42, with the reasoning from the call. Searchable from now on.", done: "On the record" }
+      ]
+    }
+  };
+  var tabsEl = document.getElementById("deptTabs");
+  var panelEl = document.getElementById("deptPanel");
+  var keys = Object.keys(DEPTS);
+  keys.forEach(function(k, i){
+    var d = DEPTS[k];
+    var b = document.createElement("button");
+    b.className = "tab" + (i === 0 ? " active" : "");
+    b.setAttribute("role", "tab");
+    b.setAttribute("data-dept", k);
+    b.innerHTML = ICONS[d.icon] + "<span>" + d.label + "</span>";
+    b.addEventListener("click", function(){ selectDept(k, true); });
+    tabsEl.appendChild(b);
+  });
+  var feedTimer = null;
+  function renderPanel(k){
+    var d = DEPTS[k];
+    var rows = d.agents.map(function(a){
+      return '<div class="agent-row"><b>' + a.name + '</b><p>' + a.body + '</p>' +
+        (a.res ? '<span class="res">' + a.res + '</span>' : '') + '</div>';
+    }).join("");
+    var side = d.side.map(function(s, i){
+      var init = s.split(" ").map(function(w){ return w[0]; }).slice(0, 2).join("");
+      return '<div class="side-agent' + (i === 0 ? " on" : "") + '"><span class="av">' + init + '</span>' + s + '</div>';
+    }).join("");
+    var msgs = d.msgs.map(function(m, i){
+      return '<div class="msg" style="animation-delay:' + (0.55 + i * 1.15) + 's">' +
+        '<div class="msg-head"><span class="av' + (m.warm ? " warm" : "") + '">' + m.av + '</span><b>' + m.name + '</b><span class="tag">' + m.tag + '</span></div>' +
+        '<p>' + m.text + '</p><span class="done">✓ ' + m.done + '</span></div>';
+    }).join("");
+    panelEl.innerHTML =
+      '<div class="dept-left"><h3>' + d.title + '</h3>' + rows + '</div>' +
+      '<div class="feed" role="img" aria-label="Illustrative Agentized Command feed for ' + d.label + '">' +
+        '<div class="feed-head"><span class="feed-dots"><i></i><i></i><i></i></span><b>#' + k + '</b><span class="chan">· Your company</span><span class="live"><i></i>Live</span></div>' +
+        '<div class="feed-body"><aside class="feed-side"><h5>AGENTS</h5>' + side + '</aside>' +
+        '<div class="feed-main">' + msgs + '<div class="typing" id="feedTyping"><i></i><i></i><i></i></div></div></div>' +
+        '<div class="feed-foot"><span>Illustrative example. Names and numbers are made up.</span><span>Every send waits for a person&rsquo;s OK</span></div>' +
+      '</div>';
+  }
+  function playPanel(){
+    panelEl.classList.remove("play", "swap");
+    void panelEl.offsetWidth;
+    panelEl.classList.add("play", "swap");
+    var typing = document.getElementById("feedTyping");
+    if (typing && !reduced){
+      typing.style.display = "none";
+      setTimeout(function(){ typing.style.display = "flex"; }, 4200);
+      setTimeout(function(){ typing.style.display = "none"; }, 5600);
+    }
+  }
+  function selectDept(k, restart){
+    tabsEl.querySelectorAll(".tab").forEach(function(t){
+      t.classList.toggle("active", t.getAttribute("data-dept") === k);
+    });
+    renderPanel(k);
+    playPanel();
+    if (feedTimer) clearInterval(feedTimer);
+    if (!reduced) feedTimer = setInterval(playPanel, 9500);
+  }
+  var deptSeen = false;
+  var dio = new IntersectionObserver(function(entries){
+    entries.forEach(function(en){
+      if (en.isIntersecting && !deptSeen){ deptSeen = true; selectDept("sales", false); dio.disconnect(); }
+      if (!en.isIntersecting && feedTimer){ clearInterval(feedTimer); feedTimer = null; }
+    });
+  }, { threshold: 0.2 });
+  renderPanel("sales");
+  dio.observe(panelEl);
+
+  /* ---------- estimator ---------- */
+  var people = document.getElementById("estPeople");
+  var hours = document.getElementById("estHours");
+  var rate = document.getElementById("estRate");
+  var outPeople = document.getElementById("outPeople");
+  var outHours = document.getElementById("outHours");
+  var outRate = document.getElementById("outRate");
+  var totalEl = document.getElementById("reportTotal");
+  var subEl = document.getElementById("reportSub");
+  var fills = Array.prototype.slice.call(document.querySelectorAll(".bar-fill"));
+  var vals = Array.prototype.slice.call(document.querySelectorAll("[data-val]"));
+  var footEl = document.getElementById("reportFoot");
+  var shownTotal = 0, totalAnim = null;
+  function usd(n){ return "$" + Math.round(n).toLocaleString("en-US"); }
+  function tweenTotal(to){
+    if (reduced){ shownTotal = to; totalEl.textContent = usd(to); return; }
+    if (totalAnim) cancelAnimationFrame(totalAnim);
+    var from = shownTotal, start = null;
+    function step(ts){
+      if (!start) start = ts;
+      var p = Math.min((ts - start) / 700, 1);
+      var eased = 1 - Math.pow(1 - p, 3);
+      shownTotal = from + (to - from) * eased;
+      totalEl.textContent = usd(shownTotal);
+      if (p < 1) totalAnim = requestAnimationFrame(step);
+    }
+    totalAnim = requestAnimationFrame(step);
+  }
+  function updateEst(animateBars){
+    var p = +people.value, h = +hours.value, r = +rate.value;
+    outPeople.textContent = p;
+    outHours.textContent = h + " hrs";
+    outRate.textContent = "$" + r;
+    var hrsYear = p * h * 52;
+    var total = hrsYear * r;
+    tweenTotal(total);
+    subEl.textContent = "of repetitive work on the table per year · " + hrsYear.toLocaleString("en-US") + " hours across " + p + " people";
+    fills.forEach(function(f){
+      var share = parseFloat(f.getAttribute("data-share"));
+      f.style.width = (share * 100).toFixed(0) + "%";
+    });
+    vals.forEach(function(v){
+      var share = parseFloat(v.getAttribute("data-val"));
+      v.textContent = usd(total * share) + "/yr";
+    });
+    var low = total * 0.4, high = total * 0.6;
+    footEl.textContent = "Agents typically take on 40–60% of this work once running: roughly " + usd(low) + "–" + usd(high) + " a year of capacity back.";
+  }
+  [people, hours, rate].forEach(function(inp){ inp.addEventListener("input", function(){ updateEst(false); }); });
+  var eio = new IntersectionObserver(function(entries){
+    entries.forEach(function(en){
+      if (en.isIntersecting){ updateEst(true); eio.disconnect(); }
+    });
+  }, { threshold: 0.3 });
+  fills.forEach(function(f){ f.style.width = "0%"; });
+  totalEl.textContent = "$0";
+  eio.observe(document.getElementById("reportCard"));
+
+  /* ---------- FAQ accordion ---------- */
+  document.querySelectorAll(".faq-item").forEach(function(item){
+    var q = item.querySelector(".faq-q");
+    var a = item.querySelector(".faq-a");
+    q.addEventListener("click", function(){
+      var open = item.classList.contains("open");
+      document.querySelectorAll(".faq-item.open").forEach(function(o){
+        o.classList.remove("open");
+        o.querySelector(".faq-a").style.maxHeight = "0px";
+        o.querySelector(".faq-q").setAttribute("aria-expanded", "false");
+      });
+      if (!open){
+        item.classList.add("open");
+        a.style.maxHeight = a.scrollHeight + "px";
+        q.setAttribute("aria-expanded", "true");
+      }
+    });
+  });
+
+  /* ---------- sticky pill ---------- */
+  var pill = document.getElementById("stickyPill");
+  var pillDismissed = false;
+  document.getElementById("pillClose").addEventListener("click", function(){
+    pillDismissed = true; pill.classList.remove("show");
+  });
+  pill.querySelector("a.btn").addEventListener("click", function(){ pill.classList.remove("show"); });
+  function onScrollPill(){
+    if (pillDismissed) return;
+    var past = window.scrollY > window.innerHeight * 1.1;
+    var nearEnd = window.innerHeight + window.scrollY > document.body.scrollHeight - 500;
+    pill.classList.toggle("show", past && !nearEnd);
+  }
+
+  /* ---------- scroll driver ---------- */
+  var ticking = false;
+  function onScroll(){
+    onScrollNav(); onScrollHero(); onScrollPb(); onScrollPill();
+    ticking = false;
+  }
+  window.addEventListener("scroll", function(){
+    if (!ticking){ ticking = true; requestAnimationFrame(onScroll); }
+  }, { passive: true });
+  window.addEventListener("resize", function(){ layoutPin(); onScroll(); });
+  layoutPin();
+  onScroll();
+  /* first step active from the start */
+  if (cards.length) cards[0].classList.add("active");
+})();
+</script>
+<script defer src="/_vercel/insights/script.js"></script>
 </body>
-
 </html>

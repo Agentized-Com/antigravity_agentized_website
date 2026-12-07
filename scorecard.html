@@ -34,7 +34,8 @@
     <title>Where AI Actually Pays — 7-Point Scorecard | Agentized</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;1,8..60,400;1,8..60,500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/chrome.css?v=1" />
     <script>
       // Vercel Web Analytics custom events (Pro plan). Queue calls until /_vercel/insights/script.js loads.
       window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
@@ -42,30 +43,30 @@
     </script>
     <style>
       :root {
-        --navy: #0b1d33;
-        --navy-2: #0d2240;
-        --navy-line: #24405f;
-        --orange: #f26a1b;
-        --orange-dark: #c24e08;
-        --orange-soft: #fdebdd;
-        --blue: #1e7fe0;
-        --blue-soft: #e3effb;
-        --grey: #8ca0b3;
-        --grey-soft: #eef2f6;
-        --steel: #9fb8d0;
-        --ink: #16222e;
-        --text: #2a3a49;
-        --muted: #5a6e80;
-        --line: #e3eaf1;
-        --page: #f5f7fa;
+        --navy: #0E2A1D;
+        --navy-2: #17402C;
+        --navy-line: #2B5A41;
+        --orange: #EE5F27;
+        --orange-dark: #C94A17;
+        --orange-soft: #FBE3CF;
+        --blue: #2E7CD6;
+        --blue-soft: #E1ECF8;
+        --grey: #8FA295;
+        --grey-soft: #ECEFEA;
+        --steel: #A9C2B2;
+        --ink: #152219;
+        --text: #3E4A42;
+        --muted: #6B7A70;
+        --line: #DCDDD2;
+        --page: #EFEFE6;
         --card: #ffffff;
-        --radius: 16px;
+        --radius: 26px;
         --shadow: 0 1px 2px rgba(11, 29, 51, 0.06), 0 12px 32px rgba(11, 29, 51, 0.08);
       }
       * { box-sizing: border-box; }
       html { scroll-behavior: smooth; }
       @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { transition: none !important; animation: none !important; } }
-      body { margin: 0; font-family: "Inter", "Helvetica Neue", Arial, sans-serif; background: var(--page); color: var(--text); line-height: 1.55; -webkit-font-smoothing: antialiased; }
+      body { margin: 0; font-family: "Archivo", -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--page); color: var(--text); line-height: 1.55; -webkit-font-smoothing: antialiased; }
       a { color: var(--blue); }
       .wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
       .narrow { max-width: 760px; margin: 0 auto; padding: 0 20px; }
@@ -102,10 +103,10 @@
       .link-btn:hover { color: var(--ink); }
 
       /* Intro */
-      .intro { background: var(--navy); color: #fff; padding: 64px 0 72px; }
+      .intro { background: var(--navy); color: #fff; padding: 150px 0 80px; }
       .intro-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 48px; align-items: center; }
       @media (max-width: 860px) { .intro-grid { grid-template-columns: 1fr; gap: 32px; } }
-      .intro h1 { margin: 0; font-size: clamp(2.2rem, 5.5vw, 3.6rem); line-height: 1.05; font-weight: 800; letter-spacing: -0.02em; }
+      .intro h1 { margin: 0; font-family: "Source Serif 4", Georgia, serif; font-size: clamp(2.4rem, 5.5vw, 3.9rem); line-height: 1.06; font-weight: 500; letter-spacing: -0.015em; }
       .intro h1 span { color: var(--orange); display: block; }
       .intro .lede { font-size: clamp(1.05rem, 2.2vw, 1.2rem); color: #c9d8e8; margin: 20px 0 28px; max-width: 560px; }
       .intro-actions { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
@@ -234,19 +235,32 @@
     </style>
   </head>
   <body>
-    <header class="site-head">
-      <div class="wrap">
-        <a class="brand" href="/" aria-label="Agentized home">
-          <img src="/Images/agentized-mark.png" alt="" width="40" height="40" />
-          <span class="wordmark">AGENTIZED<span class="dot">.</span></span>
-        </a>
-        <nav class="head-links" aria-label="Site">
-          <a class="plain" href="/consulting">Consulting</a>
-          <a class="plain" href="/book">Book</a>
-          <a class="btn btn-orange btn-sm" href="https://www.agentized.com/assessment">Apply for the Assessment</a>
+    <header class="site-nav" id="topnav">
+      <div class="nav-in">
+        <a class="logo" href="/" aria-label="Agentized home"><img src="/agentized-logo.webp" alt="Agentized" width="1138" height="168"></a>
+        <nav class="links" aria-label="Primary">
+          <a href="/solutions">Solutions <span class="car">&#9662;</span></a>
+          <a href="/#departments">Agents <span class="car">&#9662;</span></a>
+          <a href="/book">The Book <span class="badge-new">NEW</span></a>
+          <a href="/#principles">Principles</a>
+          <a href="/faq">FAQ</a>
         </nav>
+        <button class="nav-toggle" aria-label="Open menu" aria-expanded="false">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+        <div class="nav-cta">
+          <a class="btn btn-ghost-w" href="/assessment">Get assessment</a>
+          <a class="btn btn-white" href="/book">Book call</a>
+        </div>
       </div>
-      <div class="split-rule" aria-hidden="true"><div class="o"></div><div class="b"></div></div>
+      <div class="mobile-menu">
+        <a href="/solutions">Solutions</a>
+        <a href="/#departments">Agents</a>
+        <a href="/book">The Book</a>
+        <a href="/#principles">Principles</a>
+        <a href="/faq">FAQ</a>
+        <a href="/assessment">Get assessment</a>
+      </div>
     </header>
 
     <main>
@@ -335,19 +349,53 @@
       </section>
     </main>
 
-    <footer>
-      <div class="split-rule" aria-hidden="true"><div class="b"></div><div class="o"></div></div>
-      <div class="wrap">
-        <span class="fbrand">AGENTIZED</span>
-        <nav class="foot-links" aria-label="Footer">
-          <a href="/">agentized.com</a>
-          <a href="/consulting">Consulting</a>
-          <a href="/faq">FAQ</a>
-          <a href="https://www.agentized.com/assessment">Apply for the Assessment</a>
-          <a href="/downloads/where-ai-actually-pays-checklist.pdf" download data-pdf="footer">Download the checklist</a>
-        </nav>
+    <footer class="site-foot">
+  <div class="foot-wrap">
+    <div class="foot-grid">
+      <div>
+        <a class="logo" href="/" aria-label="Agentized home"><img src="/agentized-logo.webp" alt="Agentized" width="1138" height="168" loading="lazy"></a>
+        <p class="foot-tag">AI agents and implementation for companies that run on people, not code. Assessment first. Built on your stack. Yours to keep.</p>
       </div>
-    </footer>
+      <div class="foot-cols">
+        <div>
+          <h5>SOLUTIONS</h5>
+          <a href="/assessment">Agentic Value Assessment</a>
+          <a href="/#playbook">Implementation playbook</a>
+          <a href="/#departments">Agents by department</a>
+          <a href="/consulting">Consulting</a>
+          <a href="/platform">Platform</a>
+          <a href="/governance">Governance</a>
+        </div>
+        <div>
+          <h5>RESOURCES</h5>
+          <a href="/book">AGENT SHOCK, the book</a>
+          <a href="/articles">Articles</a>
+          <a href="/articles#guides">AI Consulting Rankings</a>
+          <a href="/resources">Resources</a>
+          <a href="/#principles">Operating principles</a>
+          <a href="/faq">FAQ</a>
+        </div>
+        <div>
+          <h5>START</h5>
+          <a href="/book">Book a call</a>
+          <a href="/assessment">Get assessment</a>
+          <a href="/scorecard">Free AI Scorecard</a>
+          <a href="/contact">Contact</a>
+        </div>
+        <div>
+          <h5>COMPANY</h5>
+          <a href="/about">About</a>
+          <a href="/consulting#results">Results</a>
+          <a href="/about#speaking">Speaking</a>
+        </div>
+      </div>
+    </div>
+    <div class="foot-base">
+      <span>&copy; 2026 Agentized. All rights reserved.</span>
+      <span>Home of AGENT SHOCK and Agentized Command.</span>
+    </div>
+  </div>
+</footer>
 
     <script>
       var POINTS = [
@@ -518,5 +566,6 @@
       if (scores.some(function (s) { return s !== null; })) $("start-btn").textContent = "Continue the scorecard";
     </script>
     <script defer src="/_vercel/insights/script.js"></script>
+      <script defer src="/site-nav.js?v=1"></script>
   </body>
 </html>

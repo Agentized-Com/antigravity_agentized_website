@@ -1,0 +1,71 @@
+/* Site header and footer for every page except the homepage, which carries the same styles inline.
+   Copied from the homepage design; everything is scoped to .site-nav / .site-foot so it can't clash with page styles. */
+
+header.site-nav {
+    position: fixed; inset: 0 0 auto 0; z-index: 60;
+    color: #fff;
+    font-family: "Archivo", -apple-system, "Segoe UI", Roboto, sans-serif; line-height: 1.5;
+    transition: background .45s ease, box-shadow .45s ease, color .45s ease;
+}
+.site-nav .nav-in { max-width: 1280px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; gap: 28px; }
+.site-nav .logo { display: inline-flex; align-items: center; text-decoration: none; line-height: 0; flex: none; }
+.site-nav .logo img { height: 32px; width: auto; display: block; max-width: none; }
+.site-nav nav.links { display: flex; gap: 30px; margin-left: auto; align-items: center; }
+.site-nav nav.links a {
+    color: inherit; text-decoration: none; font-size: .92rem; font-weight: 600; opacity: .92;
+    display: inline-flex; align-items: center; min-height: 2.25rem; padding: 0; border: 0;
+}
+.site-nav nav.links a:hover { opacity: 1; }
+.site-nav .car { font-size: .65rem; margin-left: 5px; opacity: .7; }
+.site-nav .badge-new { background: #E4572E; color: #fff; font-size: .6rem; font-weight: 800; letter-spacing: .06em; padding: 2px 6px; border-radius: 5px; margin-left: 7px; vertical-align: 2px; }
+.site-nav .nav-cta { display: flex; gap: 10px; margin-left: 8px; flex-shrink: 0; }
+.site-nav .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+    font-family: inherit; font-weight: 700; font-size: .95rem; line-height: 1.5; text-decoration: none;
+    padding: 11px 22px; min-height: 2.25rem; border-radius: 13px; border: 1px solid transparent; cursor: pointer; white-space: nowrap;
+    transition: transform .25s ease, background .25s ease, color .25s ease, border-color .25s ease;
+}
+.site-nav .btn:hover { transform: translateY(-1px); }
+.site-nav .btn-ghost-w { border-color: rgba(255,255,255,.55); color: #fff; background: rgba(255,255,255,.06); backdrop-filter: blur(6px); }
+.site-nav .btn-white { background: #fff; color: #12271B; }
+.site-nav.scrolled, .site-nav.solid { background: color-mix(in srgb, #EFEFE6 88%, transparent); backdrop-filter: blur(14px); color: #152219; box-shadow: 0 1px 0 rgba(21,34,25,.12); }
+.site-nav.scrolled .btn-ghost-w, .site-nav.solid .btn-ghost-w { border-color: rgba(21,34,25,.12); color: #152219; background: transparent; backdrop-filter: none; }
+.site-nav.scrolled .btn-white, .site-nav.solid .btn-white { background: #17402C; color: #fff; }
+.site-nav .nav-toggle { display: none; margin-left: auto; background: none; border: 0; color: inherit; cursor: pointer; padding: 8px; min-height: 2.25rem; }
+.site-nav .mobile-menu { display: none; }
+/* pages without a dark header under the nav start below it */
+.site-nav.solid + * { margin-top: 72px; }
+[id] { scroll-margin-top: 84px; }
+
+@media (max-width: 880px) {
+    .site-nav nav.links { display: none; }
+    .site-nav .nav-cta .btn-ghost-w { display: none; }
+    .site-nav .nav-toggle { display: block; }
+    .site-nav.open { background: #0B2016; color: #fff; }
+    .site-nav.open .btn-white { background: #fff; color: #12271B; }
+    .site-nav.open .mobile-menu { display: flex; flex-direction: column; gap: 4px; padding: 6px 24px 22px; }
+    .site-nav .mobile-menu a { color: inherit; text-decoration: none; font-weight: 600; padding: 12px 4px; border-top: 1px solid rgba(255,255,255,.14); min-height: 3rem; display: flex; align-items: center; }
+}
+@media (max-width: 540px) {
+    .site-nav .logo img { height: 25px; }
+    .site-nav .nav-in { gap: 14px; }
+}
+
+footer.site-foot {
+    background: #0B2016; color: rgba(242,246,240,.75); padding: 64px 0 40px;
+    font-family: "Archivo", -apple-system, "Segoe UI", Roboto, sans-serif; line-height: 1.5;
+}
+.site-foot .foot-wrap { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+.site-foot .foot-grid { display: flex; justify-content: space-between; gap: 40px; flex-wrap: wrap; }
+.site-foot .logo { display: inline-flex; line-height: 0; }
+.site-foot .logo img { height: 42px; width: auto; display: block; max-width: none; }
+.site-foot .foot-tag { margin: 12px 0 0; max-width: 34ch; font-size: .92rem; line-height: 1.55; color: inherit; }
+.site-foot .foot-cols { display: flex; gap: 70px; flex-wrap: wrap; }
+.site-foot h5 { color: #fff; font-size: .8rem; letter-spacing: .12em; margin: 4px 0 14px; font-weight: 800; font-family: inherit; }
+.site-foot .foot-cols a { display: block; color: inherit; text-decoration: none; padding: 5px 0; font-size: .94rem; min-height: 2rem; }
+.site-foot .foot-cols a:hover { color: #fff; }
+.site-foot .foot-base {
+    border-top: 1px solid rgba(255,255,255,.14); margin-top: 48px; padding-top: 24px;
+    display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; font-size: .82rem; color: rgba(242,246,240,.5);
+}
+@media (max-width: 540px) { .site-foot .logo img { height: 36px; } .site-foot .foot-cols { gap: 36px; } }

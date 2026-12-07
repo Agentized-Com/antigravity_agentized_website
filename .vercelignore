@@ -38,6 +38,12 @@
 # Site assets
 !/style.css
 !/script.js
+!/agentized-logo.webp
+!/home-hero.webp
+!/home-cta.webp
+!/agent-shock-cover.webp
+!/chrome.css
+!/site-nav.js
 !/robots.txt
 !/sitemap.xml
 !/llms-base.txt
