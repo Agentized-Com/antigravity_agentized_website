@@ -611,6 +611,15 @@
   }
 
   /* ---------- responsive ---------- */
+  @media (max-width:1279px){ nav.links{gap:18px} nav.links a{font-size:.86rem} header.nav .nav-in{gap:18px} }
+  @media (max-width:1180px){
+    nav.links{display:none}
+    .nav-cta .btn-ghost-w{display:none}
+    .nav-toggle{display:block}
+    header.nav.open{background:var(--green-ink);color:#fff}
+    header.nav.open .mobile-menu{display:flex;flex-direction:column;gap:4px;padding:6px 24px 22px}
+    .mobile-menu a{text-decoration:none;font-weight:600;padding:12px 4px;border-top:1px solid rgba(255,255,255,.14);min-height:3rem;display:flex;align-items:center}
+  }
   @media (max-width:1020px){
     .masonry{columns:3}
     .book-grid{grid-template-columns:320px 1fr;gap:44px}
@@ -667,11 +676,13 @@
   <div class="nav-in">
     <a class="logo" href="#top" aria-label="Agentized home"><img src="/agentized-logo.webp" alt="Agentized" width="1138" height="168" /></a>
     <nav class="links" aria-label="Primary">
-      <a href="#playbook">Solutions <span class="car">▾</span></a>
-      <a href="#departments">Agents <span class="car">▾</span></a>
-      <a href="#book">The Book <span class="badge-new">NEW</span></a>
-      <a href="#principles">Principles</a>
-      <a href="#faq">FAQ</a>
+      <a href="/solutions">Solutions</a>
+      <a href="/consulting">Consulting</a>
+      <a href="/platform">Platform</a>
+      <a href="/articles">Articles</a>
+      <a href="/book">The Book <span class="badge-new">NEW</span></a>
+      <a href="/about">About</a>
+      <a href="/faq">FAQ</a>
     </nav>
     <button class="nav-toggle" id="navToggle" aria-label="Open menu" aria-expanded="false">
       <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
@@ -682,11 +693,13 @@
     </div>
   </div>
   <div class="mobile-menu" id="mobileMenu">
-    <a href="#playbook">Solutions</a>
-    <a href="#departments">Agents</a>
-    <a href="#book">The Book</a>
-    <a href="#principles">Principles</a>
-    <a href="#faq">FAQ</a>
+    <a href="/solutions">Solutions</a>
+    <a href="/consulting">Consulting</a>
+    <a href="/platform">Platform</a>
+    <a href="/articles">Articles</a>
+    <a href="/book">The Book</a>
+    <a href="/about">About</a>
+    <a href="/faq">FAQ</a>
     <a href="#assessment">Get assessment</a>
   </div>
 </header>

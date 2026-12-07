@@ -37,7 +37,12 @@ header.site-nav {
 .site-nav.solid + * { margin-top: 72px; }
 [id] { scroll-margin-top: 84px; }
 
-@media (max-width: 880px) {
+@media (max-width: 1279px) {
+    .site-nav nav.links { gap: 18px; }
+    .site-nav nav.links a { font-size: .86rem; }
+    .site-nav .nav-in { gap: 18px; }
+}
+@media (max-width: 1180px) {
     .site-nav nav.links { display: none; }
     .site-nav .nav-cta .btn-ghost-w { display: none; }
     .site-nav .nav-toggle { display: block; }
