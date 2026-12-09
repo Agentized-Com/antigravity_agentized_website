@@ -86,31 +86,8 @@
         </div>
     </header>
 
-    <section class="section bg-white" data-reveal>
-        <div class="container-narrow">
-            <div class="route-list">
-                <div class="route-item">
-                    <div><h3>Consulting and implementation</h3><p>Start the paid Agentic Value Assessment application.</p></div>
-                    <a href="/assessment" class="btn btn-secondary">Apply for an Agentic Value Assessment</a>
-                </div>
-                <div class="route-item">
-                    <div><h3>Request a quote</h3><p>Tell us what you want done. Mark Fidelman or Jas Dhillon will reply with a quote.</p></div>
-                    <a href="#quote" class="btn btn-secondary">Request a Quote</a>
-                </div>
-                <div class="route-item">
-                    <div><h3>Speaking</h3><p>Request Jas Dhillon and Mark Fidelman for a keynote, board briefing or workshop.</p></div>
-                    <a href="/about#speaking#inquiry" class="btn btn-secondary">Request Availability</a>
-                </div>
-                <div class="route-item">
-                    <div><h3>Corporate book orders</h3><p>Executive team, off-site, conference, board or university packages.</p></div>
-                    <a href="/book#corporate-orders" class="btn btn-secondary">Request Corporate Pricing</a>
-                </div>
-            </div>
-        </div>
-    </section>
-
     <section class="section bg-white contact-form-section" id="inquiry" data-reveal>
-        <span id="quote"></span><span id="briefing"></span><span id="partnership"></span><span id="media"></span><span id="general"></span>
+        <span id="quote"></span><span id="briefing"></span><span id="partnership"></span><span id="media"></span><span id="general"></span><span id="assessment"></span><span id="speaking"></span><span id="book-orders"></span>
         <div class="container-narrow">
             <div class="form-card">
                 <form data-lead-form action="https://formsubmit.co/jdhillon@pivotalvc.com" method="POST">
@@ -132,8 +109,11 @@
                             <label for="ct-topic">What's this about? *</label>
                             <select id="ct-topic" name="topic" required>
                                 <option value="">Select…</option>
+                                <option value="assessment">Consulting and implementation (Agentic Value Assessment)</option>
                                 <option value="quote">Request a quote</option>
                                 <option value="briefing">Executive briefing</option>
+                                <option value="speaking">Speaking (keynote, board briefing or workshop)</option>
+                                <option value="book-orders">Corporate book orders</option>
                                 <option value="partnership">Partnership</option>
                                 <option value="media">Media</option>
                                 <option value="general">General inquiry</option>
