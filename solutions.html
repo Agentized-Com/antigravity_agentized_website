@@ -29,27 +29,6 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;1,8..60,400;1,8..60,500&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css?v=70">
-    <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <style>
-        /* 3D agent scene: renders at a fixed 1440x900 and is scaled to fit the column */
-        .agent-hero { width: 100%; }
-        .agent-hero-frame { position: relative; width: 100%; aspect-ratio: 1440 / 900; overflow: hidden; }
-        .agent-hero-stage { position: absolute; left: 0; top: 0; width: 1440px; height: 900px; transform-origin: 0 0; font-family: Inter, sans-serif; color: #E8F0EA; }
-        .agent-hero-stage canvas { position: absolute; left: 0; top: 0; width: 1440px; height: 900px; display: block; }
-        .agent-hero-copy { position: absolute; left: 80px; top: 110px; width: 520px; display: flex; flex-direction: column; gap: 14px; pointer-events: none; }
-        .agent-hero-copy h2 { margin: 0; font-family: 'Instrument Serif', serif; font-weight: 400; font-size: 56px; line-height: 1.02; letter-spacing: -.01em; color: var(--ink); }
-        .agent-hero-copy h2 span { font-style: italic; color: #FF8A3D; }
-        .agent-hero-copy p { margin: 0; font-size: 16px; line-height: 1.55; color: var(--ink-soft); max-width: 400px; }
-        /* on phones the scaled scene makes the copy too small, so it sits above the scene instead */
-        .agent-hero-copy-m { display: none; }
-        @media (max-width: 760px) {
-            .agent-hero-copy { display: none; }
-            .agent-hero-copy-m { display: flex; flex-direction: column; gap: 12px; padding: 28px 20px 4px; font-family: Inter, sans-serif; }
-            .agent-hero-copy-m h2 { margin: 0; font-family: 'Instrument Serif', serif; font-weight: 400; font-size: 34px; line-height: 1.04; letter-spacing: -.01em; color: var(--ink); }
-            .agent-hero-copy-m h2 span { font-style: italic; color: #FF8A3D; }
-            .agent-hero-copy-m p { margin: 0; font-size: 15px; line-height: 1.55; color: var(--ink-soft); }
-        }
-    </style>
     <link rel="stylesheet" href="/chrome.css?v=3">
 </head>
 
@@ -124,26 +103,6 @@
         </div>
     </section>
 
-    <section class="section bg-cool" data-reveal>
-        <div class="container">
-                <!-- 3D scene: robot agent at work (t3.bundle.js + agent-scene.js) -->
-                <div class="agent-hero">
-                    <div class="agent-hero-copy-m">
-                        <h2>AI agents do the work.<br><span>You make the call.</span></h2>
-                        <p>It writes the email, designs the post, researches the account and processes the invoice, all at once. Every finished piece lands on your desk.</p>
-                    </div>
-                    <div class="agent-hero-frame">
-                    <div class="agent-hero-stage">
-                        <canvas id="agent-scene" role="img" aria-label="A white robot with four arms writes an email that folds into a paper airplane, designs a social post, researches an account and stamps an invoice, sending each finished piece to an orange You approve tray"></canvas>
-                        <div class="agent-hero-copy">
-                            <h2>AI agents do the work.<br><span>You make the call.</span></h2>
-                            <p>It writes the email, designs the post, researches the account and processes the invoice, all at once. Every finished piece lands on your desk.</p>
-                        </div>
-                    </div>
-                    </div>
-                </div>
-        </div>
-    </section>
 
     <section class="section bg-warm" data-reveal>
         <div class="container">
@@ -349,8 +308,6 @@
   </div>
 </footer>
 
-    <script defer src="/t3.bundle.js?v=1"></script>
-    <script defer src="/agent-scene.js?v=2"></script>
     <script defer src="script.js?v=55"></script>
     <script defer src="/site-nav.js?v=3"></script>
     <script defer src="/_vercel/insights/script.js"></script>
