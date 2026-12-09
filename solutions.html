@@ -32,22 +32,22 @@
     <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <style>
         /* 3D agent scene: renders at a fixed 1440x900 and is scaled to fit the column */
-        .agent-hero { width: 100%; background: #0A1712; }
+        .agent-hero { width: 100%; }
         .agent-hero-frame { position: relative; width: 100%; aspect-ratio: 1440 / 900; overflow: hidden; }
         .agent-hero-stage { position: absolute; left: 0; top: 0; width: 1440px; height: 900px; transform-origin: 0 0; font-family: Inter, sans-serif; color: #E8F0EA; }
         .agent-hero-stage canvas { position: absolute; left: 0; top: 0; width: 1440px; height: 900px; display: block; }
         .agent-hero-copy { position: absolute; left: 80px; top: 110px; width: 520px; display: flex; flex-direction: column; gap: 14px; pointer-events: none; }
-        .agent-hero-copy h2 { margin: 0; font-family: 'Instrument Serif', serif; font-weight: 400; font-size: 56px; line-height: 1.02; letter-spacing: -.01em; color: #E8F0EA; }
+        .agent-hero-copy h2 { margin: 0; font-family: 'Instrument Serif', serif; font-weight: 400; font-size: 56px; line-height: 1.02; letter-spacing: -.01em; color: var(--ink); }
         .agent-hero-copy h2 span { font-style: italic; color: #FF8A3D; }
-        .agent-hero-copy p { margin: 0; font-size: 16px; line-height: 1.55; color: #A9BFB2; max-width: 400px; }
+        .agent-hero-copy p { margin: 0; font-size: 16px; line-height: 1.55; color: var(--ink-soft); max-width: 400px; }
         /* on phones the scaled scene makes the copy too small, so it sits above the scene instead */
         .agent-hero-copy-m { display: none; }
         @media (max-width: 760px) {
             .agent-hero-copy { display: none; }
             .agent-hero-copy-m { display: flex; flex-direction: column; gap: 12px; padding: 28px 20px 4px; font-family: Inter, sans-serif; }
-            .agent-hero-copy-m h2 { margin: 0; font-family: 'Instrument Serif', serif; font-weight: 400; font-size: 34px; line-height: 1.04; letter-spacing: -.01em; color: #E8F0EA; }
+            .agent-hero-copy-m h2 { margin: 0; font-family: 'Instrument Serif', serif; font-weight: 400; font-size: 34px; line-height: 1.04; letter-spacing: -.01em; color: var(--ink); }
             .agent-hero-copy-m h2 span { font-style: italic; color: #FF8A3D; }
-            .agent-hero-copy-m p { margin: 0; font-size: 15px; line-height: 1.55; color: #A9BFB2; }
+            .agent-hero-copy-m p { margin: 0; font-size: 15px; line-height: 1.55; color: var(--ink-soft); }
         }
     </style>
     <link rel="stylesheet" href="/chrome.css?v=3">
@@ -350,7 +350,7 @@
 </footer>
 
     <script defer src="/t3.bundle.js?v=1"></script>
-    <script defer src="/agent-scene.js?v=1"></script>
+    <script defer src="/agent-scene.js?v=2"></script>
     <script defer src="script.js?v=55"></script>
     <script defer src="/site-nav.js?v=3"></script>
     <script defer src="/_vercel/insights/script.js"></script>

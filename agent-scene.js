@@ -10,7 +10,7 @@ class AgentScene {
     if (!T) { this.retry = (this.retry || 0) + 1; if (this.retry < 80) setTimeout(() => this.start(), 100); return; }
     this.stop();
     const W = 1440, H = 900, cv = this.cv;
-    const renderer = new T.WebGLRenderer({ canvas: cv, antialias: true });
+    const renderer = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); renderer.setClearColor(0x000000, 0); // transparent: the page background shows through
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.setSize(W, H, false);
     renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.85;
@@ -23,7 +23,7 @@ class AgentScene {
     const mkTex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = Math.round(w * 1.5); c.height = Math.round(h * 1.5); const g = c.getContext('2d'); g.scale(1.5, 1.5); const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 8; const o = { c, g, tex, draw, redraw: (...a) => { draw(g, w, h, ...a); tex.needsUpdate = true; } }; return o; };
     let budget = 1; const lazy = (fn) => { if (budget > 0) { budget--; fn(); return true; } return false; };
     const bg = mkTex(512, 512, (g, w, h) => { const gr = g.createRadialGradient(300, 230, 10, 256, 256, 420); gr.addColorStop(0, '#163a2c'); gr.addColorStop(0.55, '#0c1e17'); gr.addColorStop(1, '#070f0b'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
-    bg.redraw(); scene.background = bg.tex;
+    scene.background = null;
 
     const cam = new T.PerspectiveCamera(30, W / H, 0.1, 100);
     const key = new T.DirectionalLight('#ffffff', 1.4); key.position.set(-5, 7, 8); scene.add(key);
@@ -34,7 +34,10 @@ class AgentScene {
     composer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     composer.setSize(W, H);
     composer.addPass(new T.RenderPass(scene, cam));
-    composer.addPass(new T.UnrealBloomPass(new T.Vector2(W / 2, H / 2), 0.32, 0.35, 1.05));
+    const bloom = new T.UnrealBloomPass(new T.Vector2(W / 2, H / 2), 0.32, 0.35, 1.05);
+    // add the glow to colour only, so the transparent background stays transparent
+    Object.assign(bloom.blendMaterial, { blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.SrcAlphaFactor, blendDst: T.OneFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor });
+    composer.addPass(bloom);
     composer.addPass(new T.OutputPass());
 
     const glowTex = (rgb) => { const t = mkTex(128, 128, (g) => { const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, `rgba(${rgb},1)`); gr.addColorStop(0.3, `rgba(${rgb},.35)`); gr.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); }); t.redraw(); return t.tex; };
