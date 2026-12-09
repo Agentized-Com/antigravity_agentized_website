@@ -250,8 +250,8 @@ h3 { font-size: 1.25rem; margin-bottom: var(--space-2); }
     mask-image: radial-gradient(ellipse 70% 78% at 50% 42%, #000 15%, rgba(0,0,0,0.35) 45%, transparent 78%);
     -webkit-mask-image: radial-gradient(ellipse 70% 78% at 50% 42%, #000 15%, rgba(0,0,0,0.35) 45%, transparent 78%);
 }
-.hero-field-grid line { stroke: rgba(16, 169, 244, 0.16); stroke-width: 1; stroke-dasharray: 1 5; }
-.hero-field-grid .hero-field-cross { stroke: rgba(16, 169, 244, 0.4); stroke-width: 1; }
+.hero-field-grid line { stroke: rgba(123, 211, 166, 0.16); stroke-width: 1; stroke-dasharray: 1 5; }
+.hero-field-grid .hero-field-cross { stroke: rgba(123, 211, 166, 0.4); stroke-width: 1; }
 /* .hero-cell and .hero-streak elements are spawned one at a time by script.js
    at randomized grid-aligned positions with randomized durations — each plays
    this blink-on / hold / blink-off animation exactly once, then removes itself. */
@@ -263,7 +263,7 @@ h3 { font-size: 1.25rem; margin-bottom: var(--space-2); }
     position: absolute;
     width: 34px;
     height: 34px;
-    background: rgba(16, 169, 244, 0.3);
+    background: rgba(123, 211, 166, 0.3);
     opacity: 0;
     pointer-events: none;
     /* --peak is set per-cell by script.js, based on how far the cell sits
@@ -304,14 +304,14 @@ h3 { font-size: 1.25rem; margin-bottom: var(--space-2); }
     top: 0;
     width: 1px;
     height: 90px;
-    background: linear-gradient(to bottom, transparent, rgba(16, 169, 244, 0.85) 50%, transparent);
+    background: linear-gradient(to bottom, transparent, rgba(123, 211, 166, 0.85) 50%, transparent);
     animation-name: heroStreakSweepV;
 }
 .hero-streak-h {
     left: 0;
     height: 1px;
     width: 90px;
-    background: linear-gradient(to right, transparent, rgba(16, 169, 244, 0.85) 50%, transparent);
+    background: linear-gradient(to right, transparent, rgba(123, 211, 166, 0.85) 50%, transparent);
     animation-name: heroStreakSweepH;
 }
 .hero-streak-v, .hero-streak-h {
@@ -338,7 +338,7 @@ h3 { font-size: 1.25rem; margin-bottom: var(--space-2); }
     margin: -2.5px 0 0 -2.5px; /* centers the dot on its intersection point */
     border-radius: 50%;
     background: var(--agent-blue);
-    box-shadow: 0 0 6px 1px rgba(16, 169, 244, 0.85);
+    box-shadow: 0 0 6px 1px rgba(123, 211, 166, 0.85);
     opacity: 0;
     pointer-events: none;
     animation-name: heroLightBlink;
@@ -360,11 +360,11 @@ h3 { font-size: 1.25rem; margin-bottom: var(--space-2); }
 }
 /* kept small, dim, and pinned to the bottom-left corner so it sits below the
    headline/body copy instead of glowing through it */
-.hero-glow-left { width: 340px; height: 340px; left: -160px; bottom: -140px; top: auto; background: rgba(16, 169, 244, 0.12); }
+.hero-glow-left { width: 340px; height: 340px; left: -160px; bottom: -140px; top: auto; background: rgba(123, 211, 166, 0.12); }
 .hero-glow-right { width: 560px; height: 560px; right: -220px; bottom: -8%; background: rgba(255, 104, 0, 0.16); animation-delay: 3s; }
 /* sits behind roughly where the diagram's line cluster is, dim enough that
    it never competes with the crisp lines drawn on top of it in .hero-visual */
-.hero-glow-diagram { width: 620px; height: 460px; right: 6%; top: 30%; background: rgba(16, 169, 244, 0.09); animation-delay: 1.4s; }
+.hero-glow-diagram { width: 620px; height: 460px; right: 6%; top: 30%; background: rgba(123, 211, 166, 0.09); animation-delay: 1.4s; }
 @keyframes heroFieldBreathe {
     0%, 100% { opacity: 0.45; transform: scale(1); }
     50% { opacity: 0.8; transform: scale(1.1); }
@@ -582,7 +582,7 @@ h3 { font-size: 1.25rem; margin-bottom: var(--space-2); }
 .handoff-svg { width: 100%; height: auto; display: block; }
 .handoff-svg text { font-family: var(--font-body); }
 .handoff-node-fill { fill: var(--agentized-midnight); }
-.handoff-node-stroke { stroke: rgba(16,169,244,0.5); }
+.handoff-node-stroke { stroke: rgba(123,211,166,0.5); }
 
 /* This one-time hero intro (plays once, when the diagram scrolls into view)
    is driven by script.js: for each block, a rolling cascade of hex tiles
@@ -729,8 +729,8 @@ h3 { font-size: 1.25rem; margin-bottom: var(--space-2); }
    CHAOS DIAGRAM — scoped component styles
    ============================================================ */
 .cvad {
-    --cvad-bg: #0A1626;
-    --cvad-panel: #0E1E33;
+    --cvad-bg: #0E2A1D;
+    --cvad-panel: #17402C;
     --cvad-line: rgba(255,255,255,0.10);
     --cvad-text-dim: rgba(255,255,255,0.55);
     background: var(--cvad-bg);
@@ -757,7 +757,7 @@ h3 { font-size: 1.25rem; margin-bottom: var(--space-2); }
 .cvad-col-header { margin-bottom: 16px; }
 .cvad-col-header .tag { display: inline-block; font-family: var(--font-mono); font-size: 0.68rem; font-weight: 600; letter-spacing: 0.05em; padding: 2px 8px; border-radius: 4px; margin-bottom: 6px; }
 .cvad-col.today .tag { color: var(--human-orange); background: rgba(255,104,0,0.12); }
-.cvad-col.after .tag { color: var(--agent-blue); background: rgba(16,169,244,0.12); }
+.cvad-col.after .tag { color: var(--agent-blue); background: rgba(123,211,166,0.12); }
 .cvad-col-header h3 { color: #fff; font-size: 1.02rem; font-weight: 700; margin: 0 0 3px; }
 .cvad-col-header p { font-size: 0.78rem; color: var(--cvad-text-dim); margin: 0; }
 
@@ -797,7 +797,7 @@ h3 { font-size: 1.25rem; margin-bottom: var(--space-2); }
 
 /* --- 09 Agentized side: agent boxes under each dept --- */
 .cvad-agent-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-bottom: 8px; }
-.cvad-agent-box { background: rgba(16,169,244,0.08); border: 1px solid rgba(16,169,244,0.3); border-radius: 8px; padding: 8px 5px; text-align: center; min-height: 46px; display: flex; flex-direction: column; justify-content: center; }
+.cvad-agent-box { background: rgba(123,211,166,0.08); border: 1px solid rgba(123,211,166,0.3); border-radius: 8px; padding: 8px 5px; text-align: center; min-height: 46px; display: flex; flex-direction: column; justify-content: center; }
 .cvad-agent-box span { font-size: 0.56rem; font-weight: 600; line-height: 1.25; color: rgba(255,255,255,0.9); }
 .cvad-agent-box .cvad-icon-wrap { width: 20px; height: 20px; margin: 0 auto 4px; border-radius: 50%; background: var(--agent-blue); display: flex; align-items: center; justify-content: center; }
 .cvad-agent-box .cvad-icon { width: 11px; height: 11px; color: #fff; }
@@ -809,7 +809,7 @@ h3 { font-size: 1.25rem; margin-bottom: var(--space-2); }
 /* --- 11 Layered stack (orchestration / governance / systems) --- */
 .cvad-layer { border-radius: 8px; padding: 8px 12px; margin-bottom: 6px; }
 .cvad-layer-label { font-family: var(--font-mono); font-size: 0.6rem; font-weight: 700; letter-spacing: 0.06em; margin-bottom: 6px; display: block; }
-.cvad-layer.orchestration { background: rgba(16,169,244,0.14); border: 1px solid rgba(16,169,244,0.4); }
+.cvad-layer.orchestration { background: rgba(123,211,166,0.14); border: 1px solid rgba(123,211,166,0.4); }
 .cvad-layer.orchestration .cvad-layer-label { color: var(--agent-blue); }
 .cvad-orch-items { display: flex; gap: 12px; flex-wrap: wrap; font-size: 0.68rem; color: rgba(255,255,255,0.85); }
 .cvad-orch-items span::before { content: '•'; margin-right: 5px; color: var(--agent-blue); }
@@ -870,7 +870,7 @@ h3 { font-size: 1.25rem; margin-bottom: var(--space-2); }
    of new ones (target, search, edit, filter, clock, warning, rocket).
    ============================================================ */
 .mbb {
-    background: #0A1626;
+    background: #0E2A1D;
     border-radius: 20px;
     padding: 32px 28px 24px;
     color: #fff;
@@ -898,7 +898,7 @@ h3 { font-size: 1.25rem; margin-bottom: var(--space-2); }
 }
 .mbb-legend span { display: flex; align-items: center; gap: 6px; }
 .mbb-legend-swatch { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
-.mbb-legend-swatch.agent { background: rgba(16,169,244,0.25); border: 1px solid rgba(16,169,244,0.6); }
+.mbb-legend-swatch.agent { background: rgba(123,211,166,0.25); border: 1px solid rgba(123,211,166,0.6); }
 .mbb-legend-swatch.human { background: rgba(255,104,0,0.25); border: 1px solid var(--human-orange); }
 .mbb-legend-swatch.system { background: transparent; border: 1px dashed rgba(255,255,255,0.4); }
 .mbb-legend-arrow { color: var(--agent-blue); font-style: normal; }
@@ -909,7 +909,7 @@ h3 { font-size: 1.25rem; margin-bottom: var(--space-2); }
 .mbb-col-head { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
 .mbb-num { font-family: var(--font-mono); font-size: 0.65rem; font-weight: 700; padding: 2px 7px; border-radius: 4px; background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.7); }
 .mbb-col-head.orange .mbb-num { background: rgba(255,104,0,0.18); color: var(--human-orange); }
-.mbb-col-head.blue .mbb-num { background: rgba(16,169,244,0.18); color: var(--agent-blue); }
+.mbb-col-head.blue .mbb-num { background: rgba(123,211,166,0.18); color: var(--agent-blue); }
 .mbb-col-head h4 { color: #fff; font-size: 0.92rem; font-weight: 700; margin: 0; }
 .mbb-col-caption { color: rgba(255,255,255,0.6); font-size: 0.72rem; line-height: 1.5; margin: 0 0 14px; }
 .mbb-drop-arrow { text-align: center; color: var(--human-orange); opacity: 0.6; font-size: 0.85rem; margin-bottom: 4px; }
@@ -927,7 +927,7 @@ h3 { font-size: 1.25rem; margin-bottom: var(--space-2); }
 /* shared node/chip styling */
 .mbb-node, .mbb-chip {
     display: flex; align-items: center; gap: 7px;
-    background: rgba(16,169,244,0.08); border: 1px solid rgba(16,169,244,0.3);
+    background: rgba(123,211,166,0.08); border: 1px solid rgba(123,211,166,0.3);
     border-radius: 7px; padding: 7px 9px; font-size: 0.72rem; color: rgba(255,255,255,0.9);
 }
 .mbb-node.highlight, .mbb-chip.highlight { background: rgba(255,104,0,0.14); border-color: var(--human-orange); color: #FFD9B3; font-weight: 600; }
@@ -1279,3 +1279,28 @@ a.card:hover { transform: translateY(-5px); box-shadow: var(--shadow); }
 .hp .section > [class^="container"] > ol { padding-left: 22px; }
 .hp .section > [class^="container"] > .lead:not(h2 + .lead),
 .hp .section > [class^="container"] > h3 { max-width: 680px; margin-left: auto; margin-right: auto; }
+
+/* Homepage outcome cards (.oc on index.html), used on Solutions */
+.hp .oc-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+.hp .oc {
+    background: #fff; border-radius: 26px; padding: 38px 40px 34px; box-shadow: 0 1px 0 var(--line);
+    display: flex; flex-direction: column;
+    transition: transform 0.4s cubic-bezier(0.22, 0.8, 0.3, 1), box-shadow 0.4s ease;
+}
+.hp .oc:hover { transform: translateY(-5px); box-shadow: var(--shadow); }
+.hp .oc.dark { background: var(--green); color: #F2F6F0; }
+.hp .oc-top { display: flex; justify-content: space-between; align-items: center; gap: 14px; }
+.hp .oc-tag { font-weight: 800; font-size: 0.95rem; letter-spacing: 0.01em; }
+.hp .oc-statement { font-family: var(--font-editorial); font-weight: 500; font-size: clamp(1.45rem, 2vw, 1.8rem); line-height: 1.3; margin: 30px 0 0; color: inherit; }
+.hp .oc.dark .oc-statement { color: #fff; }
+.hp .oc-foot { margin-top: auto; padding-top: 30px; }
+.hp .oc-chip {
+    display: inline-block; font-size: 0.82rem; font-weight: 700; padding: 9px 15px; border-radius: 10px;
+    background: var(--mint-soft); color: var(--green); text-decoration: none; transition: transform 0.25s ease;
+}
+.hp .oc-chip:hover { transform: translateY(-1px); }
+.hp .oc.dark .oc-chip { background: #fff; color: var(--green-deep); }
+@media (max-width: 1020px) { .hp .oc-grid { grid-template-columns: 1fr; } .hp .oc { padding: 30px 26px; } }
+.hp .section > [class^="container"]:has(> .oc-grid) { max-width: 1180px; }
+.hp .oc-statement { font-size: 1.38rem; line-height: 1.42; font-weight: 400; }
+.mbb-head h3, .cvad-title { font-family: var(--font-editorial); font-weight: 500; font-size: clamp(1.6rem, 2.8vw, 2.3rem); letter-spacing: -0.01em; }
