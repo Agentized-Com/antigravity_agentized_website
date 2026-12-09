@@ -1,6 +1,8 @@
 // Site header, same behaviour as the homepage's: see-through over the dark page header, solid once you scroll past it,
 // and a menu button on phones.
 (function () {
+    // The NEW badge next to "The Book" stops showing on February 1, 2027 (visitor's local time).
+    if (new Date() >= new Date(2027, 1, 1)) document.querySelectorAll(".badge-new").forEach(function (b) { b.remove(); });
     var nav = document.querySelector("header.site-nav");
     if (!nav) return;
     var hero = nav.classList.contains("solid") ? null : document.querySelector(".page-hero, .intro");

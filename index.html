@@ -138,7 +138,7 @@
   }
   *{box-sizing:border-box}
   html{scroll-behavior:smooth}
-  html,body{overflow-x:hidden}
+  html,body{overflow-x:clip}
   body{
     margin:0;
     font-family:var(--sans);
@@ -314,7 +314,7 @@
 </style>
 <style>
   /* ---------- playbook (pinned horizontal on desktop) ---------- */
-  .playbook-sec{background:var(--paper);padding:110px 0 90px;overflow:hidden}
+  .playbook-sec{background:var(--paper);padding:110px 0 90px;overflow:clip}
   .pb-pin{position:relative}
   .pb-sticky{position:sticky;top:0;min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:96px 0 30px}
   .pb-viewport{overflow:hidden}
@@ -1061,6 +1061,8 @@
 (function(){
   "use strict";
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // The NEW badge next to "The Book" stops showing on February 1, 2027 (visitor's local time).
+  if (new Date() >= new Date(2027, 1, 1)) document.querySelectorAll(".badge-new").forEach(function (b) { b.remove(); });
 
   /* ---------- nav state + mobile menu ---------- */
   var nav = document.getElementById("topnav");
@@ -1122,6 +1124,7 @@
   var track = document.getElementById("pbTrack");
   var barFill = document.getElementById("pbBarFill");
   var cards = Array.prototype.slice.call(track.querySelectorAll("[data-step]"));
+  var PB_SLOW = 2;
   function isDesktopPb(){ return window.innerWidth > 880; }
   function pbMetrics(){
     var overflow = Math.max(track.scrollWidth - track.clientWidth, 0);
@@ -1130,7 +1133,8 @@
   function layoutPin(){
     if (isDesktopPb() && !reduced){
       var m = pbMetrics();
-      pin.style.height = "calc(100vh + " + m.overflow + "px)";
+      /* twice the scroll distance for the sideways move, then half a screen of hold on the last card */
+      pin.style.height = "calc(150vh + " + (m.overflow * PB_SLOW) + "px)";
     } else {
       pin.style.height = "";
       track.style.transform = "";
@@ -1141,9 +1145,9 @@
   function onScrollPb(){
     if (!isDesktopPb() || reduced) return;
     var rect = pin.getBoundingClientRect();
-    var total = pin.offsetHeight - window.innerHeight;
-    var p = Math.min(Math.max(-rect.top / Math.max(total, 1), 0), 1);
     var m = pbMetrics();
+    var total = m.overflow * PB_SLOW; /* the hold after this keeps the finished row on screen */
+    var p = Math.min(Math.max(-rect.top / Math.max(total, 1), 0), 1);
     track.style.transform = "translateX(" + (-p * m.overflow) + "px)";
     if (barFill) barFill.style.width = (p * 100).toFixed(1) + "%";
     var idx = Math.min(cards.length - 1, Math.floor(p * cards.length * 1.15));
