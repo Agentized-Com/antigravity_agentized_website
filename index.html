@@ -1150,10 +1150,11 @@
     var p = Math.min(Math.max(-rect.top / Math.max(total, 1), 0), 1);
     track.style.transform = "translateX(" + (-p * m.overflow) + "px)";
     if (barFill) barFill.style.width = (p * 100).toFixed(1) + "%";
-    var idx = Math.min(cards.length - 1, Math.floor(p * cards.length * 1.15));
+    /* the highlight moves one step at a time and reaches the last step when the row finishes scrolling */
+    var idx = Math.min(cards.length - 1, Math.round(p * (cards.length - 1)));
     cards.forEach(function(c, i){
       c.classList.toggle("active", i <= idx);
-      c.classList.toggle("hot", i === 2 && idx >= 2);
+      c.classList.toggle("hot", i === idx);
     });
   }
 
