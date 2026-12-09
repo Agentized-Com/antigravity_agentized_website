@@ -1304,3 +1304,10 @@ a.card:hover { transform: translateY(-5px); box-shadow: var(--shadow); }
 .hp .section > [class^="container"]:has(> .oc-grid) { max-width: 1180px; }
 .hp .oc-statement { font-size: 1.38rem; line-height: 1.42; font-weight: 400; }
 .mbb-head h3, .cvad-title { font-family: var(--font-editorial); font-weight: 500; font-size: clamp(1.6rem, 2.8vw, 2.3rem); letter-spacing: -0.01em; }
+/* A lone button under a centred section head: centred, with the homepage arrow */
+.hp .section > [class^="container"] > .btn:not(.btn-tertiary) { display: flex; width: fit-content; margin-left: auto; margin-right: auto; }
+.hp .section > [class^="container"] > .btn:not(.btn-tertiary)::after { content: '\2192'; margin-left: 2px; transition: transform 0.25s ease; }
+.hp .section > [class^="container"] > .btn:not(.btn-tertiary):hover::after { transform: translateX(3px); }
+.hp .section > [class^="container"] > .btn-tertiary { display: table; margin-left: auto; margin-right: auto; }
+.hp .page-hero > .container-narrow > .btn { margin-top: 12px; padding: 16px 30px; font-size: 1.02rem; border-radius: 15px; }
+.hp .page-hero > .container-narrow > .btn::after { content: '\2192'; margin-left: 2px; }
