@@ -109,186 +109,57 @@
         </div>
     </section>
 
-    <section class="section bg-white contact-form-section" id="quote" data-reveal>
+    <section class="section bg-white contact-form-section" id="inquiry" data-reveal>
+        <span id="quote"></span><span id="briefing"></span><span id="partnership"></span><span id="media"></span><span id="general"></span>
         <div class="container-narrow">
-            <h2>Request a quote.</h2>
-            <p class="lead" style="margin-bottom: var(--space-5);">Agentized quotes each engagement for the company. Tell us what you want done. Mark Fidelman or Jas Dhillon will reply with a quote.</p>
             <div class="form-card">
                 <form data-lead-form action="https://formsubmit.co/jdhillon@pivotalvc.com" method="POST">
-                    <input type="hidden" name="_subject" value="New quote request">
+                    <input type="hidden" name="_subject" value="New inquiry from agentized.com">
                     <input type="hidden" name="_captcha" value="true">
                     <input type="hidden" name="_template" value="table">
                     <input type="hidden" name="_next" value="https://www.agentized.com/thanks.html">
                     <input type="hidden" name="_cc" value="cole@agentized.com,mark@agentized.com">
-                    <input type="hidden" name="form_name" value="quote_request">
+                    <input type="hidden" name="form_name" value="contact_inquiry">
                     <input type="text" name="_honey" style="display:none" tabindex="-1" autocomplete="off">
                     <div class="form-row three">
-                        <div class="form-group"><label for="qt-name">Name *</label><input type="text" id="qt-name" name="name" required></div>
-                        <div class="form-group"><label for="qt-email">Work email *</label><input type="email" id="qt-email" name="email" required></div>
-                        <div class="form-group"><label for="qt-phone">Phone</label><input type="tel" id="qt-phone" name="phone" autocomplete="tel"></div>
+                        <div class="form-group"><label for="ct-name">Name *</label><input type="text" id="ct-name" name="name" autocomplete="name" required></div>
+                        <div class="form-group"><label for="ct-email">Email *</label><input type="email" id="ct-email" name="email" autocomplete="email" required></div>
+                        <div class="form-group"><label for="ct-phone">Phone</label><input type="tel" id="ct-phone" name="phone" autocomplete="tel"></div>
                     </div>
-                    <div class="form-row three">
-                    <div class="form-group"><label for="qt-company">Company *</label><input type="text" id="qt-company" name="company" required></div>
-                    <div class="form-group">
-                        <label for="qt-offer">Which engagement? *</label>
-                        <select id="qt-offer" name="offer" required>
-                            <option value="">Select…</option>
-                            <option>Agentic Value Assessment</option>
-                            <option>90-Day Agentic Value Pilot</option>
-                            <option>Enterprise Agentization Program</option>
-                            <option>Managed Agentic Operations</option>
-                            <option>Board and CEO Advisory</option>
-                            <option>Not sure</option>
-                        </select>
+                    <div class="form-row">
+                        <div class="form-group"><label for="ct-company">Company</label><input type="text" id="ct-company" name="company" autocomplete="organization"></div>
+                        <div class="form-group">
+                            <label for="ct-topic">What's this about? *</label>
+                            <select id="ct-topic" name="topic" required>
+                                <option value="">Select…</option>
+                                <option value="quote">Request a quote</option>
+                                <option value="briefing">Executive briefing</option>
+                                <option value="partnership">Partnership</option>
+                                <option value="media">Media</option>
+                                <option value="general">General inquiry</option>
+                            </select>
+                        </div>
                     </div>
-                    <div class="form-group">
-                        <label for="qt-timeline">When do you want to start?</label>
-                        <select id="qt-timeline" name="timeline">
-                            <option value="">Select…</option>
-                            <option>0–90 days</option>
-                            <option>3–6 months</option>
-                            <option>6–12 months</option>
-                            <option>Exploring</option>
-                        </select>
-                    </div>
-                    </div>
-                    <div class="form-group">
-                        <label for="qt-scope">What do you want done? *</label>
-                        <textarea id="qt-scope" name="scope" maxlength="1000" required></textarea>
-                        <p class="hint">Name the workflow, team or problem. 1,000 character limit.</p>
-                    </div>
+                    <div class="form-group"><label for="ct-message">Message *</label><textarea id="ct-message" name="message" maxlength="2000" required></textarea></div>
                     <label style="display:flex; gap:10px; align-items:flex-start; font-size: 0.85rem; color: var(--slate); margin-bottom: var(--space-4);">
                         <input type="checkbox" name="consent" required style="width:auto; min-height:auto; margin-top:3px;">
                         I agree to be contacted about this request and understand how my information will be used.
                     </label>
-                    <button type="submit" class="btn btn-primary">Request a Quote</button>
+                    <button type="submit" class="btn btn-primary">Send</button>
                 </form>
             </div>
         </div>
     </section>
-
-    <section class="section bg-cool contact-form-section" id="briefing" data-reveal>
-        <div class="container-narrow">
-            <h2>Request a private executive briefing.</h2>
-            <p class="lead" style="margin-bottom: var(--space-5);">A short conversation to confirm executive
-                sponsorship, business urgency, scope and investment fit — including governance briefings.</p>
-            <div class="form-card">
-                <form data-lead-form action="https://formsubmit.co/jdhillon@pivotalvc.com" method="POST">
-                    <input type="hidden" name="_cc" value="cole@agentized.com,mark@agentized.com">
-                    <input type="hidden" name="_subject" value="New executive briefing request">
-                    <input type="hidden" name="_captcha" value="true">
-                    <input type="hidden" name="_template" value="table">
-                    <input type="hidden" name="_next" value="https://www.agentized.com/thanks.html">
-                    <input type="hidden" name="form_name" value="briefing_request">
-                    <div class="form-row three">
-                        <div class="form-group"><label for="br-name">Name *</label><input type="text" id="br-name" name="name" required></div>
-                        <div class="form-group"><label for="br-email">Work email *</label><input type="email" id="br-email" name="email" required></div>
-                        <div class="form-group"><label for="br-phone">Phone</label><input type="tel" id="br-phone" name="phone" autocomplete="tel"></div>
-                    </div>
-                    <div class="form-row three">
-                        <div class="form-group"><label for="br-title">Title *</label><input type="text" id="br-title" name="title" required></div>
-                        <div class="form-group"><label for="br-company">Company *</label><input type="text" id="br-company" name="company" required></div>
-                    <div class="form-group">
-                        <label for="br-topic">What would you like to discuss? *</label>
-                        <select id="br-topic" name="topic" required>
-                            <option value="">Select…</option>
-                            <option>General executive briefing</option>
-                            <option>Governance briefing</option>
-                            <option>Product briefing (Agentized Command)</option>
-                        </select>
-                    </div>
-                    </div>
-                    <div class="form-group"><label for="br-notes">Context</label><textarea id="br-notes" name="notes"></textarea></div>
-                    <button type="submit" class="btn btn-primary">Request Executive Briefing</button>
-                </form>
-            </div>
-        </div>
-    </section>
-
-    <section class="section bg-white contact-form-section" id="partnership" data-reveal>
-        <div class="container-narrow">
-            <h2>Discuss a design partnership or partnership inquiry.</h2>
-            <div class="form-card">
-                <form data-lead-form action="https://formsubmit.co/jdhillon@pivotalvc.com" method="POST">
-                    <input type="hidden" name="_cc" value="cole@agentized.com,mark@agentized.com">
-                    <input type="hidden" name="_subject" value="New partnership inquiry">
-                    <input type="hidden" name="_captcha" value="true">
-                    <input type="hidden" name="_template" value="table">
-                    <input type="hidden" name="_next" value="https://www.agentized.com/thanks.html">
-                    <input type="hidden" name="form_name" value="partnership_inquiry">
-                    <div class="form-row three">
-                        <div class="form-group"><label for="pt-name">Name *</label><input type="text" id="pt-name" name="name" required></div>
-                        <div class="form-group"><label for="pt-email">Email *</label><input type="email" id="pt-email" name="email" required></div>
-                        <div class="form-group"><label for="pt-phone">Phone</label><input type="tel" id="pt-phone" name="phone" autocomplete="tel"></div>
-                    </div>
-                    <div class="form-row">
-                        <div class="form-group"><label for="pt-company">Company *</label><input type="text" id="pt-company" name="company" required></div>
-                        <div class="form-group">
-                            <label for="pt-type">Interest *</label>
-                            <select id="pt-type" name="product_interest" required>
-                                <option value="">Select…</option>
-                                <option>Agentized Command design partnership</option>
-                                <option>Technology / implementation partnership</option>
-                                <option>Other partnership</option>
-                            </select>
-                        </div>
-                    </div>
-                    <div class="form-group"><label for="pt-notes">Tell us more</label><textarea id="pt-notes" name="notes"></textarea></div>
-                    <button type="submit" class="btn btn-primary">Discuss Partnership</button>
-                </form>
-            </div>
-        </div>
-    </section>
-
-    <section class="section bg-cool contact-form-section" id="media" data-reveal>
-        <div class="container-narrow">
-            <h2>Contact the media team.</h2>
-            <div class="form-card">
-                <form data-lead-form action="https://formsubmit.co/jdhillon@pivotalvc.com" method="POST">
-                    <input type="hidden" name="_cc" value="cole@agentized.com,mark@agentized.com">
-                    <input type="hidden" name="_subject" value="New media inquiry">
-                    <input type="hidden" name="_captcha" value="true">
-                    <input type="hidden" name="_template" value="table">
-                    <input type="hidden" name="_next" value="https://www.agentized.com/thanks.html">
-                    <input type="hidden" name="form_name" value="media_inquiry">
-                    <div class="form-row three">
-                        <div class="form-group"><label for="md-name">Name *</label><input type="text" id="md-name" name="name" required></div>
-                        <div class="form-group"><label for="md-email">Email *</label><input type="email" id="md-email" name="email" required></div>
-                        <div class="form-group"><label for="md-phone">Phone</label><input type="tel" id="md-phone" name="phone" autocomplete="tel"></div>
-                    </div>
-                    <div class="form-row">
-                        <div class="form-group"><label for="md-outlet">Outlet *</label><input type="text" id="md-outlet" name="outlet" required></div>
-                        <div class="form-group"><label for="md-deadline">Deadline</label><input type="date" id="md-deadline" name="deadline"></div>
-                    </div>
-                    <div class="form-group"><label for="md-notes">What's this about? *</label><textarea id="md-notes" name="notes" required></textarea></div>
-                    <button type="submit" class="btn btn-primary">Contact Media Team</button>
-                </form>
-            </div>
-        </div>
-    </section>
-
-    <section class="section bg-white contact-form-section" id="general" data-reveal>
-        <div class="container-narrow">
-            <h2>Send a general inquiry.</h2>
-            <div class="form-card">
-                <form data-lead-form action="https://formsubmit.co/jdhillon@pivotalvc.com" method="POST">
-                    <input type="hidden" name="_cc" value="cole@agentized.com,mark@agentized.com">
-                    <input type="hidden" name="_subject" value="New general inquiry">
-                    <input type="hidden" name="_captcha" value="true">
-                    <input type="hidden" name="_template" value="table">
-                    <input type="hidden" name="_next" value="https://www.agentized.com/thanks.html">
-                    <input type="hidden" name="form_name" value="general_inquiry">
-                    <div class="form-row three">
-                        <div class="form-group"><label for="gn-name">Name *</label><input type="text" id="gn-name" name="name" required></div>
-                        <div class="form-group"><label for="gn-email">Email *</label><input type="email" id="gn-email" name="email" required></div>
-                        <div class="form-group"><label for="gn-phone">Phone</label><input type="tel" id="gn-phone" name="phone" autocomplete="tel"></div>
-                    </div>
-                    <div class="form-group"><label for="gn-notes">Message *</label><textarea id="gn-notes" name="notes" required></textarea></div>
-                    <button type="submit" class="btn btn-primary">Send General Inquiry</button>
-                </form>
-            </div>
-        </div>
-    </section>
+    <script>
+        // links like /contact#quote or #briefing pre-select the matching topic
+        (function () {
+            function pick() {
+                var h = location.hash.slice(1), sel = document.getElementById('ct-topic');
+                if (sel && sel.querySelector('option[value="' + h + '"]')) sel.value = h;
+            }
+            pick(); window.addEventListener('hashchange', pick);
+        })();
+    </script>
 
     <footer class="site-foot">
   <div class="foot-wrap">
