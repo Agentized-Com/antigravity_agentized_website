@@ -19,4 +19,30 @@
     nav.querySelector(".mobile-menu").addEventListener("click", function (e) {
         if (e.target.tagName === "A") nav.classList.remove("open");
     });
+
+    // FAQ blocks become the homepage's accordion (pages with body.hp only). Answers stay in the page for search engines.
+    if (document.body.classList.contains("hp")) {
+        document.querySelectorAll(".faq-list").forEach(function (list) {
+            list.classList.add("is-accordion");
+            list.querySelectorAll(".faq-item").forEach(function (item, i) {
+                var h = item.querySelector("h3");
+                if (!h) return;
+                var btn = document.createElement("button");
+                btn.className = "faq-q"; btn.type = "button"; btn.setAttribute("aria-expanded", "false");
+                btn.innerHTML = h.innerHTML + '<span class="plus" aria-hidden="true">+</span>';
+                var ans = document.createElement("div"); ans.className = "faq-a";
+                while (h.nextSibling) ans.appendChild(h.nextSibling);
+                h.textContent = ""; h.style.margin = "0"; h.appendChild(btn);
+                item.appendChild(ans);
+                btn.addEventListener("click", function () {
+                    var open = !item.classList.contains("open");
+                    list.querySelectorAll(".faq-item.open").forEach(function (o) {
+                        o.classList.remove("open"); o.querySelector(".faq-a").style.maxHeight = "0px";
+                        o.querySelector(".faq-q").setAttribute("aria-expanded", "false");
+                    });
+                    if (open) { item.classList.add("open"); ans.style.maxHeight = ans.scrollHeight + "px"; btn.setAttribute("aria-expanded", "true"); }
+                });
+            });
+        });
+    }
 })();

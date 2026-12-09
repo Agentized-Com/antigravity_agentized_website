@@ -1165,3 +1165,117 @@ a.card:hover { transform: translateY(-5px); box-shadow: var(--shadow); }
 /* Inline dark text colours written for the old light page headers: lighten them on the dark header */
 .page-hero [style*="color: var(--slate)"], .page-hero [style*="color: var(--graphite)"], .page-hero [style*="color: var(--agentized-ink)"] { color: rgba(242, 246, 240, 0.72) !important; }
 .page-hero h1[style*="color"], .page-hero h2[style*="color"] { color: #fff !important; }
+
+/* =====================
+   Homepage layout, props and motion for every page except Articles (body.hp).
+   Values copied from index.html: .sec-head, .pb-card/.pb-num, .oc hover, .rv reveal, hero riseIn, .cta-sec, FAQ accordion.
+   ===================== */
+
+/* Section heads: centred, large serif, like the homepage's .sec-head */
+.hp .section > [class^="container"] { max-width: 1060px; }
+.hp .section > [class^="container"] > .eyebrow,
+.hp .section > [class^="container"] > h2 { text-align: center; margin-left: auto; margin-right: auto; }
+.hp .section > [class^="container"] > h2 { max-width: 880px; font-size: clamp(2.2rem, 4.6vw, 3.7rem); line-height: 1.12; margin-bottom: 20px; }
+.hp .section > [class^="container"] > h2 + .lead { text-align: center; margin: 0 auto 48px; max-width: 640px; font-size: 1.08rem; }
+.hp .section > [class^="container"] > h2 + .cta-row,
+.hp .section > [class^="container"] > h2 + .lead + .cta-row { justify-content: center; }
+.hp .section > [class^="container"] > h2 + .lead:last-child { margin-bottom: 0; }
+
+/* Small pill labels on light sections, like the homepage's card kickers */
+.hp .section:not(.bg-ink):not(.bg-midnight) > [class^="container"] > .eyebrow {
+    display: table; background: var(--mint-soft); color: var(--green);
+    font-size: 0.72rem; letter-spacing: 0.12em; padding: 7px 13px; border-radius: 9px; margin-bottom: 22px;
+}
+
+/* Page header: centred, bigger serif, like the homepage hero */
+.hp .page-hero > .container-narrow { text-align: center; max-width: 960px; }
+.hp .page-hero > .container-narrow h1 { font-size: clamp(2.6rem, 5.6vw, 4.6rem) !important; line-height: 1.06; letter-spacing: -0.015em; text-shadow: 0 2px 30px rgba(6, 17, 11, 0.35); }
+.hp .page-hero > .container-narrow .lead, .hp .page-hero > .container-narrow > p { margin-left: auto; margin-right: auto; max-width: 720px; font-size: clamp(1.05rem, 1.6vw, 1.25rem); font-weight: 500; }
+.hp .page-hero > .container-narrow .cta-row { justify-content: center; margin-top: 36px; }
+.hp .page-hero .cta-row .btn { padding: 16px 30px; font-size: 1.02rem; border-radius: 15px; }
+
+/* Buttons in call-to-action rows get the homepage's arrow */
+.hp .cta-row .btn:not(.btn-tertiary)::after { content: '\2192'; margin-left: 2px; transition: transform 0.25s ease; }
+.hp .cta-row .btn:not(.btn-tertiary):hover::after { transform: translateX(3px); }
+
+/* Numbered lists become 2-column cards with round step numbers, like the homepage playbook */
+.hp .layer-list:not(:has(.has-thumb)) { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px; }
+.hp .layer-list:not(:has(.has-thumb)) > .layer-item { grid-template-columns: 1fr; gap: 22px; padding: 34px 34px 36px; border-radius: 26px; align-content: start; }
+.hp .layer-list:not(:has(.has-thumb)) > .layer-item:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.hp .layer-list:not(:has(.has-thumb)) .layer-num {
+    width: 52px; height: 52px; border-radius: 50%; background: var(--green); color: #fff;
+    display: flex; align-items: center; justify-content: center; font-size: 1.2rem;
+}
+.hp .layer-list:not(:has(.has-thumb)) .layer-item strong { font-family: var(--font-editorial); font-weight: 500; font-size: 1.45rem; line-height: 1.25; margin-bottom: 8px; }
+.hp .layer-list:not(:has(.has-thumb)) .layer-item span { font-size: 1rem; line-height: 1.55; color: var(--ink-soft); }
+@media (max-width: 880px) { .hp .layer-list:not(:has(.has-thumb)) { grid-template-columns: 1fr; } }
+
+/* Cards: bigger padding and the homepage's lift on hover */
+.hp .card, .hp .layer-item, .hp .offer-item, .hp .route-item, .hp .book-package, .hp .card-outcome, .hp .authority-pill, .hp .person-card {
+    transition: transform 0.4s cubic-bezier(0.22, 0.8, 0.3, 1), box-shadow 0.4s ease;
+}
+.hp .card:hover, .hp .layer-item:hover, .hp .offer-item:hover, .hp .route-item:hover, .hp .book-package:hover, .hp .card-outcome:hover, .hp .authority-pill:hover {
+    transform: translateY(-5px); box-shadow: var(--shadow);
+}
+.hp .offer-item, .hp .route-item { padding: 28px 32px; }
+.hp .offer-item h3, .hp .route-item h3 { font-size: 1.45rem; }
+
+/* Closing call-to-action bands: the homepage's photo band */
+.hp .section.bg-ink.text-center {
+    background: linear-gradient(120deg, rgba(8, 24, 15, 0.93) 30%, rgba(8, 24, 15, 0.72)), url('/home-cta.webp') center / cover no-repeat;
+    padding: 130px 0;
+}
+.hp .section.bg-ink.text-center h2 { font-size: clamp(2.3rem, 5vw, 3.9rem); line-height: 1.12; }
+.hp .section.bg-ink.text-center .btn { padding: 16px 32px; font-size: 1.02rem; border-radius: 15px; }
+
+/* FAQ accordion (site-nav.js turns each question into a button), like the homepage FAQ */
+.hp .faq-list.is-accordion { max-width: 820px; margin-left: auto; margin-right: auto; }
+.hp .faq-list.is-accordion .faq-item { padding: 0; }
+.hp .faq-q {
+    width: 100%; background: none; border: 0; cursor: pointer; text-align: left; color: var(--ink);
+    font-family: var(--font-body); font-weight: 700; font-size: 1.08rem; line-height: 1.4;
+    padding: 24px 8px; display: flex; justify-content: space-between; align-items: center; gap: 18px; min-height: 3.5rem;
+}
+.hp .faq-q .plus {
+    width: 34px; height: 34px; flex: none; border-radius: 50%; border: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: center; font-weight: 400; font-size: 1.25rem;
+    transition: transform 0.4s cubic-bezier(0.22, 0.8, 0.3, 1), background 0.3s ease, color 0.3s ease;
+}
+.hp .faq-item.open .faq-q .plus { transform: rotate(45deg); background: var(--green); color: #fff; border-color: var(--green); }
+.hp .faq-a { max-height: 0; overflow: hidden; transition: max-height 0.5s cubic-bezier(0.22, 0.8, 0.3, 1); }
+.hp .faq-a > :last-child { padding-bottom: 26px; }
+.hp .faq-a p { padding: 0 8px; color: var(--ink-soft); line-height: 1.65; max-width: 64ch; }
+.bg-ink .faq-q, .bg-midnight .faq-q { color: #fff; }
+
+/* Motion, as on the homepage: slower, longer fade-up on scroll; staggered rise-in on the page header */
+@media (prefers-reduced-motion: no-preference) {
+    .hp.reveal-armed .reveal-item, .hp .reveal-armed .reveal-item {
+        transform: translateY(34px);
+        transition: opacity 0.9s cubic-bezier(0.22, 0.8, 0.3, 1), transform 0.9s cubic-bezier(0.22, 0.8, 0.3, 1);
+        transition-delay: var(--reveal-delay, 0ms);
+    }
+    .hp .reveal-armed .reveal-item.is-visible { transform: none; }
+    .hp .page-hero .eyebrow, .hp .page-hero h1, .hp .page-hero .lead, .hp .page-hero .cta-row, .hp .page-hero .mono, .hp .page-hero .form-card {
+        animation: hpRiseIn 1s cubic-bezier(0.22, 0.8, 0.3, 1) both;
+    }
+    .hp .page-hero .eyebrow { animation-delay: 0.15s; }
+    .hp .page-hero h1 { animation: hpLineUp 1.15s cubic-bezier(0.19, 0.8, 0.26, 1) 0.3s both; }
+    .hp .page-hero .lead { animation-delay: 0.75s; }
+    .hp .page-hero .cta-row, .hp .page-hero .form-card { animation-delay: 0.95s; }
+    .hp .page-hero .mono { animation-delay: 1.25s; }
+}
+@keyframes hpRiseIn { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
+@keyframes hpLineUp { from { opacity: 0; transform: translateY(60px); clip-path: inset(0 0 100% 0); } to { opacity: 1; transform: none; clip-path: inset(0 0 -20% 0); } }
+.hp .layer-list:not(:has(.has-thumb)) .layer-item .layer-num { color: #fff; }
+/* Short helper lines under centred heads (FAQ "Read the full page", jump links): centred, homepage link style */
+.hp .section > [class^="container"] > p.hint { text-align: center; margin: 0 auto 28px; max-width: 760px; color: var(--ink-faint); }
+.hp .section > [class^="container"] > p.hint a { color: var(--green); font-weight: 700; text-decoration: none; }
+.hp .section > [class^="container"] > p.hint a:hover { text-decoration: underline; }
+/* Lists and loose paragraphs under a centred head sit in a centred reading column */
+.hp .section > [class^="container"] > p:not(.lead):not(.hint),
+.hp .section > [class^="container"] > ol,
+.hp .section > [class^="container"] > ul,
+.hp .section > [class^="container"] > .check-list { max-width: 680px; margin-left: auto; margin-right: auto; }
+.hp .section > [class^="container"] > ol { padding-left: 22px; }
+.hp .section > [class^="container"] > .lead:not(h2 + .lead),
+.hp .section > [class^="container"] > h3 { max-width: 680px; margin-left: auto; margin-right: auto; }
