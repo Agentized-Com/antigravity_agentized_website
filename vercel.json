@@ -1,6 +1,14 @@
 {
   "rewrites": [
     {
+      "source": "/api/quiz",
+      "destination": "/api/submissions?op=quiz"
+    },
+    {
+      "source": "/quiz",
+      "destination": "/quiz/index.html"
+    },
+    {
       "source": "/archive/home",
       "destination": "/archive-home.html"
     },
