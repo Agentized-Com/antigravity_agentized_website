@@ -31,81 +31,161 @@
     <link rel="stylesheet" href="style.css?v=70">
     <link rel="stylesheet" href="/chrome.css?v=3">
     <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
     {
-      "@context": "https://schema.org",
-      "@graph": [
+      "@type": "AboutPage",
+      "url": "https://www.agentized.com/about",
+      "about": {
+        "@id": "https://www.agentized.com/#organization"
+      }
+    },
+    {
+      "@type": [
+        "Organization",
+        "ProfessionalService"
+      ],
+      "@id": "https://www.agentized.com/#organization",
+      "name": "Agentized",
+      "url": "https://www.agentized.com/",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "https://www.agentized.com/favicon-512.png"
+      },
+      "image": "https://www.agentized.com/og-image.png",
+      "slogan": "Agentic Business Transformation for the Mid-Market.",
+      "description": "Agentized helps CMOs and mid-market enterprise leaders redesign high-value revenue and operating workflows around governed AI agents, then build, integrate and measure the result.",
+      "founder": [
         {
-          "@type": "AboutPage",
-          "url": "https://www.agentized.com/about",
-          "about": {
-            "@id": "https://www.agentized.com/#organization"
-          }
+          "@id": "https://www.agentized.com/about#jas-dhillon"
         },
         {
-          "@type": "Organization",
-          "@id": "https://www.agentized.com/#organization",
-          "name": "Agentized",
-          "url": "https://www.agentized.com/",
-          "logo": "https://www.agentized.com/favicon-512.png",
-          "slogan": "Agentic Business Transformation for the Mid-Market.",
-          "description": "Agentized helps mid-market companies redesign high-value revenue and operating workflows around governed AI agents, then build, integrate and measure the result.",
-          "founder": [
-            {
-              "@id": "https://www.agentized.com/about#jas-dhillon"
-            },
-            {
-              "@id": "https://www.agentized.com/about#mark-fidelman"
-            }
-          ]
-        },
-        {
-          "@type": "Person",
-          "@id": "https://www.agentized.com/about#jas-dhillon",
-          "name": "Jas Dhillon",
-          "url": "https://www.agentized.com/about",
-          "image": "https://www.agentized.com/jas-dhillon.webp",
-          "worksFor": {
-            "@id": "https://www.agentized.com/#organization"
-          },
-          "knowsAbout": [
-            "Technology strategy",
-            "Enterprise transformation",
-            "Enterprise systems",
-            "Agentic AI implementation"
-          ]
-        },
-        {
-          "@type": "Person",
-          "@id": "https://www.agentized.com/about#mark-fidelman",
-          "name": "Mark Fidelman",
-          "url": "https://www.agentized.com/about",
-          "image": "https://www.agentized.com/Mark%20Fidelman.jpeg",
-          "worksFor": {
-            "@id": "https://www.agentized.com/#organization"
-          },
-          "knowsAbout": [
-            "Revenue strategy",
-            "Marketing",
-            "Category strategy",
-            "Leadership adoption of AI"
-          ]
+          "@id": "https://www.agentized.com/about#mark-fidelman"
         }
-      ]
-    }
-    </script>
-    <script type="application/ld+json">
+      ],
+      "areaServed": "US",
+      "sameAs": [
+        "https://www.linkedin.com/company/agentized",
+        "https://x.com/AgentizedInc"
+      ],
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "contactType": "sales",
+        "url": "https://www.agentized.com/contact#quote",
+        "areaServed": "US",
+        "availableLanguage": "English"
+      },
+      "hasOfferCatalog": {
+        "@type": "OfferCatalog",
+        "name": "Agentized engagements",
+        "itemListElement": [
+          {
+            "@type": "Offer",
+            "url": "https://www.agentized.com/assessment",
+            "itemOffered": {
+              "@type": "Service",
+              "@id": "https://www.agentized.com/pricing#assessment",
+              "name": "Agentic Value Assessment",
+              "description": "A paid diagnostic. It produces an opportunity map, a financial case, an architecture, a governance plan and a pilot plan.",
+              "url": "https://www.agentized.com/assessment"
+            }
+          },
+          {
+            "@type": "Offer",
+            "url": "https://www.agentized.com/consulting#offers",
+            "itemOffered": {
+              "@type": "Service",
+              "@id": "https://www.agentized.com/pricing#pilot",
+              "name": "90-Day Agentic Value Pilot",
+              "description": "Builds and launches one to three production workflows with defined business and quality targets.",
+              "url": "https://www.agentized.com/consulting#offers"
+            }
+          },
+          {
+            "@type": "Offer",
+            "url": "https://www.agentized.com/consulting#offers",
+            "itemOffered": {
+              "@type": "Service",
+              "@id": "https://www.agentized.com/pricing#enterprise",
+              "name": "Enterprise Agentization Program",
+              "description": "Deploys agents across several functions and sets up the operating model and governance to scale them.",
+              "url": "https://www.agentized.com/consulting#offers"
+            }
+          },
+          {
+            "@type": "Offer",
+            "url": "https://www.agentized.com/consulting#offers",
+            "itemOffered": {
+              "@type": "Service",
+              "@id": "https://www.agentized.com/pricing#managed",
+              "name": "Managed Agentic Operations",
+              "description": "Monitoring, improvement, governance, new workflows and reporting for agents already in production.",
+              "url": "https://www.agentized.com/consulting#offers"
+            }
+          },
+          {
+            "@type": "Offer",
+            "url": "https://www.agentized.com/consulting#offers",
+            "itemOffered": {
+              "@type": "Service",
+              "@id": "https://www.agentized.com/pricing#advisory",
+              "name": "Board and CEO Advisory",
+              "description": "Strategic guidance, investment review, governance and roadmap oversight for the board and CEO.",
+              "url": "https://www.agentized.com/consulting#offers"
+            }
+          }
+        ]
+      }
+    },
     {
-      "@context": "https://schema.org",
-      "@type": "Service",
-      "name": "Agentic AI Keynotes and Executive Workshops",
-      "url": "https://www.agentized.com/about#speaking",
-      "provider": {
+      "@type": "Person",
+      "@id": "https://www.agentized.com/about#jas-dhillon",
+      "name": "Jas Dhillon",
+      "url": "https://www.agentized.com/about",
+      "image": "https://www.agentized.com/jas-dhillon.webp",
+      "worksFor": {
         "@id": "https://www.agentized.com/#organization"
       },
-      "serviceType": "Keynote speaking and executive workshops",
-      "description": "Jas Dhillon and Mark Fidelman help executive audiences understand how AI agents change the economics of work and what leaders must redesign now."
+      "knowsAbout": [
+        "Technology strategy",
+        "Enterprise transformation",
+        "Enterprise systems",
+        "Agentic AI implementation"
+      ]
+    },
+    {
+      "@type": "Person",
+      "@id": "https://www.agentized.com/about#mark-fidelman",
+      "name": "Mark Fidelman",
+      "url": "https://www.agentized.com/about",
+      "image": "https://www.agentized.com/Mark%20Fidelman.jpeg",
+      "worksFor": {
+        "@id": "https://www.agentized.com/#organization"
+      },
+      "knowsAbout": [
+        "Revenue strategy",
+        "Marketing",
+        "Category strategy",
+        "Leadership adoption of AI"
+      ]
     }
-    </script>
+  ]
+}
+</script>
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Service",
+  "name": "Agentic AI Keynotes and Executive Workshops",
+  "url": "https://www.agentized.com/about#speaking",
+  "provider": {
+    "@id": "https://www.agentized.com/#organization"
+  },
+  "serviceType": "Keynote speaking and executive workshops",
+  "description": "Jas Dhillon and Mark Fidelman help executive audiences understand how AI agents change the economics of work and what leaders must redesign now."
+}
+</script>
 </head>
 
 <body class="hp">
