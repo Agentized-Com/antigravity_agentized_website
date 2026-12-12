@@ -9,6 +9,10 @@
       "destination": "/quiz/index.html"
     },
     {
+      "source": "/privacy",
+      "destination": "/privacy.html"
+    },
+    {
       "source": "/archive/home",
       "destination": "/archive-home.html"
     },

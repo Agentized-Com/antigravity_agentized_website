@@ -25,7 +25,7 @@ window.QUIZ_CONFIG = {
 
   // Links used on the page.
   bookUrl: "https://www.agentized.com/book",
-  privacyUrl: "", // add before launch; the email form links to it when set
+  privacyUrl: "/privacy", // add before launch; the email form links to it when set
 
   // Analytics: events go to window.dataLayer (Google Tag Manager / GA4) and to
   // Plausible if it's on the page. Turn off with false.

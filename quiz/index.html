@@ -6,8 +6,6 @@
 <title>Which Rung Are You On? | Agentized</title>
 <meta name="description" content="A two-minute quiz for business owners: find your rung on the Agent Shock ladder and the one thing stopping your AI agents from paying off.">
 <link rel="canonical" href="https://www.agentized.com/quiz">
-<meta name="theme-color" content="#1F2D4F">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%231F2D4F'/%3E%3Ctext x='32' y='45' font-family='Arial,sans-serif' font-size='36' font-weight='800' fill='%23E0512B' text-anchor='middle'%3EA%3C/text%3E%3C/svg%3E">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Agentized">
 <meta property="og:url" content="https://www.agentized.com/quiz">
@@ -16,22 +14,57 @@
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="Which Rung Are You On? | Agentized">
 <meta name="twitter:description" content="Eight questions. Find your rung on the Agent Shock ladder, your biggest blocker, and one step to take this week.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/quiz/styles.css">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;1,8..60,400;1,8..60,500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/style.css?v=70">
+    <link rel="stylesheet" href="/chrome.css?v=3">
+<link rel="stylesheet" href="/quiz/styles.css?v=2">
 </head>
-<body>
-<header class="wrap nav">
-  <a class="brand" href="https://www.agentized.com">Agentized</a>
-  <a class="btn go" href="#quiz" data-start>Take the quiz</a>
-</header>
+<body class="hp">
+    <header class="site-nav" id="topnav">
+      <div class="nav-in">
+        <a class="logo" href="/" aria-label="Agentized home"><img src="/agentized-logo.webp" alt="Agentized" width="1138" height="168"></a>
+        <nav class="links" aria-label="Primary">
+          <a href="/solutions">Solutions</a>
+          <a href="/consulting">Consulting</a>
+          <a href="/platform">Platform</a>
+          <a href="/articles">Articles</a>
+          <a href="/book">The Book <span class="badge-new">NEW</span></a>
+          <a href="/about">About</a>
+          <a href="/faq">FAQ</a>
+        </nav>
+        <button class="nav-toggle" aria-label="Open menu" aria-expanded="false">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+        <div class="nav-cta">
+          <a class="btn btn-ghost-w" href="/assessment">Get assessment</a>
+          <a class="btn btn-white" href="/contact">Book call</a>
+        </div>
+      </div>
+      <div class="mobile-menu">
+        <a href="/solutions">Solutions</a>
+        <a href="/consulting">Consulting</a>
+        <a href="/platform">Platform</a>
+        <a href="/articles">Articles</a>
+        <a href="/book">The Book</a>
+        <a href="/about">About</a>
+        <a href="/faq">FAQ</a>
+        <a href="/assessment">Get assessment</a>
+      </div>
+    </header>
 
 <main>
-<section class="wrap hero">
+<section class="page-hero bg-ink qz-hero">
+  <div class="container qz-hero-in">
   <div>
     <h1>Find the one thing stopping your AI agents from paying off</h1>
     <p class="lead">Answer eight questions about how your business really uses AI. You'll see where you stand on the Agent Shock ladder and what's holding you on that rung.</p>
-    <a class="btn go" href="#quiz" data-start>Start the 2-minute quiz</a>
+    <a class="btn btn-primary" href="#quiz" data-start>Start the 2-minute quiz</a>
     <ul class="gets">
       <li>Your rung, from Tasks up to Purpose &amp; Trust</li>
       <li>Your biggest blocker, and what it's likely costing you</li>
@@ -39,16 +72,17 @@
     </ul>
   </div>
   <div class="fig" aria-hidden="true"><svg data-ladder="hero"></svg></div>
+  </div>
 </section>
 
 <section class="quiz" id="quiz">
-  <div class="wrap grid">
-    <div class="card" id="app" aria-live="polite"></div>
+  <div class="container qz-grid">
+    <div class="qz-card" id="app" aria-live="polite"></div>
     <div class="fig" aria-hidden="true"><svg data-ladder="quiz"></svg></div>
   </div>
 </section>
 
-<section class="wrap about">
+<section class="section bg-white"><div class="container qz-about">
   <div>
     <h2>Who's behind the quiz</h2>
   </div>
@@ -59,18 +93,65 @@
       <li>Writes the AgentShock newsletter on AI agents and the infrastructure behind them</li>
     </ul>
   </div>
-</section>
+</div></section>
 
-<section class="wrap faq" aria-label="Questions">
+<section class="section bg-cool qz-faq" aria-label="Questions"><div class="container-narrow">
   <details><summary>Who is this for?</summary><p>Business owners and marketing leaders who are already paying for AI tools, or are about to, and want them to do real work.</p></details>
   <details><summary>What happens to my email?</summary><p>We send your result and a few short follow-ups. You can unsubscribe any time.</p></details>
   <details><summary>What's the Agentic Value Assessment?</summary><p>A review of your business that maps where agents pay off, which job to hand an agent first, and who owns each agent. The quiz tells you whether it's a fit.</p></details>
-</section>
+</div></section>
 </main>
 
-<footer><div class="wrap"><span>© 2026 Agentized</span><span><a href="https://www.agentized.com/assessment">Agentic Value Assessment</a> · <a href="https://www.agentized.com/book">Agent Shock</a> · <a href="https://www.agentized.com/contact">Contact</a></span></div></footer>
-
-<script src="/quiz/config.js"></script>
-<script src="/quiz/quiz.js"></script>
+    <footer class="site-foot">
+  <div class="foot-wrap">
+    <div class="foot-grid">
+      <div>
+        <a class="logo" href="/" aria-label="Agentized home"><img src="/agentized-logo.webp" alt="Agentized" width="1138" height="168" loading="lazy"></a>
+        <p class="foot-tag">AI agents and implementation for companies that run on people, not code. Assessment first. Built on your stack. Yours to keep.</p>
+      </div>
+      <div class="foot-cols">
+        <div>
+          <h5>SOLUTIONS</h5>
+          <a href="/assessment">Agentic Value Assessment</a>
+          <a href="/#playbook">Implementation playbook</a>
+          <a href="/#departments">Agents by department</a>
+          <a href="/consulting">Consulting</a>
+          <a href="/platform">Platform</a>
+          <a href="/governance">Governance</a>
+        </div>
+        <div>
+          <h5>RESOURCES</h5>
+          <a href="/book">AGENT SHOCK, the book</a>
+          <a href="/articles">Articles</a>
+          <a href="/articles#guides">AI Consulting Rankings</a>
+          <a href="/resources">Resources</a>
+          <a href="/#principles">Operating principles</a>
+          <a href="/faq">FAQ</a>
+        </div>
+        <div>
+          <h5>START</h5>
+          <a href="/contact">Book a call</a>
+          <a href="/assessment">Get assessment</a>
+          <a href="/scorecard">Free AI Scorecard</a>
+          <a href="/contact">Contact</a>
+        </div>
+        <div>
+          <h5>COMPANY</h5>
+          <a href="/about">About</a>
+          <a href="/consulting#results">Results</a>
+          <a href="/about#speaking">Speaking</a>
+        </div>
+      </div>
+    </div>
+    <div class="foot-base">
+      <span>&copy; 2026 Agentized. All rights reserved. <a href="/privacy">Privacy</a></span>
+      <span>Home of AGENT SHOCK and Agentized Command.</span>
+    </div>
+  </div>
+</footer>
+<script src="/quiz/config.js?v=2"></script>
+<script src="/quiz/quiz.js?v=2"></script>
+    <script defer src="/site-nav.js?v=3"></script>
+    <script defer src="/_vercel/insights/script.js"></script>
 </body>
 </html>
