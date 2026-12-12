@@ -61,12 +61,25 @@ function readUtm(){
   return utm;
 }
 const UTM = readUtm();
+// One id per visit, so each step can be tied to the same quiz session in the report.
+const SESSION = (() => {
+  let id = ""; try { id = sessionStorage.getItem("quiz_session") || ""; } catch(e) {}
+  if (!id) { id = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2)); try { sessionStorage.setItem("quiz_session", id); } catch(e) {} }
+  return id;
+})();
+// Vercel Web Analytics custom events (same as the old scorecard).
+window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+function step(name){
+  const url = C.stepEndpoint || C.leadEndpoint; if (!url) return;
+  try { fetch(url, {method:"POST", keepalive:true, headers:{"Content-Type":"application/json"}, body: JSON.stringify({type:"quiz_step", session:SESSION, step:name})}).catch(() => {}); } catch(e) {}
+}
 function track(event, props){
   if (!C.analytics) return;
   const data = Object.assign({}, props || {}, UTM);
   window.dataLayer = window.dataLayer || [];
   window.dataLayer.push(Object.assign({event: "quiz_" + event}, data));
   if (typeof window.plausible === "function") window.plausible("quiz_" + event, {props: data});
+  try { const flat = {}; Object.keys(data).forEach(k => { const v = data[k]; if (v != null && typeof v !== "object") flat[k] = v; }); window.va("event", {name: "quiz_" + event, data: flat}); } catch(e) {}
 }
 function send(url, body){
   if (!url) return Promise.resolve(false);
@@ -96,7 +109,7 @@ function cur(){ return S.a[0] == null ? null : Math.max(1, Q[0].o[S.a[0]][1].r);
 const app = document.getElementById("app");
 const esc = t => String(t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const $ = id => document.getElementById(id);
-function start(){ if (!S.started) { S.started = true; track("start"); } S.i = 0; S.view = "q"; render(); }
+function start(){ if (!S.started) { S.started = true; track("start"); step("start"); } S.i = 0; S.view = "q"; render(); }
 
 function intro(){
   app.innerHTML = `<h2>Which rung are you on?</h2>
@@ -114,7 +127,7 @@ function quest(){
   <div class="row"><button class="btn" id="back">Back</button></div>`;
   app.querySelectorAll(".opt").forEach(b => b.onclick = () => {
     S.a[S.i] = +b.dataset.j; draw();
-    track("answer", {question: S.i + 1});
+    track("answer", {question: S.i + 1}); step("q" + (S.i + 1));
     setTimeout(() => { if (S.i < Q.length - 1) S.i++; else S.view = "gate"; render(); }, 180);
   });
   $("back").onclick = () => { if (S.i > 0) S.i--; else S.view = "intro"; render(); };
@@ -133,15 +146,16 @@ function gate(){
     <p class="note">We'll email your result and a few short follow-ups. Unsubscribe any time.${priv}</p>
   </form>`;
   $("back").onclick = () => { S.view = "q"; S.i = Q.length - 1; render(); };
+  if (!S.gateSeen) { S.gateSeen = true; step("gate"); }
   $("f").onsubmit = e => {
     e.preventDefault();
     S.name = $("q-name").value.trim(); S.email = $("q-email").value.trim(); S.company = $("q-company").value.trim();
     if (!S.name || !/^\S+@\S+\.\S+$/.test(S.email)) { $("er").textContent = "Add your first name and a valid email."; return; }
     const s = score();
-    send(C.leadEndpoint, {type:"quiz_lead", name:S.name, email:S.email, company:S.company, rung:s.rung, rung_name:s.rungName,
+    send(C.leadEndpoint, {type:"quiz_lead", session:SESSION, name:S.name, email:S.email, company:S.company, rung:s.rung, rung_name:s.rungName,
       top_blocker:s.none ? "" : s.top, top_blocker_name:s.none ? "" : BLOCKERS[s.top].name, blocker_scores:s.pct,
       answers:answers(), utm:UTM, page:location.href.split("?")[0], submitted_at:new Date().toISOString()});
-    track("lead", {rung:s.rung, blocker:s.none ? "none" : s.top});
+    track("lead", {rung:s.rung, blocker:s.none ? "none" : s.top}); step("lead");
     S.view = "result"; render();
     document.getElementById("quiz").scrollIntoView({behavior:"smooth"});
   };
@@ -162,9 +176,9 @@ function result(){
   <div class="pitch"><h3>Want the full map?</h3>
   <p>The Agentic Value Assessment looks at your whole business: where agents pay off, ${s.none ? "which workflow to hand over next" : esc(B.fix)}, and who owns each agent. You leave with a written plan for what to build first.</p>
   <div class="row"><button class="btn go" id="fit">See if you're a fit</button><button class="btn" id="redo">Retake the quiz</button></div></div>`;
-  track("result", {rung:s.rung, blocker:s.none ? "none" : s.top});
-  $("fit").onclick = () => { S.view = "qual"; render(); track("fit_open"); };
-  $("redo").onclick = () => { S.a = []; start(); };
+  track("result", {rung:s.rung, blocker:s.none ? "none" : s.top}); if (!S.resultSeen) { S.resultSeen = true; step("result"); }
+  $("fit").onclick = () => { S.view = "qual"; render(); track("fit_open"); step("fit_open"); };
+  $("redo").onclick = () => { S.a = []; S.gateSeen = false; S.resultSeen = false; start(); };
 }
 function qual(){
   app.innerHTML = `<h2>See if you're a fit</h2><p class="lead">Five quick questions so the call starts with your business.</p>
@@ -179,9 +193,9 @@ function qual(){
     if (QUAL.some(f => !S.qual[f.id])) { $("er").textContent = "Answer all five so we can check."; return; }
     // Mark's rule: below the revenue cutoff goes to the book, unless funded.
     const fit = !(C.notAFitRevenue.includes(S.qual.revenue) && S.qual.funded !== "Yes"), s = score();
-    send(C.qualifyEndpoint, {type:"quiz_qualify", email:S.email, name:S.name, company:S.company, fit, rung:s.rung,
+    send(C.qualifyEndpoint, {type:"quiz_qualify", session:SESSION, email:S.email, name:S.name, company:S.company, fit, rung:s.rung,
       top_blocker:s.none ? "" : s.top, ...S.qual, utm:UTM, submitted_at:new Date().toISOString()});
-    track("qualify", {fit, revenue:S.qual.revenue});
+    track("qualify", {fit, revenue:S.qual.revenue}); step("qualify");
     S.view = fit ? "fit" : "nofit"; render();
   };
 }
@@ -200,7 +214,7 @@ function fitView(){
   app.innerHTML = `<h2>You look like a fit</h2>
   <p class="lead">Pick a time for a short call about ${esc(S.qual.first_job)} and the blocker your result named.</p>
   ${link ? `<a class="btn go" id="book" href="${esc(link)}" target="_blank" rel="noopener">Book a call</a>` : `<button class="btn go" id="book">Book a call</button><p class="note" id="bn"></p>`}`;
-  $("book").onclick = () => { track("book_click"); if (!link) $("bn").textContent = "Preview only: the booking link goes here."; };
+  $("book").onclick = () => { track("book_click"); step("book_click"); if (!link) $("bn").textContent = "Preview only: the booking link goes here."; };
 }
 function noFit(){
   app.innerHTML = `<h2>Start with the book</h2>

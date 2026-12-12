@@ -5,6 +5,10 @@
       "destination": "/api/submissions?op=quiz"
     },
     {
+      "source": "/api/quiz-report",
+      "destination": "/api/submissions?op=quizreport"
+    },
+    {
       "source": "/quiz",
       "destination": "/quiz/index.html"
     },
@@ -87,10 +91,6 @@
     {
       "source": "/faq",
       "destination": "/faq.html"
-    },
-    {
-      "source": "/scorecard",
-      "destination": "/scorecard.html"
     },
     {
       "source": "/articles",
@@ -208,8 +208,13 @@
       "statusCode": 301
     },
     {
-      "source": "/((?!scorecard$)[Ss][Cc][Oo][Rr][Ee][Cc][Aa][Rr][Dd]/?)",
-      "destination": "/scorecard",
+      "source": "/([Ss][Cc][Oo][Rr][Ee][Cc][Aa][Rr][Dd]/?)",
+      "destination": "/quiz",
+      "statusCode": 301
+    },
+    {
+      "source": "/scorecard.html",
+      "destination": "/quiz",
       "statusCode": 301
     },
     {

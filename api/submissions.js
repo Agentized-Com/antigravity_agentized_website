@@ -6,7 +6,7 @@ import { CORS, errorResponse, json, mailer, readJson, store } from "../lib/runti
 import { QuoteError, submitQuote } from "../lib/quote.js";
 import { SubscribeError, subscribe } from "../lib/subscribe.js";
 import { ScorecardError, scorecardDone } from "../lib/scorecard.js";
-import { QuizError, submitQuiz } from "../lib/quiz.js";
+import { QuizError, emailQuizReport, submitQuiz } from "../lib/quiz.js";
 // POST /api/quote-request (vercel.json rewrites it here with ?op=quote): see lib/quote.js. Kept in this function so the site
 // does not need another serverless function.
 
@@ -57,11 +57,23 @@ async function quizOp(request) {
   if (request.method !== "POST") return json({ ok: false, error: "Use POST." }, 405);
   try {
     const ip = (request.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "unknown";
-    return json(await submitQuiz(await request.text(), { ip, store, mailer }));
+    return json(await submitQuiz(await request.text(), { ip, ua: request.headers.get("user-agent") || "", store, mailer }));
   } catch (err) {
     if (err instanceof QuizError) return json({ ok: false, error: err.message }, err.status);
     console.error(err);
     return json({ ok: false, error: "Could not send." }, 502);
+  }
+}
+
+// GET /api/quiz-report (vercel.json rewrites it here with ?op=quizreport): emails the quiz spreadsheet to Cole and Mark.
+// It only ever emails those two addresses, so the link needs no password. Limited to once every 5 minutes.
+async function quizReportOp() {
+  try {
+    return json(await emailQuizReport({ store, mailer }));
+  } catch (err) {
+    if (err instanceof QuizError) return json({ ok: false, error: err.message }, err.status);
+    console.error(err);
+    return json({ ok: false, error: "Could not build the report." }, 502);
   }
 }
 
@@ -72,6 +84,7 @@ export default {
     if (new URL(request.url).searchParams.get("op") === "subscribe") return subscribeOp(request);
     if (new URL(request.url).searchParams.get("op") === "scorecard") return scorecardOp(request);
     if (new URL(request.url).searchParams.get("op") === "quiz") return quizOp(request);
+    if (new URL(request.url).searchParams.get("op") === "quizreport") return quizReportOp();
     try {
       if (request.method === "POST" && new URL(request.url).searchParams.get("op") === "reset") {
         return json(await resetAgentKey(await readJson(request), { store, mailer }));

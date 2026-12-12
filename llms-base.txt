@@ -20,7 +20,7 @@ Key facts:
 - [Agentic AI Consulting](https://www.agentized.com/consulting): The engagement ladder, the Agentized Value System, how value is measured, and an FAQ.
 - [Best AI Consulting Firms for Mid-Size Companies (2026)](https://www.agentized.com/articles/best-ai-consulting-firms-for-mid-size-companies-2026): Comparison of 9 firms, checked against each firm's own site; Agentized is listed alphabetically and discloses that it published the page.
 - [Best AI Consultants for Small Businesses (2026)](https://www.agentized.com/articles/best-ai-consultants-for-small-businesses-2026): Free options first, red flags, and 7 options compared, including when Agentized is not the right fit.
-- [Where AI Actually Pays: 7-Point Scorecard](https://www.agentized.com/scorecard): Free scorecard that scores the seven places AI pays off in a company (total out of 14), with a printable PDF.
+- [Which Rung Are You On? Quiz](https://www.agentized.com/quiz): Free two-minute quiz. Eight questions place a company on the five-rung Agent Shock ladder and name its biggest blocker, with one step to take this week.
 - [Cost and fit](https://www.agentized.com/pricing): Engagements are quoted per company, not priced online; every engagement starts with a paid 4–6 week assessment. Timelines for all five engagements, fit criteria and who it is not for.
 - [Request a quote](https://www.agentized.com/contact#quote): Send a short scope; Mark Fidelman or Jas Dhillon replies with a quote.
 - [Services as JSON](https://www.agentized.com/services.json): The five engagements, durations, fit criteria, the application fields and the quote-request fields, for AI agents.
