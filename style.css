@@ -1009,13 +1009,14 @@ h3 { font-size: 1.25rem; margin-bottom: var(--space-2); }
     .reveal-armed .reveal-item.is-visible { opacity: 1; transform: none; }
 
     /* Hero content on page load */
-    .page-hero .eyebrow, .page-hero h1, .page-hero .lead, .page-hero .cta-row, .page-hero .byline, .page-hero .mono, .page-hero .form-card {
+    .page-hero .eyebrow, .page-hero h1, .page-hero .lead, .page-hero .cta-row, .page-hero .byline, .page-hero .mono, .page-hero .form-card, .page-hero .hero-social {
         animation: heroIn 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
     .page-hero h1 { animation-delay: 0.06s; }
     .page-hero .lead { animation-delay: 0.14s; }
     .page-hero .cta-row, .page-hero .byline, .page-hero .form-card { animation-delay: 0.22s; }
     .page-hero .mono { animation-delay: 0.3s; }
+    .page-hero .hero-social { animation-delay: 0.3s; }
 
     /* Cards lift slightly on hover */
     a.card { transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease; }
@@ -1255,7 +1256,7 @@ a.card:hover { transform: translateY(-5px); box-shadow: var(--shadow); }
         transition-delay: var(--reveal-delay, 0ms);
     }
     .hp .reveal-armed .reveal-item.is-visible { transform: none; }
-    .hp .page-hero .eyebrow, .hp .page-hero h1, .hp .page-hero .lead, .hp .page-hero .cta-row, .hp .page-hero .mono, .hp .page-hero .form-card {
+    .hp .page-hero .eyebrow, .hp .page-hero h1, .hp .page-hero .lead, .hp .page-hero .cta-row, .hp .page-hero .mono, .hp .page-hero .form-card, .hp .page-hero .hero-social {
         animation: hpRiseIn 1s cubic-bezier(0.22, 0.8, 0.3, 1) both;
     }
     .hp .page-hero .eyebrow { animation-delay: 0.15s; }
@@ -1263,6 +1264,7 @@ a.card:hover { transform: translateY(-5px); box-shadow: var(--shadow); }
     .hp .page-hero .lead { animation-delay: 0.75s; }
     .hp .page-hero .cta-row, .hp .page-hero .form-card { animation-delay: 0.95s; }
     .hp .page-hero .mono { animation-delay: 1.25s; }
+    .hp .page-hero .hero-social { animation-delay: 1.1s; }
 }
 @keyframes hpRiseIn { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
 @keyframes hpLineUp { from { opacity: 0; transform: translateY(60px); clip-path: inset(0 0 100% 0); } to { opacity: 1; transform: none; clip-path: inset(0 0 -20% 0); } }
