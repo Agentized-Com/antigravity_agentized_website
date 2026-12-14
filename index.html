@@ -412,8 +412,12 @@
   .pb-num{
     width:52px;height:52px;border-radius:50%;background:var(--green);color:#fff;
     display:flex;align-items:center;justify-content:center;
-    font-family:var(--serif);font-size:1.35rem;margin-bottom:auto;
+    font-family:var(--serif);font-size:1.35rem;
   }
+  .pb-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:auto}
+  .pb-ico{flex:none;color:var(--green)}
+  @media (prefers-color-scheme: dark){ .pb-ico{color:var(--mint)} }
+  .pb-card.active.hot .pb-ico{color:#fff}
   .pb-card h3{font-family:var(--serif);font-weight:500;font-size:1.7rem;margin:26px 0 10px}
   .pb-desc{color:var(--ink-soft);font-size:1rem;line-height:1.55;margin:0}
   .pb-progress{
@@ -801,7 +805,7 @@
     .masonry{columns:2}
     .pb-track{flex-direction:column;padding:0 24px}
     .pb-card{flex:none;opacity:1;transform:none;min-height:0}
-    .pb-card .pb-num{margin-bottom:0}
+    .pb-card .pb-top{margin-bottom:0}
     .pb-progress{display:none}
     .hero-pillars .pillar{padding:10px 16px;border-left:0}
     .pill{flex-wrap:wrap}
@@ -957,29 +961,29 @@
       <div class="pb-viewport">
         <div class="pb-track" id="pbTrack">
           <article class="pb-card" data-step>
-            <div class="pb-num">1</div>
+            <div class="pb-top"><div class="pb-num">1</div><svg class="pb-ico" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 16v-4"/><path d="M12 16V8"/><path d="M17 16v-7"/></svg></div>
             <h3>Agentic Value Assessment</h3>
-            <p class="pb-desc">We map your workflows, cost the busywork in hours and money, and rank what to automate first by payback. You see the numbers before anyone writes a line of code.</p>
+            <p class="pb-desc">We map your workflows and put an hour and dollar cost on the repetitive work. You get a list of what to automate first, ranked by payback, before any build starts.</p>
           </article>
           <article class="pb-card" data-step>
-            <div class="pb-num">2</div>
-            <h3>One definition of done</h3>
-            <p class="pb-desc">Agentized Command gives you one view of every agent: what it did, what it saved, and what is waiting on a human. The whole team works to the same standard.</p>
-          </article>
-          <article class="pb-card" data-step>
-            <div class="pb-num">3</div>
+            <div class="pb-top"><div class="pb-num">2</div><svg class="pb-ico" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></svg></div>
             <h3>Agents on your stack</h3>
-            <p class="pb-desc">Custom agents, built on the systems you already use: your CRM, your inbox, your files. Nothing rip-and-replace, nothing your team has to move house for.</p>
+            <p class="pb-desc">We build custom agents inside the systems you already use, such as your CRM, inbox and shared files. No move to a new platform.</p>
           </article>
           <article class="pb-card" data-step>
-            <div class="pb-num">4</div>
-            <h3>Your team, on real work</h3>
-            <p class="pb-desc">People learn on their own pipeline, tickets and proposals, with the agents beside them. Not a tool demo. Their actual Tuesday, done faster.</p>
+            <div class="pb-top"><div class="pb-num">3</div><svg class="pb-ico" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg></div>
+            <h3>One definition of done</h3>
+            <p class="pb-desc">Agentized Command shows every agent in one place: what it did, what it saved, and what is waiting on a person.</p>
           </article>
           <article class="pb-card" data-step>
-            <div class="pb-num">5</div>
+            <div class="pb-top"><div class="pb-num">4</div><svg class="pb-ico" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+            <h3>Training on real work</h3>
+            <p class="pb-desc">Your team learns alongside the agents on its own pipeline, tickets and proposals.</p>
+          </article>
+          <article class="pb-card" data-step>
+            <div class="pb-top"><div class="pb-num">5</div><svg class="pb-ico" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="m9 15 2 2 4-4"/></svg></div>
             <h3>Documented, and yours</h3>
-            <p class="pb-desc">Code, prompts and playbooks are documented and owned by you. We stay available, but the system runs without us in the room.</p>
+            <p class="pb-desc">You own the code, prompts and playbooks, and all of it is documented. We stay available, but the system runs without us.</p>
           </article>
         </div>
       </div>
