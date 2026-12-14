@@ -279,6 +279,13 @@
     will-change:transform;
   }
   @keyframes kenburns{from{transform:scale(1.02)}to{transform:scale(1.14)}}
+  /* phones/tablets: same parallax as the desktop script, but driven by the scroll itself so it never lags */
+  @keyframes heroDrift{from{transform:translateY(0)}to{transform:translateY(26.4vh)}}
+  @supports (animation-timeline: scroll()){
+    @media (prefers-reduced-motion: no-preference) and ((max-width:880px) or (pointer:coarse)){
+      .hero-bg{animation:heroDrift linear both;animation-timeline:scroll(root);animation-range:0 120vh}
+    }
+  }
   .hero-shade{
     position:absolute;inset:0;
     background:
