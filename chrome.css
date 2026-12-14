@@ -28,6 +28,8 @@ header.site-nav {
 .site-nav .btn:hover { transform: translateY(-1px); }
 .site-nav .btn-ghost-w { border-color: rgba(255,255,255,.55); color: #fff; background: rgba(255,255,255,.06); backdrop-filter: blur(6px); }
 .site-nav .btn-white { background: #fff; color: #12271B; }
+.site-nav .btn-orange { background: #EE5F27; color: #fff; box-shadow: 0 8px 22px -8px rgba(238,95,39,.55); }
+.site-nav .mobile-menu a.mm-adv { color: #FF9E78; font-weight: 800; }
 .site-nav.scrolled, .site-nav.solid { background: color-mix(in srgb, #EFEFE6 88%, transparent); backdrop-filter: blur(14px); color: #152219; box-shadow: 0 1px 0 rgba(21,34,25,.12); }
 .site-nav.scrolled .btn-ghost-w, .site-nav.solid .btn-ghost-w { border-color: rgba(21,34,25,.12); color: #152219; background: transparent; backdrop-filter: none; }
 .site-nav.scrolled .btn-white, .site-nav.solid .btn-white { background: #17402C; color: #fff; }
@@ -44,7 +46,7 @@ header.site-nav {
 }
 @media (max-width: 1180px) {
     .site-nav nav.links { display: none; }
-    .site-nav .nav-cta .btn-ghost-w { display: none; }
+    .site-nav .nav-cta .btn-ghost-w, .site-nav .nav-cta .nav-adv { display: none; }
     .site-nav .nav-toggle { display: block; }
     .site-nav.open { background: #0B2016; color: #fff; }
     .site-nav.open .btn-white { background: #fff; color: #12271B; }
