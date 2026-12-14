@@ -181,15 +181,16 @@
     bucket[p.type] += n; today[p.type] += n; today.rows += n; hubPulse = 1;
     DB.write(TYPES[p.type].table, n, p.src === "Email inbox");
     if (active === "live") logWrite(p.src, p.type, n);
-    parts.push({ dir: 1, o: Math.floor(Math.random() * OUTS.length), t: 0, sp: rand(.012, .02), type: p.type });
+    parts.push({ dir: 1, o: Math.floor(Math.random() * OUTS.length), t: 0, sp: rand(.005, .009), type: p.type });
   }
-  function stepParticles() {
-    SOURCES.forEach(function (s, i) { if (Math.random() < s.rate / 60) parts.push({ dir: 0, s: i, src: s.nm, t: 0, sp: rand(.01, .018), type: pick(s.t) }); });
+  function stepParticles(dt) {
+    var f = dt * 60;
+    SOURCES.forEach(function (s, i) { if (Math.random() < s.rate * .46 * dt) parts.push({ dir: 0, s: i, src: s.nm, t: 0, sp: rand(.0045, .008), type: pick(s.t) }); });
     for (var k = parts.length - 1; k >= 0; k--) {
-      var p = parts[k]; p.t += p.sp;
+      var p = parts[k]; p.t += p.sp * f;
       if (p.t >= 1) { parts.splice(k, 1); if (p.dir === 0) arrive(p); else outCount[p.o]++; }
     }
-    hubPulse *= .93;
+    hubPulse *= Math.pow(.965, f);
   }
   function cylinder(ctx, x, y, w, hh, fill, stroke) {
     ctx.fillStyle = fill; ctx.strokeStyle = stroke; ctx.lineWidth = 1.5;
@@ -230,7 +231,7 @@
     });
   }
   function rollMinute() {
-    ["quotes", "msgs", "calls"].forEach(function (k) { hist[k].push(Math.max(bucket[k], Math.round(hist[k][hist[k].length - 1] * .5 + bucket[k] * .5 + rand(-2, 2)))); hist[k].shift(); bucket[k] = 0; });
+    ["quotes", "msgs", "calls"].forEach(function (k) { hist[k].push(Math.max(1, Math.round(hist[k][hist[k].length - 1] * .6 + bucket[k] * .8 + rand(-1.5, 1.5)))); hist[k].shift(); bucket[k] = 0; });
     tNow = new Date(tNow.getTime() + 60000); labels.push(clockStr(tNow)); labels.shift();
   }
 
@@ -277,7 +278,7 @@
       ctx.fillStyle = col; ctx.fillRect(x, y + 8, 3, bh - 16);
       ctx.fillStyle = C.ink; ctx.font = "600 11px " + MONO; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic"; ctx.fillText(t.nm, x + 10, y + 19);
       ctx.fillStyle = C.ink3; ctx.font = "10px " + MONO; ctx.fillText(fmtInt(t.rows) + " rows", x + 10, y + 35);
-      t.flash *= .9;
+      t.flash *= .97;
     });
   }
   function drawTbl() {
@@ -447,8 +448,8 @@
     addMsg("u", esc(text));
     var r = answer(text), m = addMsg("a", '<span class="t"></span><span class="cx-caret"></span>'), span = m.querySelector(".t"), i = 0, t0 = performance.now();
     (function type() {
-      i = Math.min(r.a.length, i + (reduced ? r.a.length : 3)); span.textContent = r.a.slice(0, i); msgs.scrollTop = msgs.scrollHeight;
-      if (i < r.a.length) return setTimeout(type, 16);
+      i = Math.min(r.a.length, i + (reduced ? r.a.length : 2)); span.textContent = r.a.slice(0, i); msgs.scrollTop = msgs.scrollHeight;
+      if (i < r.a.length) return setTimeout(type, 22);
       m.querySelector(".cx-caret").remove();
       var secs = Math.max(.4, (performance.now() - t0) / 1000);
       m.insertAdjacentHTML("beforeend", '<div class="src">' + r.src.map(function (s) { return "<span>" + esc(s) + "</span>"; }).join("") + '</div><div class="meta">on-site model · ' + Math.round(r.a.split(/\s+/).length * 1.3 / secs) + " tok/s · nothing sent outside</div>");
@@ -476,7 +477,7 @@
     var p = h("p", l[0] === "st" ? "" : l[0], "<b>" + l[1] + "</b>" + esc(l[2])); tr.appendChild(p); tr.scrollTop = tr.scrollHeight;
     speaker = l[0]; ampTarget = 1; q("#cxVState").textContent = l[0] === "ai" ? "suggesting" : l[0] === "cu" ? "listening" : "staff speaking";
     if (l[0] === "ai" && q("#cxSpeak").checked && window.speechSynthesis) { var u = new SpeechSynthesisUtterance(l[2]); u.rate = 1.05; speechSynthesis.cancel(); speechSynthesis.speak(u); }
-    callTimer = setTimeout(function () { ampTarget = .15; callTimer = setTimeout(callStep, 700); }, Math.max(1800, l[2].length * 38));
+    callTimer = setTimeout(function () { ampTarget = .15; callTimer = setTimeout(callStep, 1400); }, Math.max(2600, l[2].length * 55));
   }
   function stopCall(done) {
     callOn = false; clearTimeout(callTimer); ampTarget = 0; speaker = null; q("#cxCall").setAttribute("aria-pressed", "false"); q("#cxVState").textContent = done ? "call ended" : "idle";
@@ -489,7 +490,7 @@
   var orbT = 0;
   function drawOrb() {
     var f = fit(q("#cxOrb")), ctx = f.ctx, w = f.w, H = f.h, cx = w / 2, cy = H / 2;
-    amp += (ampTarget - amp) * .08; orbT += .05;
+    amp += (ampTarget - amp) * .05; orbT += .025;
     var col = speaker === "ai" ? C.s3 : speaker === "cu" ? C.s1 : C.ink2;
     for (var ring = 0; ring < 3; ring++) {
       ctx.beginPath();
@@ -537,11 +538,11 @@
     q("#cxVec").innerHTML = i >= 2 ? VEC.map(function (v, k) { return '<div><i style="background:' + [C.s1, C.s2, C.s3][k] + '"></i>[' + v[1] + "] 768 numbers</div>"; }).join("") : "";
     q("#cxCap").innerHTML = "<b>Step " + (i + 1) + ".</b> " + STEPS[i][1];
   }
-  function autoPipe() { clearTimeout(pTimer); pTimer = setTimeout(function () { if (active === "ai" && visible && !document.hidden) setStep((pStep + 1) % STEPS.length); autoPipe(); }, 4200); }
+  function autoPipe() { clearTimeout(pTimer); pTimer = setTimeout(function () { if (active === "ai" && visible && !document.hidden) setStep((pStep + 1) % STEPS.length); autoPipe(); }, 7500); }
   q("#cxSteps").addEventListener("click", function (e) { var b = e.target.closest(".cx-step"); if (!b) return; setStep(+b.dataset.i); autoPipe(); });
   function drawSpace() {
     var f = fit(q("#cxSpace")), ctx = f.ctx, w = f.w, H = f.h, X = function (v) { return 12 + v * (w - 24); }, Y = function (v) { return 12 + v * (H - 24); };
-    pAnim = Math.min(1, pAnim + .03);
+    pAnim = Math.min(1, pAnim + .015);
     ctx.strokeStyle = C.line; ctx.lineWidth = 1; ctx.strokeRect(.5, .5, w - 1, H - 1);
     cloud.pts.forEach(function (p) { ctx.fillStyle = C.ink3; ctx.globalAlpha = .55; ctx.beginPath(); ctx.arc(X(p.x), Y(p.y), 3, 0, 7); ctx.fill(); ctx.globalAlpha = 1; });
     ctx.font = "10px " + MONO; ctx.fillStyle = C.ink2; ctx.textAlign = "center";
@@ -580,7 +581,7 @@
   function note() {
     var n = NOTES[nI++ % NOTES.length], el = h("div", "cx-toast", '<span class="ic">' + (n[2] ? "!" : "✓") + "</span><span><b>" + esc(n[0]) + "</b>" + esc(n[1]) + "</span>");
     toasts.appendChild(el); while (toasts.children.length > 2) toasts.removeChild(toasts.firstChild);
-    setTimeout(function () { el.classList.add("out"); setTimeout(function () { el.remove(); }, 400); }, 4800);
+    setTimeout(function () { el.classList.add("out"); setTimeout(function () { el.remove(); }, 400); }, 7000);
   }
 
   /* ===================================================================
@@ -593,15 +594,17 @@
     if (active === "db") { drawDb(); drawTbl(); }
     if (active === "ai") { drawOrb(); drawSpace(); }
   }
-  var visible = false, raf = 0, lastMin = 0, lastRate = 0, lastNote = 0, lastKpi = 0;
+  var visible = false, raf = 0, lastTs = 0, lastMin = 0, lastRate = 0, lastNote = 0, lastKpi = 0;
   function frame(ts) {
-    raf = 0; if (!visible || document.hidden) return;
-    stepParticles();
-    if (ts - lastMin > 2500) { lastMin = ts; rollMinute(); if (active === "live") liveChart.draw(); }
-    if (ts - lastRate > 1500) { lastRate = ts; DB.tables.forEach(function (t) { rate[t.nm] = Math.round((DB.writes[t.nm] || 0) * 40); DB.writes[t.nm] = 0; }); if (active === "db") drawTbl(); }
-    if (ts - lastNote > 7000) { lastNote = ts; note(); }
+    raf = 0; if (!visible || document.hidden) { lastTs = 0; return; }
+    var dt = lastTs ? Math.min(.05, (ts - lastTs) / 1000) : 1 / 60; lastTs = ts;
+    if (!lastMin) lastMin = ts;
+    stepParticles(dt);
+    if (ts - lastMin > 6000) { lastMin = ts; rollMinute(); if (active === "live") liveChart.draw(); }
+    if (ts - lastRate > 4000) { lastRate = ts; DB.tables.forEach(function (t) { rate[t.nm] = Math.round((DB.writes[t.nm] || 0) * 15); DB.writes[t.nm] = 0; }); if (active === "db") drawTbl(); }
+    if (ts - lastNote > 14000) { lastNote = ts; note(); }
     q("#cxClock").textContent = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" });
-    if (active === "live") { drawFlow(); if (ts - lastKpi > 500) { lastKpi = ts; drawLiveKpis(); } }
+    if (active === "live") { drawFlow(); if (ts - lastKpi > 1500) { lastKpi = ts; drawLiveKpis(); } }
     if (active === "db") drawDb();
     if (active === "ai") { drawOrb(); drawSpace(); }
     raf = requestAnimationFrame(frame);
