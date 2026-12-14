@@ -27,9 +27,10 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;1,8..60,400;1,8..60,500&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;1,8..60,400;1,8..60,500&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css?v=71">
     <link rel="stylesheet" href="/chrome.css?v=4">
+    <link rel="stylesheet" href="/cmd-demo.css?v=1">
 </head>
 
 <body class="hp">
@@ -81,231 +82,12 @@
         </div>
     </header>
 
-    <style>
-      .cmd{position:relative;background:#0B2016;border:1px solid rgba(123,211,166,.18);border-radius:22px;padding:18px;color:#EFF4EC;font-family:"Archivo",system-ui,sans-serif;overflow:hidden;text-align:left}
-      .cmd p{color:inherit;margin:0}
-      .cmd h4{font-size:.72rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#8FA295;margin:0 0 10px;display:flex;align-items:center;justify-content:space-between;gap:8px}
-      .cmd-bar{display:flex;align-items:center;gap:14px;padding:4px 6px 14px;border-bottom:1px solid rgba(239,244,236,.1)}
-      .cmd-bar b{font-family:"Source Serif 4",Georgia,serif;font-weight:500;font-size:1.15rem}
-      .cmd-live{display:inline-flex;align-items:center;gap:7px;font-size:.75rem;font-weight:700;color:#7BD3A6;background:rgba(123,211,166,.1);padding:4px 10px;border-radius:99px}
-      .cmd-live i{width:7px;height:7px;border-radius:50%;background:#7BD3A6;animation:cmdPulse 1.6s ease-in-out infinite}
-      @keyframes cmdPulse{50%{opacity:.25}}
-      .cmd-clock{margin-left:auto;font-size:.8rem;color:#8FA295;font-variant-numeric:tabular-nums}
-      .cmd-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}
-      .cmd-kpi{background:rgba(239,244,236,.05);border-radius:14px;padding:12px 14px}
-      .cmd-kpi span{display:block;font-size:.72rem;color:#8FA295;font-weight:600}
-      .cmd-kpi strong{display:block;font-family:"Source Serif 4",Georgia,serif;font-weight:500;font-size:1.6rem;line-height:1.2;font-variant-numeric:tabular-nums;transition:color .4s}
-      .cmd-kpi strong.bump{color:#7BD3A6}
-      .cmd-grid{display:grid;grid-template-columns:1fr 1.35fr 1fr;gap:12px}
-      .cmd-col{background:rgba(239,244,236,.04);border-radius:16px;padding:14px;min-width:0}
-      .cmd-agents ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
-      .cmd-agent{width:100%;display:flex;align-items:center;gap:10px;background:none;border:1px solid transparent;border-radius:11px;padding:8px 9px;color:inherit;font:inherit;text-align:left;cursor:pointer;transition:background .25s,border-color .25s}
-      .cmd-agent:hover{background:rgba(239,244,236,.06)}
-      .cmd-agent[aria-pressed="true"]{border-color:rgba(123,211,166,.5);background:rgba(123,211,166,.08)}
-      .cmd-agent .dot{width:9px;height:9px;border-radius:50%;flex:none;background:#5C6E62;transition:background .3s,box-shadow .3s}
-      .cmd-agent.run .dot{background:#7BD3A6}
-      .cmd-agent.wait .dot{background:#EE5F27}
-      .cmd-agent.busy .dot{box-shadow:0 0 0 5px rgba(123,211,166,.22)}
-      .cmd-agent .nm{display:block;font-size:.88rem;font-weight:700}
-      .cmd-agent .rl{display:block;font-size:.74rem;color:#8FA295;line-height:1.35}
-      .cmd-agent .st{margin-left:auto;font-size:.68rem;font-weight:700;color:#8FA295;white-space:nowrap}
-      .cmd-feed ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;height:388px;overflow:hidden}
-      .cmd-ev{display:flex;gap:10px;padding:9px 10px;border-radius:11px;background:rgba(239,244,236,.035);font-size:.84rem;line-height:1.45;animation:cmdIn .45s cubic-bezier(.22,.8,.3,1)}
-      .cmd-ev time{flex:none;color:#8FA295;font-size:.74rem;font-variant-numeric:tabular-nums;padding-top:1px}
-      .cmd-ev b{color:#7BD3A6;font-weight:700}
-      .cmd-ev.warn b{color:#FF9E78}
-      .cmd-ev.you b{color:#fff}
-      @keyframes cmdIn{from{opacity:0;transform:translateY(-8px)}}
-      .cmd-clear{background:none;border:0;color:#7BD3A6;font:inherit;font-size:.7rem;letter-spacing:.08em;cursor:pointer;padding:0}
-      .cmd-q{padding:10px 0;border-top:1px solid rgba(239,244,236,.08)}
-      .cmd-q:first-of-type{border-top:0;padding-top:0}
-      .cmd-q .qt{display:flex;justify-content:space-between;gap:8px;font-size:.84rem;font-weight:700}
-      .cmd-q .qs{font-size:.72rem;font-weight:700;white-space:nowrap}
-      .cmd-q .qs.sending{color:#7BD3A6}.cmd-q .qs.queued{color:#CFE0D4}.cmd-q .qs.hold{color:#FF9E78}.cmd-q .qs.done{color:#8FA295}
-      .cmd-q .qm{font-size:.74rem;color:#8FA295;margin:3px 0 7px}
-      .cmd-q .bar{height:5px;border-radius:99px;background:rgba(239,244,236,.1);overflow:hidden}
-      .cmd-q .bar i{display:block;height:100%;background:#7BD3A6;border-radius:99px;transition:width .6s ease}
-      .cmd-side h4 + div{margin-bottom:16px}
-      .cmd-ap{background:rgba(238,95,39,.08);border:1px solid rgba(238,95,39,.28);border-radius:12px;padding:10px 11px;margin-bottom:8px;animation:cmdIn .45s cubic-bezier(.22,.8,.3,1)}
-      .cmd-ap p{font-size:.82rem;line-height:1.4}
-      .cmd-ap small{display:block;font-size:.72rem;color:#8FA295;margin-top:2px}
-      .cmd-ap .btns{display:flex;gap:6px;margin-top:9px}
-      .cmd-ap button{font:inherit;font-size:.76rem;font-weight:700;border-radius:8px;padding:6px 12px;cursor:pointer;border:1px solid rgba(239,244,236,.25);background:none;color:#EFF4EC}
-      .cmd-ap button.ok{background:#EE5F27;border-color:#EE5F27;color:#fff}
-      .cmd-none{font-size:.8rem;color:#8FA295}
-      .cmd-feed{position:relative}
-      .cmd-toasts{position:absolute;left:10px;right:10px;bottom:10px;display:flex;flex-direction:column;gap:8px;pointer-events:none;z-index:3}
-      .cmd-toast{display:flex;gap:11px;align-items:flex-start;background:#F8F7F1;color:#152219;border-radius:14px;padding:11px 13px;box-shadow:0 18px 40px -14px rgba(0,0,0,.55);font-size:.82rem;line-height:1.4;animation:cmdToast .5s cubic-bezier(.22,.8,.3,1);transition:opacity .4s,transform .4s}
-      .cmd-toast.out{opacity:0;transform:translateX(24px)}
-      .cmd-toast .ti{width:28px;height:28px;flex:none;border-radius:8px;display:flex;align-items:center;justify-content:center;background:#DDEEE2;color:#17402C;font-weight:800;font-size:.8rem}
-      .cmd-toast.warn .ti{background:#FDE3D7;color:#B8441A}
-      .cmd-toast b{display:block;font-size:.78rem}
-      @keyframes cmdToast{from{opacity:0;transform:translateY(14px) scale(.97)}}
-      @media (max-width:980px){
-        .cmd-grid{grid-template-columns:1fr 1fr}
-        .cmd-feed{grid-column:1 / -1;order:-1}
-        .cmd-kpis{grid-template-columns:repeat(2,1fr)}
-      }
-      @media (max-width:620px){
-        .cmd{padding:12px;border-radius:18px}
-        .cmd-grid{grid-template-columns:1fr}
-        .cmd-feed ol{height:300px}
-        .cmd-agent .rl{display:none}
-      }
-      @media (prefers-reduced-motion: reduce){
-        .cmd *,.cmd *::before{animation:none !important;transition:none !important}
-      }
-    </style>
-
     <section class="section bg-ink">
         <div class="container">
-            <div class="cmd" id="cmd">
-                <div class="cmd-bar"><b>Agentized Command</b><span class="cmd-live"><i></i>Live</span><span class="cmd-clock" id="cmdClock"></span></div>
-                <div class="cmd-kpis">
-                    <div class="cmd-kpi"><span>Agents running</span><strong id="kAgents">6</strong></div>
-                    <div class="cmd-kpi"><span>Hours saved today</span><strong id="kHours">11.5</strong></div>
-                    <div class="cmd-kpi"><span>Texts queued</span><strong id="kTexts">0</strong></div>
-                    <div class="cmd-kpi"><span>Waiting on you</span><strong id="kWait">0</strong></div>
-                </div>
-                <div class="cmd-grid">
-                    <div class="cmd-col cmd-agents"><h4>Agents</h4><ul id="cmdAgents"></ul></div>
-                    <div class="cmd-col cmd-feed"><h4><span id="cmdFeedTitle">Activity</span><button class="cmd-clear" id="cmdAll" hidden>SHOW ALL</button></h4><ol id="cmdFeed"></ol><div class="cmd-toasts" id="cmdToasts" aria-live="polite"></div></div>
-                    <div class="cmd-col cmd-side">
-                        <h4>Outbound queue</h4><div id="cmdQueue"></div>
-                        <h4>Waiting on you</h4><div id="cmdApprovals"></div>
-                    </div>
-                </div>
-            </div>
-            <p class="diagram-caption" style="color: rgba(247,245,240,0.5); margin-top: var(--space-3);">Sample view. Not client data. Click an agent to see only its activity, or approve what is waiting on you.</p>
+            <div class="cx" id="cx"><noscript><p style="padding:24px">The interactive sample of Agentized Command needs JavaScript.</p></noscript></div>
+            <p class="diagram-caption" style="color: rgba(247,245,240,0.5); margin-top: var(--space-3);">Sample view. Not client data. Switch tabs, drag the simulator, ask the on-site model, or play the sample call.</p>
         </div>
     </section>
-
-    <script>
-    (function(){
-      var root = document.getElementById("cmd"); if (!root) return;
-      var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      var A = [
-        {id:"intake", nm:"Intake", rl:"Logs new leads and quotes into your database", s:"run"},
-        {id:"quote", nm:"Quote prep", rl:"Builds quote packets from the CRM", s:"run"},
-        {id:"ref", nm:"Live-call reference", rl:"Answers staff questions during calls", s:"run"},
-        {id:"out", nm:"Outreach", rl:"Queues texts and social posts", s:"run"},
-        {id:"refer", nm:"Referral check", rl:"Verifies sign-ups and flags fraud", s:"run"},
-        {id:"rep", nm:"Reporting", rl:"Runs the daily numbers against baseline", s:"run"},
-        {id:"board", nm:"Scoreboard", rl:"Updates the office TV leaderboard", s:"idle"}
-      ];
-      var byId = {}; A.forEach(function(a){ byId[a.id] = a; });
-      var Q = [
-        {id:"renew", nm:"Renewal reminders", sent:18, total:30, st:"sending", when:"Sending now"},
-        {id:"thanks", nm:"Referral thank-yous", sent:0, total:8, st:"queued", when:"Sends at 4:00 PM"},
-        {id:"missed", nm:"Missed-quote follow-ups", sent:0, total:5, st:"hold", when:"Waiting on your OK"}
-      ];
-      var AP = [
-        {id:"ap1", ag:"out", txt:"Send 5 follow-ups for quotes that went quiet this week?", q:"missed"},
-        {id:"ap2", ag:"quote", txt:"Quote packet ready for two households. Send to the client?"}
-      ];
-      var EV = [
-        {ag:"intake", t:"Logged 3 new quotes from the web form.", h:.3},
-        {ag:"ref", t:"Answered a coverage question on a live call in 1.4s, citing the policy guide.", toast:1, h:.2},
-        {ag:"out", t:"Queued “Birthday check-ins”: 6 texts, sends at 10:00 AM tomorrow.", toast:1, queue:{nm:"Birthday check-ins", total:6, when:"Sends at 10:00 AM tomorrow"}},
-        {ag:"refer", t:"Flagged 1 sign-up: the same device was used twice.", warn:1, toast:1},
-        {ag:"rep", t:"Sales today are running 6% above the baseline model.", toast:1, h:.4},
-        {ag:"board", t:"Leaderboard updated. Two people are tied for first.", h:.1},
-        {ag:"quote", t:"Built a quote packet from the CRM. Waiting on your OK.", ap:"Quote packet ready for a returning client. Send it?"},
-        {ag:"intake", t:"Merged 14 duplicate contacts in the CRM.", h:.5},
-        {ag:"ref", t:"Pulled the bundling section of the sales playbook for a live call.", h:.2},
-        {ag:"refer", t:"Verified 4 sign-ups. Rewards release after the waiting period.", toast:1},
-        {ag:"out", t:"Posted this week’s update to Instagram and Facebook.", h:.3},
-        {ag:"out", t:"Drafted 4 win-back texts. Waiting on your OK.", ap:"Send 4 win-back texts to clients who left this year?", queue:{nm:"Win-back texts", total:4, when:"Waiting on your OK", st:"hold"}, toast:1},
-        {ag:"intake", t:"Matched 2 walk-in forms to existing clients.", h:.2},
-        {ag:"rep", t:"Fridays are tracking above the model, as expected.", h:.1},
-        {ag:"ref", t:"Answered a billing question on a live call in 0.9s.", h:.2}
-      ];
-      var $ = function(id){ return document.getElementById(id); };
-      var feed = $("cmdFeed"), toasts = $("cmdToasts"), filter = null, log = [], hours = 11.5, i = 0, apN = 3, qN = 0;
-      function now(){ var d = new Date(); return d.toLocaleTimeString([], {hour:"numeric", minute:"2-digit"}); }
-      function esc(s){ var d = document.createElement("div"); d.textContent = s; return d.innerHTML; }
-      function bump(el, v){ el.textContent = v; el.classList.add("bump"); setTimeout(function(){ el.classList.remove("bump"); }, 700); }
-
-      function drawAgents(){
-        $("cmdAgents").innerHTML = A.map(function(a){
-          var st = a.s === "wait" ? "Waiting on you" : a.s === "run" ? "Running" : "Idle";
-          return '<li><button class="cmd-agent ' + a.s + (a.busy ? " busy" : "") + '" data-ag="' + a.id + '" aria-pressed="' + (filter === a.id) + '"><span class="dot"></span><span><span class="nm">' + a.nm + '</span><span class="rl">' + a.rl + '</span></span><span class="st">' + st + '</span></button></li>';
-        }).join("");
-        bump($("kAgents"), A.filter(function(a){ return a.s !== "idle"; }).length);
-      }
-      function drawFeed(){
-        var rows = log.filter(function(e){ return !filter || e.ag === filter; }).slice(0, 12);
-        feed.innerHTML = rows.length ? rows.map(function(e){
-          return '<li class="cmd-ev' + (e.warn ? " warn" : "") + (e.you ? " you" : "") + '"><time>' + e.at + '</time><span><b>' + esc(e.who) + '</b> ' + esc(e.t) + '</span></li>';
-        }).join("") : '<li class="cmd-none">Nothing from this agent yet.</li>';
-        $("cmdFeedTitle").textContent = filter ? byId[filter].nm + " activity" : "Activity";
-        $("cmdAll").hidden = !filter;
-      }
-      function drawQueue(){
-        $("cmdQueue").innerHTML = Q.map(function(q){
-          var label = {sending:"Sending", queued:"Queued", hold:"On hold", done:"Done"}[q.st];
-          return '<div class="cmd-q"><div class="qt"><span>' + esc(q.nm) + '</span><span class="qs ' + q.st + '">' + label + '</span></div><div class="qm">' + q.sent + ' of ' + q.total + ' sent · ' + esc(q.when) + '</div><div class="bar"><i style="width:' + (q.sent / q.total * 100) + '%"></i></div></div>';
-        }).join("");
-        var n = Q.reduce(function(s, q){ return s + (q.st === "done" ? 0 : q.total - q.sent); }, 0);
-        if ($("kTexts").textContent !== String(n)) bump($("kTexts"), n);
-      }
-      function drawAp(){
-        $("cmdApprovals").innerHTML = AP.length ? AP.map(function(p){
-          return '<div class="cmd-ap"><p>' + esc(p.txt) + '</p><small>' + byId[p.ag].nm + '</small><div class="btns"><button class="ok" data-ok="' + p.id + '">Approve</button><button data-hold="' + p.id + '">Hold</button></div></div>';
-        }).join("") : '<p class="cmd-none">All clear. Nothing is waiting on you.</p>';
-        if ($("kWait").textContent !== String(AP.length)) bump($("kWait"), AP.length);
-        A.forEach(function(a){ var w = AP.some(function(p){ return p.ag === a.id; }); if (w) a.s = "wait"; else if (a.s === "wait") a.s = "run"; });
-        drawAgents();
-      }
-      function push(e){ log.unshift({ag:e.ag, who:e.who || byId[e.ag].nm, t:e.t, warn:e.warn, you:e.you, at:now()}); log.length = Math.min(log.length, 60); drawFeed(); }
-      function toast(e){
-        var el = document.createElement("div");
-        el.className = "cmd-toast" + (e.warn ? " warn" : "");
-        el.innerHTML = '<span class="ti">' + (e.warn ? "!" : "✓") + '</span><span><b>' + byId[e.ag].nm + '</b>' + esc(e.t) + '</span>';
-        toasts.appendChild(el);
-        while (toasts.children.length > 2) toasts.removeChild(toasts.firstChild);
-        setTimeout(function(){ el.classList.add("out"); setTimeout(function(){ el.remove(); }, 450); }, 5200);
-      }
-      function step(){
-        var e = EV[i++ % EV.length], a = byId[e.ag];
-        if (a.s === "idle") a.s = "run";
-        A.forEach(function(x){ x.busy = false; }); a.busy = true;
-        push(e);
-        if (e.h){ hours = Math.round((hours + e.h) * 10) / 10; bump($("kHours"), hours.toFixed(1)); }
-        if (e.queue){ Q.unshift({id:"q" + (++qN), nm:e.queue.nm, sent:0, total:e.queue.total, st:e.queue.st || "queued", when:e.queue.when}); if (Q.length > 4) Q.pop(); }
-        if (e.ap){ var qid = e.queue ? Q[0].id : null; AP.push({id:"ap" + (apN++), ag:e.ag, txt:e.ap, q:qid}); if (AP.length > 3) AP.shift(); drawAp(); }
-        Q.forEach(function(q){ if (q.st === "sending"){ q.sent = Math.min(q.total, q.sent + 1 + Math.floor(Math.random() * 2)); if (q.sent >= q.total){ q.st = "done"; q.when = "Finished " + now(); } } });
-        if (!Q.some(function(q){ return q.st === "sending"; })){ var nx = Q.filter(function(q){ return q.st === "queued"; }).pop(); if (nx){ nx.st = "sending"; nx.when = "Sending now"; } }
-        drawQueue(); drawAgents();
-        if (e.toast) toast(e);
-      }
-      root.addEventListener("click", function(ev){
-        var b = ev.target.closest("button"); if (!b) return;
-        if (b.dataset.ag){ filter = filter === b.dataset.ag ? null : b.dataset.ag; drawAgents(); drawFeed(); return; }
-        if (b.id === "cmdAll"){ filter = null; drawAgents(); drawFeed(); return; }
-        var id = b.dataset.ok || b.dataset.hold; if (!id) return;
-        var p = AP.filter(function(x){ return x.id === id; })[0]; if (!p) return;
-        AP = AP.filter(function(x){ return x.id !== id; });
-        var ok = !!b.dataset.ok;
-        if (p.q){ Q.forEach(function(q){ if (q.id === p.q){ q.st = ok ? "queued" : "hold"; q.when = ok ? "Approved, sends next" : "Held by you"; } }); }
-        push({ag:p.ag, who:"You", you:1, t:(ok ? "approved: " : "held: ") + p.txt.replace(/\?$/, "")});
-        if (ok) toast({ag:p.ag, t:"Approved. It goes out next."});
-        drawAp(); drawQueue();
-      });
-
-      [{ag:"rep", t:"Morning numbers are in. Yesterday ran close to the baseline."},
-       {ag:"intake", t:"Synced overnight activity into your database.", h:0},
-       {ag:"out", t:"Started “Renewal reminders”: 30 texts to existing clients."}].forEach(push);
-      $("cmdClock").textContent = now();
-      drawAp(); drawQueue(); drawFeed();
-
-      var timer = null, seen = false;
-      function run(){ if (!timer && seen && !document.hidden) timer = setInterval(function(){ step(); $("cmdClock").textContent = now(); }, reduced ? 5200 : 2800); }
-      function stop(){ clearInterval(timer); timer = null; }
-      new IntersectionObserver(function(en){ seen = en[0].isIntersecting; seen ? run() : stop(); }, {threshold:.2}).observe(root);
-      document.addEventListener("visibilitychange", function(){ document.hidden ? stop() : run(); });
-    })();
-    </script>
 
     <section class="section bg-warm" data-reveal>
         <div class="container-narrow">
@@ -420,6 +202,7 @@
 
     <script defer src="script.js?v=55"></script>
     <script defer src="/site-nav.js?v=3"></script>
+    <script defer src="/cmd-demo.js?v=1"></script>
     <script defer src="/_vercel/insights/script.js"></script>
 </body>
 

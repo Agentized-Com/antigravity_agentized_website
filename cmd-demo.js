@@ -1,0 +1,615 @@
+/* Agentized Command, interactive sample console for /platform.
+   Everything here is made up and labelled as a sample. One simulated "fountain" of
+   sources feeds the Live charts, the database counts, the performance data and the AI. */
+(function () {
+  "use strict";
+  var root = document.getElementById("cx");
+  if (!root) return;
+  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var css = getComputedStyle(root);
+  var C = {};
+  ["paper", "panel", "ink", "ink2", "ink3", "line", "line2", "s1", "s2", "s3", "s4", "good", "warn", "crit"].forEach(function (k) {
+    C[k] = css.getPropertyValue("--" + k).trim();
+  });
+  var MONO = '"JetBrains Mono", ui-monospace, Menlo, Consolas, monospace';
+
+  /* ---------- helpers ---------- */
+  function h(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+  function q(sel, r) { return (r || root).querySelector(sel); }
+  function esc(s) { var d = document.createElement("div"); d.textContent = s; return d.innerHTML; }
+  function fit(cv) {
+    var r = cv.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, 2);
+    var w = Math.max(1, Math.round(r.width)), hh = Math.max(1, Math.round(r.height));
+    if (cv.width !== w * d || cv.height !== hh * d) { cv.width = w * d; cv.height = hh * d; }
+    var ctx = cv.getContext("2d"); ctx.setTransform(d, 0, 0, d, 0, 0); ctx.clearRect(0, 0, w, hh);
+    return { ctx: ctx, w: w, h: hh };
+  }
+  function nice(v) { if (v <= 0) return 1; var p = Math.pow(10, Math.floor(Math.log10(v))), m = v / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p; }
+  function fmtInt(n) { return Math.round(n).toLocaleString("en-US"); }
+  function fmtMoney(n) { var a = Math.abs(n), s = n < 0 ? "-" : ""; return a >= 1e6 ? s + "$" + (a / 1e6).toFixed(2) + "M" : a >= 1e3 ? s + "$" + Math.round(a / 1e3) + "k" : s + "$" + Math.round(a); }
+  function clockStr(d) { return d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); }
+  function rand(a, b) { return a + Math.random() * (b - a); }
+  function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+  var seed = 7; function srand() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
+
+  /* ---------- line chart (canvas, crosshair + tooltip) ---------- */
+  function LineChart(box, o) {
+    var self = this; this.o = o; this.hi = -1;
+    box.classList.add("cx-chart"); box.style.height = o.height + "px";
+    this.cv = h("canvas"); this.tip = h("div", "cx-tip"); box.appendChild(this.cv); box.appendChild(this.tip);
+    this.cv.setAttribute("role", "img"); this.cv.setAttribute("aria-label", o.aria || "Chart");
+    this.cv.addEventListener("pointermove", function (e) { var r = self.cv.getBoundingClientRect(); self.mx = e.clientX - r.left; self.draw(); });
+    this.cv.addEventListener("pointerleave", function () { self.mx = null; self.draw(); });
+  }
+  LineChart.prototype.draw = function () {
+    var o = this.o, f = fit(this.cv), ctx = f.ctx, w = f.w, H = f.h;
+    var n = o.labels.length; if (n < 2) return;
+    var P = { l: 46, r: o.endLabels === false ? 12 : (w < 480 ? 12 : 104), t: o.markers && o.markers.length ? 22 : 10, b: 22 };
+    var mx = -Infinity, mn = Infinity;
+    o.series.forEach(function (s) { s.data.forEach(function (v) { if (v > mx) mx = v; if (v < mn) mn = v; }); });
+    var y0 = o.yMin != null ? o.yMin : Math.min(0, mn), step = nice((mx - y0) / 4), y1 = y0 + step * Math.ceil((mx - y0) / step || 1);
+    if (y1 <= y0) y1 = y0 + 1;
+    var X = function (i) { return P.l + (w - P.l - P.r) * i / (n - 1); };
+    var Y = function (v) { return P.t + (H - P.t - P.b) * (1 - (v - y0) / (y1 - y0)); };
+    ctx.font = "10px " + MONO; ctx.textBaseline = "middle";
+    for (var g = y0; g <= y1 + 1e-9; g += step) {
+      var gy = Math.round(Y(g)) + .5;
+      ctx.strokeStyle = g === 0 ? C.line2 : C.line; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(P.l, gy); ctx.lineTo(w - P.r, gy); ctx.stroke();
+      ctx.fillStyle = C.ink3; ctx.textAlign = "right"; ctx.fillText((o.yFmt || fmtInt)(g), P.l - 8, gy);
+    }
+    ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+    var every = Math.max(1, Math.round(n / (w < 480 ? 3 : 6)));
+    for (var i = 0; i < n; i += every) { ctx.fillStyle = C.ink3; ctx.fillText(o.labels[i], Math.min(Math.max(X(i), P.l + 18), w - P.r - 18), H - 6); }
+    (o.markers || []).forEach(function (m) {
+      if (m.i < 0 || m.i >= n) return;
+      var x = Math.round(X(m.i)) + .5; ctx.strokeStyle = C.ink2; ctx.setLineDash([2, 3]); ctx.beginPath(); ctx.moveTo(x, P.t - 6); ctx.lineTo(x, H - P.b); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = C.ink; ctx.textAlign = x > w * .7 ? "right" : "left"; ctx.font = "600 10px " + MONO; ctx.fillText(m.label, x + (x > w * .7 ? -5 : 5), P.t - 8); ctx.font = "10px " + MONO;
+    });
+    o.series.forEach(function (s) {
+      ctx.strokeStyle = s.color; ctx.lineWidth = 2; ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.setLineDash(s.dash ? [5, 4] : []);
+      ctx.beginPath(); s.data.forEach(function (v, i) { i ? ctx.lineTo(X(i), Y(v)) : ctx.moveTo(X(i), Y(v)); }); ctx.stroke(); ctx.setLineDash([]);
+    });
+    if (o.endLabels !== false && w >= 480) {
+      var ends = o.series.map(function (s) { return { s: s, y: Y(s.data[n - 1]) }; }).sort(function (a, b) { return a.y - b.y; });
+      for (var k = 1; k < ends.length; k++) if (ends[k].y - ends[k - 1].y < 14) ends[k].y = ends[k - 1].y + 14;
+      ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.font = "11px " + MONO;
+      ends.forEach(function (e) { var x = X(n - 1) + 10; ctx.fillStyle = e.s.color; ctx.fillRect(x, e.y - 4, 8, 8); ctx.fillStyle = C.ink2; ctx.fillText(e.s.name, x + 13, e.y); });
+    }
+    if (this.mx != null && this.mx >= P.l - 10 && this.mx <= w - P.r + 10) {
+      var hi = Math.max(0, Math.min(n - 1, Math.round((this.mx - P.l) / (w - P.l - P.r) * (n - 1)))), hx = Math.round(X(hi)) + .5;
+      ctx.strokeStyle = C.ink; ctx.globalAlpha = .3; ctx.beginPath(); ctx.moveTo(hx, P.t); ctx.lineTo(hx, H - P.b); ctx.stroke(); ctx.globalAlpha = 1;
+      var rows = "";
+      o.series.forEach(function (s) {
+        var yy = Y(s.data[hi]); ctx.fillStyle = C.panel; ctx.beginPath(); ctx.arc(hx, yy, 6, 0, 7); ctx.fill(); ctx.fillStyle = s.color; ctx.beginPath(); ctx.arc(hx, yy, 4, 0, 7); ctx.fill();
+        rows += '<div><i style="background:' + s.color + '"></i>' + esc(s.name) + " <b>" + (o.tipFmt || o.yFmt || fmtInt)(s.data[hi]) + "</b></div>";
+      });
+      this.tip.innerHTML = "<div>" + esc(o.labels[hi]) + "</div>" + rows; this.tip.style.opacity = 1;
+      var tw = this.tip.offsetWidth; this.tip.style.left = (hx + 12 + tw > w ? hx - 12 - tw : hx + 12) + "px"; this.tip.style.top = P.t + "px";
+    } else this.tip.style.opacity = 0;
+  };
+
+  function spark(cv, data, color) {
+    var f = fit(cv), ctx = f.ctx, w = f.w, H = f.h, mx = Math.max.apply(null, data) || 1, mn = Math.min.apply(null, data);
+    ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.lineJoin = "round"; ctx.beginPath();
+    data.forEach(function (v, i) { var x = 1 + (w - 2) * i / (data.length - 1), y = H - 2 - (H - 4) * (v - mn) / ((mx - mn) || 1); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+    ctx.stroke();
+  }
+
+  /* ---------- shell ---------- */
+  var TABS = [["live", "Live"], ["perf", "Performance"], ["sim", "Simulator"], ["db", "Database"], ["ai", "On-site AI"]];
+  root.innerHTML =
+    '<div class="cx-top"><span class="cx-brand"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 15l3-3 2 2 3-4"/></svg>Command</span>' +
+    '<span class="cx-ws">sample-workspace</span><span class="cx-live"><i></i><span id="cxSrc">6 sources live</span></span><span class="cx-clock" id="cxClock"></span></div>' +
+    '<div class="cx-tabs" role="tablist" aria-label="Command views">' + TABS.map(function (t, i) {
+      return '<button class="cx-tab" role="tab" id="cxt-' + t[0] + '" aria-controls="cxp-' + t[0] + '" aria-selected="' + (i === 0) + '" tabindex="' + (i === 0 ? 0 : -1) + '"><span class="n">0' + (i + 1) + "</span>" + t[1] + "</button>";
+    }).join("") + "</div>" +
+    '<div class="cx-body">' + TABS.map(function (t, i) { return '<section class="cx-pane' + (i === 0 ? " on" : "") + '" role="tabpanel" id="cxp-' + t[0] + '" aria-labelledby="cxt-' + t[0] + '"></section>'; }).join("") + "</div>" +
+    '<div class="cx-toasts" id="cxToasts" aria-live="polite"></div>' +
+    '<div class="cx-foot"><span>Sample workspace. Every number here is made up.</span><span>Data flows from the Live sources into every other tab.</span></div>';
+
+  var active = "live";
+  var tabs = [].slice.call(root.querySelectorAll(".cx-tab"));
+  function show(id) {
+    active = id;
+    tabs.forEach(function (b) { var on = b.id === "cxt-" + id; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; });
+    [].slice.call(root.querySelectorAll(".cx-pane")).forEach(function (p) { p.classList.toggle("on", p.id === "cxp-" + id); });
+    redraw();
+  }
+  tabs.forEach(function (b, i) {
+    b.addEventListener("click", function () { show(b.id.slice(4)); });
+    b.addEventListener("keydown", function (e) {
+      var d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0; if (!d) return;
+      var nb = tabs[(i + d + tabs.length) % tabs.length]; nb.focus(); show(nb.id.slice(4));
+    });
+  });
+
+  /* ===================================================================
+     LIVE: sources -> your database -> everything else
+     =================================================================== */
+  var TYPES = { quotes: { nm: "Quotes", c: C.s1, table: "quotes" }, msgs: { nm: "Messages", c: C.s2, table: "messages" }, calls: { nm: "Calls logged", c: C.s3, table: "activity_log" } };
+  var SOURCES = [
+    { nm: "Phone system", t: ["calls", "calls", "quotes"], rate: 1.1 },
+    { nm: "Web forms", t: ["quotes"], rate: .7 },
+    { nm: "CRM", t: ["quotes", "msgs"], rate: .6 },
+    { nm: "Lobby kiosk", t: ["quotes"], rate: .4 },
+    { nm: "Texting", t: ["msgs"], rate: .9 },
+    { nm: "Email inbox", t: ["msgs", "msgs", "quotes"], rate: .8 }
+  ];
+  var OUTS = ["Dashboards", "On-site AI", "Reports", "Texting"];
+  var outCount = [0, 0, 0, 0];
+  var N = 40, bucket = { quotes: 0, msgs: 0, calls: 0 };
+  var hist = { quotes: [], msgs: [], calls: [] }, labels = [];
+  var tNow = new Date(); tNow.setSeconds(0, 0);
+  for (var i0 = N - 1; i0 >= 0; i0--) {
+    var d0 = new Date(tNow.getTime() - i0 * 60000); labels.push(clockStr(d0));
+    hist.quotes.push(Math.round(rand(14, 24))); hist.msgs.push(Math.round(rand(20, 34))); hist.calls.push(Math.round(rand(9, 17)));
+  }
+  var today = { rows: 18240, quotes: 412, msgs: 655, calls: 287 };
+
+  var live = q("#cxp-live");
+  live.innerHTML =
+    '<div class="cx-g cx-kpis">' +
+    [["rows", "Rows today", C.ink], ["quotes", "Quotes", C.s1], ["msgs", "Messages", C.s2], ["calls", "Calls logged", C.s3]].map(function (k) {
+      return '<div class="cx-card cx-kpi"><span class="lbl">' + k[1] + '</span><div class="v" id="kv-' + k[0] + '">0</div><div class="d" id="kd-' + k[0] + '"></div><canvas id="ks-' + k[0] + '"></canvas></div>';
+    }).join("") + "</div>" +
+    '<div class="cx-g cx-live-top" style="margin-top:12px">' +
+    '<div class="cx-card"><div class="cx-h"><h5>Where the data comes from, and where it goes</h5><span class="lbl">live</span></div><canvas class="cx-flow" id="cxFlow" role="img" aria-label="Animated flow: six sources send records into your database, which feeds dashboards, on-site AI, reports and texting."></canvas></div>' +
+    '<div class="cx-card"><div class="cx-h"><h5>Write log</h5><span class="lbl">newest first</span></div><ol class="cx-log" id="cxLog"></ol></div></div>' +
+    '<div class="cx-card" style="margin-top:12px"><div class="cx-h"><h5>Records per minute, by type</h5><div class="cx-legend"><span><i style="background:' + C.s1 + '"></i>Quotes</span><span><i style="background:' + C.s2 + '"></i>Messages</span><span><i style="background:' + C.s3 + '"></i>Calls logged</span></div></div><div id="cxLiveChart"></div></div>';
+
+  var liveChart = new LineChart(q("#cxLiveChart"), {
+    height: 230, labels: labels, aria: "Line chart of records per minute for quotes, messages and calls over the last 40 minutes.",
+    series: [{ name: "Quotes", color: C.s1, data: hist.quotes }, { name: "Messages", color: C.s2, data: hist.msgs }, { name: "Calls logged", color: C.s3, data: hist.calls }]
+  });
+
+  var logEl = q("#cxLog");
+  function logWrite(src, type, n) {
+    var li = h("li", null, '<time>' + new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" }) + "</time><span><i class=\"sw\" style=\"background:" + TYPES[type].c + '"></i>' + esc(src) + " &rarr; " + TYPES[type].table + '</span><span class="r">+' + n + "</span>");
+    logEl.insertBefore(li, logEl.firstChild); while (logEl.children.length > 14) logEl.removeChild(logEl.lastChild);
+  }
+
+  /* particles */
+  var parts = [], hubPulse = 0;
+  function flowGeo(w, H) {
+    var sx = Math.min(140, w * .29), hx = w * .55, ox = w - Math.min(118, w * .27), top = 26, gap = (H - top * 2) / (SOURCES.length - 1);
+    var ogap = (H - top * 2 - 40) / (OUTS.length - 1);
+    return { sx: sx, hx: hx, hy: H / 2, ox: ox, sy: function (i) { return top + gap * i; }, oy: function (i) { return top + 20 + ogap * i; } };
+  }
+  function bez(p0, p1, p2, p3, t) { var u = 1 - t; return u * u * u * p0 + 3 * u * u * t * p1 + 3 * u * t * t * p2 + t * t * t * p3; }
+  function arrive(p) {
+    var n = 1 + Math.floor(Math.random() * 4);
+    bucket[p.type] += n; today[p.type] += n; today.rows += n; hubPulse = 1;
+    DB.write(TYPES[p.type].table, n, p.src === "Email inbox");
+    if (active === "live") logWrite(p.src, p.type, n);
+    parts.push({ dir: 1, o: Math.floor(Math.random() * OUTS.length), t: 0, sp: rand(.012, .02), type: p.type });
+  }
+  function stepParticles() {
+    SOURCES.forEach(function (s, i) { if (Math.random() < s.rate / 60) parts.push({ dir: 0, s: i, src: s.nm, t: 0, sp: rand(.01, .018), type: pick(s.t) }); });
+    for (var k = parts.length - 1; k >= 0; k--) {
+      var p = parts[k]; p.t += p.sp;
+      if (p.t >= 1) { parts.splice(k, 1); if (p.dir === 0) arrive(p); else outCount[p.o]++; }
+    }
+    hubPulse *= .93;
+  }
+  function cylinder(ctx, x, y, w, hh, fill, stroke) {
+    ctx.fillStyle = fill; ctx.strokeStyle = stroke; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.ellipse(x, y + hh / 2, w / 2, w / 6, 0, 0, Math.PI); ctx.lineTo(x - w / 2, y - hh / 2); ctx.ellipse(x, y - hh / 2, w / 2, w / 6, 0, Math.PI, 0, true); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(x, y - hh / 2, w / 2, w / 6, 0, 0, Math.PI * 2); ctx.stroke();
+  }
+  function drawFlow() {
+    var cv = q("#cxFlow"), f = fit(cv), ctx = f.ctx, w = f.w, H = f.h, G = flowGeo(w, H);
+    ctx.font = (w < 420 ? "9.5px " : "11px ") + MONO; ctx.textBaseline = "middle"; ctx.lineWidth = 1;
+    SOURCES.forEach(function (s, i) {
+      var y = G.sy(i); ctx.strokeStyle = C.line2; ctx.beginPath(); ctx.moveTo(G.sx, y); ctx.bezierCurveTo((G.sx + G.hx) / 2, y, (G.sx + G.hx) / 2, G.hy, G.hx - 30, G.hy); ctx.stroke();
+      ctx.fillStyle = C.ink; ctx.beginPath(); ctx.arc(G.sx, y, 3.5, 0, 7); ctx.fill();
+      ctx.fillStyle = C.ink2; ctx.textAlign = "right"; ctx.fillText(s.nm, G.sx - 9, y);
+    });
+    OUTS.forEach(function (o, i) {
+      var y = G.oy(i); ctx.strokeStyle = C.line2; ctx.beginPath(); ctx.moveTo(G.hx + 30, G.hy); ctx.bezierCurveTo((G.hx + G.ox) / 2, G.hy, (G.hx + G.ox) / 2, y, G.ox, y); ctx.stroke();
+      ctx.fillStyle = C.ink; ctx.fillRect(G.ox - 3, y - 3, 7, 7);
+      ctx.fillStyle = C.ink2; ctx.textAlign = "left"; ctx.fillText(o, G.ox + 9, y - 6); ctx.fillStyle = C.ink3; ctx.fillText(fmtInt(outCount[i]) + " reads", G.ox + 9, y + 7);
+    });
+    parts.forEach(function (p) {
+      var x, y;
+      if (p.dir === 0) { var sy = G.sy(p.s), mx = (G.sx + G.hx) / 2; x = bez(G.sx, mx, mx, G.hx - 30, p.t); y = bez(sy, sy, G.hy, G.hy, p.t); }
+      else { var oy = G.oy(p.o), m2 = (G.hx + G.ox) / 2; x = bez(G.hx + 30, m2, m2, G.ox, p.t); y = bez(G.hy, G.hy, oy, oy, p.t); }
+      ctx.fillStyle = C.panel; ctx.beginPath(); ctx.arc(x, y, 5, 0, 7); ctx.fill();
+      ctx.fillStyle = TYPES[p.type].c; ctx.beginPath(); ctx.arc(x, y, 3.5, 0, 7); ctx.fill();
+    });
+    var cw = 58 + hubPulse * 6;
+    cylinder(ctx, G.hx, G.hy, cw, 54, C.panel, C.ink);
+    ctx.fillStyle = C.ink; ctx.textAlign = "center"; ctx.font = "600 11px " + MONO; ctx.fillText("your db", G.hx, G.hy + 4);
+    ctx.font = "10px " + MONO; ctx.fillStyle = C.ink3; ctx.fillText(fmtInt(DB.total()) + " rows", G.hx, G.hy + 50);
+  }
+  function drawLiveKpis() {
+    [["rows", C.ink, null], ["quotes", C.s1, hist.quotes], ["msgs", C.s2, hist.msgs], ["calls", C.s3, hist.calls]].forEach(function (k) {
+      q("#kv-" + k[0]).textContent = fmtInt(today[k[0]]);
+      var series = k[2] || hist.quotes.map(function (v, i) { return v + hist.msgs[i] + hist.calls[i]; });
+      q("#kd-" + k[0]).textContent = series[series.length - 1] + " in the last minute";
+      spark(q("#ks-" + k[0]), series, k[1]);
+    });
+  }
+  function rollMinute() {
+    ["quotes", "msgs", "calls"].forEach(function (k) { hist[k].push(Math.max(bucket[k], Math.round(hist[k][hist[k].length - 1] * .5 + bucket[k] * .5 + rand(-2, 2)))); hist[k].shift(); bucket[k] = 0; });
+    tNow = new Date(tNow.getTime() + 60000); labels.push(clockStr(tNow)); labels.shift();
+  }
+
+  /* ===================================================================
+     DATABASE
+     =================================================================== */
+  var DB = {
+    tables: [
+      { nm: "clients", rows: 4812, x: 0, y: .25 }, { nm: "policies", rows: 7340, x: 0, y: .72 },
+      { nm: "quotes", rows: 22918, x: .5, y: .16 }, { nm: "activity_log", rows: 161204, x: .5, y: .5 },
+      { nm: "messages", rows: 58770, x: .5, y: .84 }, { nm: "referrals", rows: 1206, x: 1, y: .25 },
+      { nm: "embeddings", rows: 39552, x: 1, y: .72 }
+    ],
+    edges: [["clients", "policies"], ["clients", "quotes"], ["clients", "activity_log"], ["clients", "messages"], ["clients", "referrals"], ["messages", "embeddings"], ["policies", "embeddings"], ["quotes", "activity_log"]],
+    by: {}, writes: {},
+    write: function (t, n, toVec) {
+      var tb = this.by[t]; tb.rows += n; tb.flash = 1; this.writes[t] = (this.writes[t] || 0) + n;
+      if (Math.random() < .12) { this.by.clients.rows++; this.by.clients.flash = 1; }
+      if (toVec) { var e = this.by.embeddings; e.rows += n * 3; e.flash = 1; this.writes.embeddings = (this.writes.embeddings || 0) + n * 3; }
+    },
+    total: function () { return this.tables.reduce(function (s, t) { return s + t.rows; }, 0); }
+  };
+  DB.tables.forEach(function (t) { DB.by[t.nm] = t; t.flash = 0; });
+  var TCOL = { quotes: C.s1, messages: C.s2, activity_log: C.s3, embeddings: C.s4 };
+
+  var dbp = q("#cxp-db");
+  dbp.innerHTML =
+    '<div class="cx-g cx-db"><div class="cx-card"><div class="cx-h"><h5>Your database, mapped</h5><span class="lbl">tables light up on write</span></div><canvas class="cx-dbmap" id="cxDbMap" role="img" aria-label="Diagram of seven linked tables: clients, policies, quotes, activity log, messages, referrals and embeddings."></canvas></div>' +
+    '<div class="cx-card"><div class="cx-h"><h5>Tables</h5><span class="lbl">writes / min</span></div><table class="cx-tbl"><thead><tr><th>table</th><th>rows</th><th>rate</th></tr></thead><tbody id="cxTbl"></tbody></table>' +
+    '<div class="cx-facts"><div class="cx-fact"><span class="lbl">Lives</span><div class="v">On-site</div></div><div class="cx-fact"><span class="lbl">Backups</span><div class="v">Nightly, 2:00</div></div><div class="cx-fact"><span class="lbl">Vendor lock-in</span><div class="v">None</div></div></div></div></div>';
+  var rate = {};
+  function drawDb() {
+    var cv = q("#cxDbMap"), f = fit(cv), ctx = f.ctx, w = f.w, H = f.h, bw = Math.min(124, w * .3), bh = 46;
+    var P = function (t) { return { x: bw / 2 + 6 + t.x * (w - bw - 12), y: 14 + t.y * (H - 28) }; };
+    ctx.lineWidth = 1;
+    DB.edges.forEach(function (e) {
+      var a = P(DB.by[e[0]]), b = P(DB.by[e[1]]); ctx.strokeStyle = C.line2; ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.bezierCurveTo((a.x + b.x) / 2, a.y, (a.x + b.x) / 2, b.y, b.x, b.y); ctx.stroke(); ctx.setLineDash([]);
+    });
+    DB.tables.forEach(function (t) {
+      var p = P(t), x = p.x - bw / 2, y = p.y - bh / 2, col = TCOL[t.nm] || C.ink;
+      ctx.fillStyle = C.panel; ctx.strokeStyle = t.flash > .05 ? col : C.line2; ctx.lineWidth = t.flash > .05 ? 2 : 1;
+      ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, bw, bh, 7) : ctx.rect(x, y, bw, bh); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = col; ctx.fillRect(x, y + 8, 3, bh - 16);
+      ctx.fillStyle = C.ink; ctx.font = "600 11px " + MONO; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic"; ctx.fillText(t.nm, x + 10, y + 19);
+      ctx.fillStyle = C.ink3; ctx.font = "10px " + MONO; ctx.fillText(fmtInt(t.rows) + " rows", x + 10, y + 35);
+      t.flash *= .9;
+    });
+  }
+  function drawTbl() {
+    var mx = 1; DB.tables.forEach(function (t) { mx = Math.max(mx, rate[t.nm] || 0); });
+    q("#cxTbl").innerHTML = DB.tables.map(function (t) {
+      var r = rate[t.nm] || 0;
+      return "<tr><td" + (t.flash > .3 ? ' class="hot"' : "") + ">" + t.nm + "</td><td>" + fmtInt(t.rows) + '</td><td><span class="bar" style="width:' + Math.round(4 + 40 * r / mx) + 'px"></span>' + r + "</td></tr>";
+    }).join("");
+  }
+
+  /* ===================================================================
+     PERFORMANCE
+     =================================================================== */
+  var PEOPLE = ["Ana", "Marcus", "Priya", "Dev", "Lena", "Tom", "Rosa", "Kai"];
+  var perf = (function () {
+    var days = 90, out = { labels: [], actual: [], model: [] }, d = new Date(); d.setDate(d.getDate() - days + 1);
+    for (var i = 0; i < days; i++) {
+      var dow = d.getDay(), base = dow === 0 ? 19 : dow === 6 ? 27 : dow === 5 ? 41 : 38;
+      var lift = i >= 52 ? 1.12 : i >= 30 ? 1.08 : 1;
+      out.labels.push(d.toLocaleDateString([], { month: "short", day: "numeric" }));
+      out.model.push(Math.round(base * (1 + (srand() - .5) * .06)));
+      out.actual.push(Math.round(base * lift * (1 + (srand() - .5) * .22)));
+      d.setDate(d.getDate() + 1);
+    }
+    out.people = PEOPLE.map(function (nm, i) { var exp = 3.2 + srand() * 2.4; return { nm: nm, exp: exp, act: exp * (0.86 + srand() * .36) }; });
+    return out;
+  })();
+  var range = 60;
+  var pp = q("#cxp-perf");
+  pp.innerHTML =
+    '<div class="cx-g cx-perf"><div class="cx-card"><div class="cx-h"><h5>Office sales per day vs the baseline model</h5><span class="cx-seg" id="cxRange"><button aria-pressed="false">30d</button><button aria-pressed="true">60d</button><button aria-pressed="false">90d</button></span></div>' +
+    '<div class="cx-legend" style="margin-bottom:8px"><span><i style="background:' + C.s1 + '"></i>Actual sales</span><span><i class="dash"></i>What the model expected</span></div><div id="cxPerfChart"></div><p class="cx-note" id="cxPerfNote"></p></div>' +
+    '<div class="cx-card"><div class="cx-h"><h5>Sales per day, by person</h5><span class="lbl">bar = actual · tick = expected</span></div><canvas id="cxPeople" style="width:100%;height:290px;display:block" role="img" aria-label="Bar chart of each person\'s sales per day against what the model expected."></canvas><div class="cx-tip" id="cxPeopleTip"></div><p class="cx-note">Every motivator is tested against the model. It stays only if the numbers move.</p></div></div>';
+  var perfChart = new LineChart(q("#cxPerfChart"), { height: 250, labels: [], series: [], endLabels: false, aria: "Line chart of actual daily sales against the baseline model's expectation, with markers where the scoreboard and automated texts started." });
+  function setPerf() {
+    var s = 90 - range;
+    perfChart.o.labels = perf.labels.slice(s);
+    perfChart.o.series = [{ name: "Model", color: C.ink2, dash: 1, data: perf.model.slice(s) }, { name: "Actual", color: C.s1, data: perf.actual.slice(s) }];
+    perfChart.o.markers = [{ i: 30 - s, label: "Scoreboard on TV" }, { i: 52 - s, label: "Automated texts" }];
+    var a = 0, m = 0; for (var i = 30; i < 90; i++) { a += perf.actual[i]; m += perf.model[i]; }
+    q("#cxPerfNote").innerHTML = "Since the scoreboard went up, sales ran <b>" + Math.round((a / m - 1) * 100) + "% above</b> what the model expected for those days.";
+  }
+  q("#cxRange").addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return; range = parseInt(b.textContent, 10);
+    [].forEach.call(this.children, function (x) { x.setAttribute("aria-pressed", x === b); }); setPerf(); perfChart.draw();
+  });
+  setPerf();
+  var peopleHover = -1;
+  function drawPeople() {
+    var cv = q("#cxPeople"), f = fit(cv), ctx = f.ctx, w = f.w, H = f.h, L = 64, R = 40, rows = perf.people.slice().sort(function (a, b) { return (b.act - b.exp) - (a.act - a.exp); });
+    var mx = nice(Math.max.apply(null, rows.map(function (p) { return Math.max(p.act, p.exp); }))), rh = (H - 20) / rows.length;
+    ctx.font = "11px " + MONO; ctx.textBaseline = "middle";
+    for (var g = 0; g <= mx; g += mx / 4) { var gx = L + (w - L - R) * g / mx; ctx.strokeStyle = C.line; ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H - 18); ctx.stroke(); ctx.fillStyle = C.ink3; ctx.textAlign = "center"; ctx.fillText(g.toFixed(1), gx, H - 6); }
+    rows.forEach(function (p, i) {
+      var y = 4 + rh * i + rh / 2, bw = (w - L - R) * p.act / mx, ex = L + (w - L - R) * p.exp / mx;
+      ctx.fillStyle = C.ink2; ctx.textAlign = "right"; ctx.fillText(p.nm, L - 10, y);
+      ctx.fillStyle = C.s1; ctx.globalAlpha = peopleHover < 0 || peopleHover === i ? 1 : .35;
+      ctx.beginPath(); ctx.roundRect ? ctx.roundRect(L, y - 7, bw, 14, [0, 4, 4, 0]) : ctx.rect(L, y - 7, bw, 14); ctx.fill(); ctx.globalAlpha = 1;
+      ctx.fillStyle = C.ink; ctx.fillRect(ex - 1, y - 11, 2, 22);
+      var dlt = Math.round((p.act / p.exp - 1) * 100); ctx.fillStyle = C.ink2; ctx.textAlign = "left"; ctx.fillText((dlt >= 0 ? "+" : "") + dlt + "%", Math.max(L + bw, ex) + 6, y);
+      p._y = y; p._rh = rh;
+    });
+    perf._rows = rows;
+  }
+  q("#cxPeople").addEventListener("pointermove", function (e) {
+    var r = this.getBoundingClientRect(), y = e.clientY - r.top, rows = perf._rows || [], tip = q("#cxPeopleTip"), hit = -1;
+    rows.forEach(function (p, i) { if (Math.abs(y - p._y) < p._rh / 2) hit = i; });
+    peopleHover = hit; drawPeople();
+    if (hit < 0) { tip.style.opacity = 0; return; }
+    var p = rows[hit]; tip.innerHTML = "<div>" + p.nm + '</div><div><i style="background:' + C.s1 + '"></i>Actual <b>' + p.act.toFixed(1) + '</b></div><div><i style="background:' + C.ink + '"></i>Expected <b>' + p.exp.toFixed(1) + "</b></div>";
+    tip.style.opacity = 1; tip.style.left = (e.clientX - r.left + 14 + this.offsetLeft) + "px"; tip.style.top = (y + this.offsetTop - 10) + "px";
+  });
+  q("#cxPeople").addEventListener("pointerleave", function () { peopleHover = -1; q("#cxPeopleTip").style.opacity = 0; drawPeople(); });
+
+  /* ===================================================================
+     SIMULATOR
+     =================================================================== */
+  var SIM0 = { lapse: 11, salary: 48000, staff: 12 }, sim = { lapse: 11, salary: 48000, staff: 12 };
+  function model(p) {
+    var R = 420, c = 3800, m = .9 + .25 * (p.salary - 36000) / 36000, add = p.staff * 8.5 * m, l = 1 - Math.pow(1 - p.lapse / 100, 1 / 12);
+    var out = { profit: [], book: [] };
+    for (var k = 0; k < 60; k++) {
+      c = c * (1 - l) + add;
+      var rev = c * R / 12, cost = p.staff * p.salary * 1.22 / 12 + 15000;
+      out.profit.push(Math.round(rev - cost)); out.book.push(Math.round(c));
+    }
+    var y5 = out.profit.slice(48).reduce(function (s, v) { return s + v; }, 0);
+    return { profit: out.profit, book: out.book, ltv: R / (p.lapse / 100), book5: out.book[59], profit5: y5, payroll: p.staff * p.salary };
+  }
+  var sp = q("#cxp-sim");
+  var SL = [
+    ["lapse", "Customer lapse rate", 4, 20, .5, function (v) { return v.toFixed(1) + "%/yr"; }, "Share of customers who leave each year."],
+    ["salary", "Average salary", 36000, 72000, 1000, function (v) { return "$" + Math.round(v / 1000) + "k"; }, "Higher pay lifts sales per person a little in this model."],
+    ["staff", "Sales staff", 6, 20, 1, function (v) { return v + " people"; }, "More people write more new business, and cost more."]
+  ];
+  sp.innerHTML =
+    '<div class="cx-g cx-sim"><div class="cx-card"><div class="cx-h"><h5>Change the inputs</h5><span class="lbl">5-year model</span></div>' +
+    SL.map(function (s) { return '<div class="cx-slider"><label for="cxs-' + s[0] + '">' + s[1] + '<output id="cxo-' + s[0] + '"></output></label><input type="range" id="cxs-' + s[0] + '" min="' + s[2] + '" max="' + s[3] + '" step="' + s[4] + '" value="' + sim[s[0]] + '"><small>' + s[6] + "</small></div>"; }).join("") +
+    '<button class="cx-reset" id="cxReset">Reset to today</button><p class="cx-note">A made-up model for illustration. A real one is fitted to your own data.</p></div>' +
+    '<div><div class="cx-g cx-outs">' +
+    [["ltv", "Lifetime value"], ["book5", "Book, yr 5"], ["profit5", "Profit, yr 5"], ["payroll", "Payroll / yr"]].map(function (o) { return '<div class="cx-card cx-out"><span class="lbl">' + o[1] + '</span><div class="v" id="cxv-' + o[0] + '"></div><div class="d" id="cxd-' + o[0] + '"></div></div>'; }).join("") +
+    '</div><div class="cx-card"><div class="cx-h"><h5>Profit per month</h5><div class="cx-legend"><span><i class="dash"></i>Today\'s settings</span><span><i style="background:' + C.s1 + '"></i>Your scenario</span></div></div><div id="cxSimProfit"></div></div>' +
+    '<div class="cx-card" style="margin-top:12px"><div class="cx-h"><h5>Customers on the books</h5><div class="cx-legend"><span><i class="dash"></i>Today\'s settings</span><span><i style="background:' + C.s2 + '"></i>Your scenario</span></div></div><div id="cxSimBook"></div></div></div></div>';
+  var mLabels = []; for (var mi = 1; mi <= 60; mi++) mLabels.push("Month " + mi);
+  var base = model(SIM0);
+  var simProfit = new LineChart(q("#cxSimProfit"), { height: 190, labels: mLabels, yFmt: fmtMoney, endLabels: false, aria: "Line chart of monthly profit over five years, today's settings against your scenario.", series: [] });
+  var simBook = new LineChart(q("#cxSimBook"), { height: 150, labels: mLabels, endLabels: false, aria: "Line chart of customers on the books over five years, today's settings against your scenario.", series: [] });
+  function delta(id, v, b, f) {
+    var el = q("#cxd-" + id), d = v - b;
+    if (Math.abs(d) < 1e-6 * Math.max(1, Math.abs(b))) { el.className = "d"; el.textContent = "same as today"; return; }
+    el.className = "d " + (d > 0 ? "up" : "dn"); el.textContent = (d > 0 ? "+" : "") + f(d) + " vs today";
+  }
+  function runSim() {
+    var r = model(sim);
+    SL.forEach(function (s) { var inp = q("#cxs-" + s[0]); q("#cxo-" + s[0]).textContent = s[5](sim[s[0]]); inp.style.setProperty("--p", ((sim[s[0]] - s[2]) / (s[3] - s[2]) * 100) + "%"); });
+    q("#cxv-ltv").textContent = fmtMoney(r.ltv); delta("ltv", r.ltv, base.ltv, fmtMoney);
+    q("#cxv-book5").textContent = fmtInt(r.book5); delta("book5", r.book5, base.book5, fmtInt);
+    q("#cxv-profit5").textContent = fmtMoney(r.profit5); delta("profit5", r.profit5, base.profit5, fmtMoney);
+    q("#cxv-payroll").textContent = fmtMoney(r.payroll); delta("payroll", -r.payroll, -base.payroll, function (d) { return fmtMoney(-d); });
+    simProfit.o.series = [{ name: "Today", color: C.ink2, dash: 1, data: base.profit }, { name: "Scenario", color: C.s1, data: r.profit }];
+    simBook.o.series = [{ name: "Today", color: C.ink2, dash: 1, data: base.book }, { name: "Scenario", color: C.s2, data: r.book }];
+    if (active === "sim") { simProfit.draw(); simBook.draw(); }
+    return r;
+  }
+  SL.forEach(function (s) { q("#cxs-" + s[0]).addEventListener("input", function () { sim[s[0]] = parseFloat(this.value); runSim(); }); });
+  q("#cxReset").addEventListener("click", function () { sim = { lapse: SIM0.lapse, salary: SIM0.salary, staff: SIM0.staff }; SL.forEach(function (s) { q("#cxs-" + s[0]).value = sim[s[0]]; }); runSim(); });
+  runSim();
+
+  /* ===================================================================
+     ON-SITE AI: chat, voice node, and how retrieval works
+     =================================================================== */
+  var ap = q("#cxp-ai");
+  ap.innerHTML =
+    '<div class="cx-g cx-ai"><div class="cx-card cx-chat"><div class="cx-h"><h5>Ask the on-site model</h5><span class="lbl">runs in your office</span></div>' +
+    '<div class="cx-msgs" id="cxMsgs" aria-live="polite"></div>' +
+    '<div class="cx-chips" id="cxChips"><button>Is water damage covered?</button><button>Who is furthest above the model?</button><button>What if lapse drops to 9%?</button><button>Draft a renewal reminder</button></div>' +
+    '<form class="cx-in" id="cxForm"><input id="cxQ" placeholder="Ask about policies, numbers or drafts" autocomplete="off" aria-label="Ask the on-site model"><button type="submit">Ask</button></form></div>' +
+    '<div class="cx-card cx-voice"><div class="cx-h"><h5>Voice: help on a live call</h5><span class="lbl" id="cxVState">idle</span></div>' +
+    '<div class="cx-orb"><canvas id="cxOrb"></canvas><button id="cxCall" aria-pressed="false" aria-label="Play a sample call"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div>' +
+    '<div class="cx-trans" id="cxTrans"><p class="hint">Press the mic to play a sample call. The model listens, finds the answer in your documents, and whispers it to your staff, never to the customer.</p></div>' +
+    '<div class="cx-vrow"><label><input type="checkbox" id="cxSpeak"> Read suggestions aloud</label><span>0 bytes leave the office</span></div></div></div>' +
+    '<div class="cx-card cx-pipe"><div class="cx-h"><h5>How the AI uses an email to answer later</h5><span class="lbl">retrieval, step by step</span></div>' +
+    '<div class="cx-steps" id="cxSteps"></div><div class="cx-stage"><div><div class="cx-doc" id="cxDoc"></div><div class="cx-vec" id="cxVec"></div></div>' +
+    '<div><canvas class="cx-space" id="cxSpace" style="width:100%;display:block" role="img" aria-label="Map of stored text, where similar meanings sit close together."></canvas></div></div><p class="cx-cap" id="cxCap"></p></div>';
+
+  /* chat */
+  var msgs = q("#cxMsgs"), busy = false;
+  function addMsg(cls, html) { var m = h("div", "cx-m " + cls, html); msgs.appendChild(m); msgs.scrollTop = msgs.scrollHeight; return m; }
+  function answer(text) {
+    var t = text.toLowerCase(), r;
+    if (/water|flood|pipe|cover/.test(t)) r = { a: "Sudden, accidental water damage, like a burst pipe, is covered under the home policy, minus the deductible. Slow leaks and flooding are not; flood needs its own policy.", src: ["policy-guide.pdf §4.2 · 0.92", "email J. Park · 0.81"] };
+    else if (/above|model|goal|top|best|leader|who/.test(t)) {
+      var rows = perf.people.slice().sort(function (a, b) { return (b.act / b.exp) - (a.act / a.exp); }), p = rows[0];
+      r = { a: p.nm + " is furthest above the model: " + p.act.toFixed(1) + " sales a day against " + p.exp.toFixed(1) + " expected (" + Math.round((p.act / p.exp - 1) * 100) + "% above). " + rows[rows.length - 1].nm + " is furthest below.", src: ["performance table · live", "baseline model"] };
+    }
+    else if (/lapse|profit|retention/.test(t)) {
+      var n = parseFloat((t.match(/(\d+(\.\d+)?)\s*%/) || [])[1]) || 9; n = Math.min(20, Math.max(4, n));
+      var rr = model({ lapse: n, salary: sim.salary, staff: sim.staff }), cur = model(sim);
+      r = { a: "With lapse at " + n + "% and everything else as set in the Simulator, year-5 profit comes to " + fmtMoney(rr.profit5) + ", " + (rr.profit5 >= cur.profit5 ? "up " : "down ") + fmtMoney(Math.abs(rr.profit5 - cur.profit5)) + " from your current scenario. Lifetime value per customer becomes " + fmtMoney(rr.ltv) + ".", src: ["simulator model", "client book · live"] };
+    }
+    else if (/renewal|draft|text|remind/.test(t)) r = { a: "Draft: “Hi Jordan, your home policy renews on the 14th. Reply YES to keep everything the same, or call us if anything has changed. Thanks!” It is queued for a person to approve before it sends.", src: ["sales-playbook.md · renewals", "texting rules · consent on file"] };
+    else r = { a: "This sample can only see the demo workspace. Try one of the suggestions, or ask about coverage, the performance numbers, lapse rate or a renewal text.", src: ["sample workspace"] };
+    return r;
+  }
+  function ask(text) {
+    if (busy || !text.trim()) return; busy = true;
+    addMsg("u", esc(text));
+    var r = answer(text), m = addMsg("a", '<span class="t"></span><span class="cx-caret"></span>'), span = m.querySelector(".t"), i = 0, t0 = performance.now();
+    (function type() {
+      i = Math.min(r.a.length, i + (reduced ? r.a.length : 3)); span.textContent = r.a.slice(0, i); msgs.scrollTop = msgs.scrollHeight;
+      if (i < r.a.length) return setTimeout(type, 16);
+      m.querySelector(".cx-caret").remove();
+      var secs = Math.max(.4, (performance.now() - t0) / 1000);
+      m.insertAdjacentHTML("beforeend", '<div class="src">' + r.src.map(function (s) { return "<span>" + esc(s) + "</span>"; }).join("") + '</div><div class="meta">on-site model · ' + Math.round(r.a.split(/\s+/).length * 1.3 / secs) + " tok/s · nothing sent outside</div>");
+      msgs.scrollTop = msgs.scrollHeight; busy = false;
+    })();
+  }
+  addMsg("a", "I run on a computer in your office and read your own database and documents. Ask me something.");
+  q("#cxChips").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) ask(b.textContent); });
+  q("#cxForm").addEventListener("submit", function (e) { e.preventDefault(); var v = q("#cxQ").value; q("#cxQ").value = ""; ask(v); });
+
+  /* voice node */
+  var CALL = [
+    ["cu", "Customer", "Hi, a pipe burst under my kitchen sink last night. Am I covered?"],
+    ["ai", "AI to staff", "Likely covered: sudden pipe bursts fall under the home policy. Policy guide §4.2. Ask when it started and whether it leaked before."],
+    ["st", "Staff", "I'm sorry to hear that. When did you first notice the water?"],
+    ["cu", "Customer", "This morning. It wasn't leaking before."],
+    ["ai", "AI to staff", "Sudden and accidental, so covered minus the $1,000 deductible on file. Offer to open the claim now."],
+    ["st", "Staff", "Good news, that should be covered after your $1,000 deductible. Want me to start the claim with you now?"]
+  ];
+  var callOn = false, callI = 0, callTimer = null, speaker = null, amp = 0, ampTarget = 0;
+  function callStep() {
+    if (!callOn) return;
+    if (callI >= CALL.length) { stopCall(true); return; }
+    var l = CALL[callI++], tr = q("#cxTrans");
+    var p = h("p", l[0] === "st" ? "" : l[0], "<b>" + l[1] + "</b>" + esc(l[2])); tr.appendChild(p); tr.scrollTop = tr.scrollHeight;
+    speaker = l[0]; ampTarget = 1; q("#cxVState").textContent = l[0] === "ai" ? "suggesting" : l[0] === "cu" ? "listening" : "staff speaking";
+    if (l[0] === "ai" && q("#cxSpeak").checked && window.speechSynthesis) { var u = new SpeechSynthesisUtterance(l[2]); u.rate = 1.05; speechSynthesis.cancel(); speechSynthesis.speak(u); }
+    callTimer = setTimeout(function () { ampTarget = .15; callTimer = setTimeout(callStep, 700); }, Math.max(1800, l[2].length * 38));
+  }
+  function stopCall(done) {
+    callOn = false; clearTimeout(callTimer); ampTarget = 0; speaker = null; q("#cxCall").setAttribute("aria-pressed", "false"); q("#cxVState").textContent = done ? "call ended" : "idle";
+    if (window.speechSynthesis) speechSynthesis.cancel();
+  }
+  q("#cxCall").addEventListener("click", function () {
+    if (callOn) { stopCall(false); return; }
+    callOn = true; callI = 0; q("#cxTrans").innerHTML = ""; this.setAttribute("aria-pressed", "true"); callStep();
+  });
+  var orbT = 0;
+  function drawOrb() {
+    var f = fit(q("#cxOrb")), ctx = f.ctx, w = f.w, H = f.h, cx = w / 2, cy = H / 2;
+    amp += (ampTarget - amp) * .08; orbT += .05;
+    var col = speaker === "ai" ? C.s3 : speaker === "cu" ? C.s1 : C.ink2;
+    for (var ring = 0; ring < 3; ring++) {
+      ctx.beginPath();
+      for (var a = 0; a <= 64; a++) {
+        var th = a / 64 * Math.PI * 2, wob = amp * (6 + ring * 3) * Math.sin(th * (5 + ring) + orbT * (2 + ring)) * (0.6 + 0.4 * Math.sin(orbT * 3 + ring));
+        var r = 50 + ring * 14 + wob, x = cx + Math.cos(th) * r, y = cy + Math.sin(th) * r * .82;
+        a ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+      }
+      ctx.closePath(); ctx.strokeStyle = col; ctx.globalAlpha = .55 - ring * .15; ctx.lineWidth = 1.5; ctx.stroke(); ctx.globalAlpha = 1;
+    }
+    ctx.fillStyle = C.ink3; ctx.font = "10px " + MONO; ctx.textAlign = "left";
+    ctx.fillText(speaker === "ai" ? "● AI to staff" : speaker === "cu" ? "● customer" : "", 8, H - 8);
+  }
+
+  /* retrieval pipeline */
+  var STEPS = [
+    ["Email arrives", "A client email lands in the shared inbox. The AI can't search raw text well, so it gets processed first."],
+    ["Split into chunks", "The email is split into short passages, one idea each, so an answer can point to the exact sentence."],
+    ["Turn into vectors", "Each chunk becomes a list of 768 numbers describing its meaning. Similar meanings get similar numbers."],
+    ["Store with the rest", "The vectors join the policy guide, the sales playbook and past emails, all stored on your own computer."],
+    ["A question comes in", "Days later, staff ask: “Is Jordan Park still covered for water damage?” The question becomes a vector too."],
+    ["Find it, draft a reply", "The nearest chunks are pulled back, and the model drafts a reply citing them. A person approves before it sends."]
+  ];
+  var CHUNK = [
+    ["c1", "Thanks again for handling our claim last spring."],
+    ["c2", "We just put a dishwasher line on the same wall where the pipe burst, and want to confirm water damage is still covered."],
+    ["c3", "Also, can we switch the policy to annual billing?"]
+  ];
+  var VEC = [["c1", "0.12, -0.48, 0.33, 0.91, -0.07, 0.25, …"], ["c2", "-0.61, 0.18, 0.74, -0.22, 0.56, -0.09, …"], ["c3", "0.37, 0.66, -0.15, 0.08, -0.71, 0.44, …"]];
+  q("#cxSteps").innerHTML = STEPS.map(function (s, i) { return '<button class="cx-step" data-i="' + i + '"><span class="k">0' + (i + 1) + '</span><span class="t">' + s[0] + "</span></button>"; }).join("");
+  var pStep = 0, pTimer = null, pAnim = 0;
+  var cloud = (function () {
+    var groups = [["policy guide", .25, .3], ["sales playbook", .72, .25], ["past emails", .55, .72]], pts = [];
+    groups.forEach(function (g) { for (var k = 0; k < 16; k++) pts.push({ x: g[1] + (srand() - .5) * .22, y: g[2] + (srand() - .5) * .22, g: g[0] }); });
+    return { groups: groups, pts: pts, mine: [{ id: "c1", x: .6, y: .62, c: C.s1 }, { id: "c2", x: .36, y: .4, c: C.s2 }, { id: "c3", x: .8, y: .44, c: C.s3 }], q: { x: .31, y: .45 } };
+  })();
+  function setStep(i) {
+    pStep = i; pAnim = 0;
+    [].forEach.call(q("#cxSteps").children, function (b, k) { b.classList.toggle("on", k === i); b.classList.toggle("done", k < i); });
+    var html = '<div class="hd">From: Jordan Park · Subject: Kitchen, and billing</div>';
+    html += CHUNK.map(function (c) { return '<mark class="' + (i >= 1 ? c[0] : "") + (i === 5 && c[0] === "c2" ? " hit" : "") + '">' + c[1] + "</mark>"; }).join(" ");
+    if (i >= 4) html += '<div class="hd" style="margin-top:10px;border-top:1px dashed var(--line);padding-top:8px">Question from staff</div>Is Jordan Park still covered for water damage?';
+    if (i === 5) html += '<div class="hd" style="margin-top:10px;border-top:1px dashed var(--line);padding-top:8px">Draft reply · waiting for your OK</div>Hi Jordan, yes: sudden water damage from the new dishwasher line is covered, same as the pipe last spring. Want me to switch you to annual billing too?';
+    q("#cxDoc").innerHTML = html;
+    q("#cxVec").innerHTML = i >= 2 ? VEC.map(function (v, k) { return '<div><i style="background:' + [C.s1, C.s2, C.s3][k] + '"></i>[' + v[1] + "] 768 numbers</div>"; }).join("") : "";
+    q("#cxCap").innerHTML = "<b>Step " + (i + 1) + ".</b> " + STEPS[i][1];
+  }
+  function autoPipe() { clearTimeout(pTimer); pTimer = setTimeout(function () { if (active === "ai" && visible && !document.hidden) setStep((pStep + 1) % STEPS.length); autoPipe(); }, 4200); }
+  q("#cxSteps").addEventListener("click", function (e) { var b = e.target.closest(".cx-step"); if (!b) return; setStep(+b.dataset.i); autoPipe(); });
+  function drawSpace() {
+    var f = fit(q("#cxSpace")), ctx = f.ctx, w = f.w, H = f.h, X = function (v) { return 12 + v * (w - 24); }, Y = function (v) { return 12 + v * (H - 24); };
+    pAnim = Math.min(1, pAnim + .03);
+    ctx.strokeStyle = C.line; ctx.lineWidth = 1; ctx.strokeRect(.5, .5, w - 1, H - 1);
+    cloud.pts.forEach(function (p) { ctx.fillStyle = C.ink3; ctx.globalAlpha = .55; ctx.beginPath(); ctx.arc(X(p.x), Y(p.y), 3, 0, 7); ctx.fill(); ctx.globalAlpha = 1; });
+    ctx.font = "10px " + MONO; ctx.fillStyle = C.ink2; ctx.textAlign = "center";
+    cloud.groups.forEach(function (g) { ctx.fillText(g[0], X(g[1]), Y(g[2]) - 30); });
+    if (pStep >= 3) {
+      cloud.mine.forEach(function (m) {
+        var t = pStep === 3 ? pAnim : 1, x = X(.5 + (m.x - .5) * t), y = Y(-.05 + (m.y + .05) * t);
+        ctx.fillStyle = C.panel; ctx.beginPath(); ctx.arc(x, y, 7.5, 0, 7); ctx.fill(); ctx.fillStyle = m.c; ctx.beginPath(); ctx.arc(x, y, 5.5, 0, 7); ctx.fill();
+      });
+    }
+    if (pStep >= 4) {
+      var qx = X(cloud.q.x), qy = Y(cloud.q.y);
+      if (pStep === 5) {
+        var near = [cloud.mine[1]].concat(cloud.pts.filter(function (p) { return p.g === "policy guide"; }).sort(function (a, b) { return Math.hypot(a.x - cloud.q.x, a.y - cloud.q.y) - Math.hypot(b.x - cloud.q.x, b.y - cloud.q.y); }).slice(0, 2));
+        near.forEach(function (p) { ctx.strokeStyle = C.ink; ctx.lineWidth = 1.5; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(qx, qy); ctx.lineTo(qx + (X(p.x) - qx) * pAnim, qy + (Y(p.y) - qy) * pAnim); ctx.stroke(); ctx.setLineDash([]); });
+      }
+      ctx.save(); ctx.translate(qx, qy); ctx.rotate(Math.PI / 4); ctx.fillStyle = C.ink; ctx.fillRect(-6, -6, 12, 12); ctx.restore();
+      ctx.fillStyle = C.ink; ctx.textAlign = "left"; ctx.font = "600 10px " + MONO; ctx.fillText("question", qx + 11, qy + 4);
+    }
+  }
+  setStep(0);
+
+  /* ===================================================================
+     agent notifications
+     =================================================================== */
+  var NOTES = [
+    ["Outreach", "Queued “Renewal reminders”: 30 texts, sending at 4:00 PM."],
+    ["Live-call reference", "Answered a coverage question in 1.2s, citing the policy guide."],
+    ["Referral check", "Flagged 1 sign-up: same device used twice.", 1],
+    ["Reporting", "Today is running 6% above the baseline model."],
+    ["Intake", "Merged 14 duplicate contacts in the CRM."],
+    ["Outreach", "Drafted 4 win-back texts. Waiting on your OK."],
+    ["Embeddings", "Indexed 12 new emails for the on-site AI."]
+  ];
+  var nI = 0, toasts = q("#cxToasts");
+  function note() {
+    var n = NOTES[nI++ % NOTES.length], el = h("div", "cx-toast", '<span class="ic">' + (n[2] ? "!" : "✓") + "</span><span><b>" + esc(n[0]) + "</b>" + esc(n[1]) + "</span>");
+    toasts.appendChild(el); while (toasts.children.length > 2) toasts.removeChild(toasts.firstChild);
+    setTimeout(function () { el.classList.add("out"); setTimeout(function () { el.remove(); }, 400); }, 4800);
+  }
+
+  /* ===================================================================
+     loop
+     =================================================================== */
+  function redraw() {
+    if (active === "live") { drawLiveKpis(); liveChart.draw(); drawFlow(); }
+    if (active === "perf") { perfChart.draw(); drawPeople(); }
+    if (active === "sim") { simProfit.draw(); simBook.draw(); }
+    if (active === "db") { drawDb(); drawTbl(); }
+    if (active === "ai") { drawOrb(); drawSpace(); }
+  }
+  var visible = false, raf = 0, lastMin = 0, lastRate = 0, lastNote = 0, lastKpi = 0;
+  function frame(ts) {
+    raf = 0; if (!visible || document.hidden) return;
+    stepParticles();
+    if (ts - lastMin > 2500) { lastMin = ts; rollMinute(); if (active === "live") liveChart.draw(); }
+    if (ts - lastRate > 1500) { lastRate = ts; DB.tables.forEach(function (t) { rate[t.nm] = Math.round((DB.writes[t.nm] || 0) * 40); DB.writes[t.nm] = 0; }); if (active === "db") drawTbl(); }
+    if (ts - lastNote > 7000) { lastNote = ts; note(); }
+    q("#cxClock").textContent = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" });
+    if (active === "live") { drawFlow(); if (ts - lastKpi > 500) { lastKpi = ts; drawLiveKpis(); } }
+    if (active === "db") drawDb();
+    if (active === "ai") { drawOrb(); drawSpace(); }
+    raf = requestAnimationFrame(frame);
+  }
+  function start() { if (!raf && visible && !document.hidden) raf = requestAnimationFrame(frame); }
+  new IntersectionObserver(function (en) { visible = en[0].isIntersecting; if (visible) { redraw(); start(); autoPipe(); } }, { threshold: 0 }).observe(root);
+  document.addEventListener("visibilitychange", start);
+  var rz; window.addEventListener("resize", function () { clearTimeout(rz); rz = setTimeout(redraw, 120); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(redraw);
+  redraw();
+})();
