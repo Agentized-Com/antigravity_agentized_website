@@ -35,7 +35,7 @@
   /* ---------- line chart (canvas, crosshair + tooltip) ---------- */
   function LineChart(box, o) {
     var self = this; this.o = o; this.hi = -1;
-    box.classList.add("cx-chart"); box.style.height = o.height + "px";
+    box.classList.add("cx-chart"); box.style.height = o.height + "px"; box.style.minHeight = o.height + "px";
     this.cv = h("canvas"); this.tip = h("div", "cx-tip"); box.appendChild(this.cv); box.appendChild(this.tip);
     this.cv.setAttribute("role", "img"); this.cv.setAttribute("aria-label", o.aria || "Chart");
     this.cv.addEventListener("pointermove", function (e) { var r = self.cv.getBoundingClientRect(); self.mx = e.clientX - r.left; self.draw(); });
@@ -259,7 +259,7 @@
 
   var dbp = q("#cxp-db");
   dbp.innerHTML =
-    '<div class="cx-g cx-db"><div class="cx-card"><div class="cx-h"><h5>Your database, mapped</h5><span class="lbl">tables light up on write</span></div><canvas class="cx-dbmap" id="cxDbMap" role="img" aria-label="Diagram of seven linked tables: clients, policies, quotes, activity log, messages, referrals and embeddings."></canvas></div>' +
+    '<div class="cx-g cx-db"><div class="cx-card cx-fill"><div class="cx-h"><h5>Your database, mapped</h5><span class="lbl">tables light up on write</span></div><canvas class="cx-dbmap cx-grow" id="cxDbMap" role="img" aria-label="Diagram of seven linked tables: clients, policies, quotes, activity log, messages, referrals and embeddings."></canvas></div>' +
     '<div class="cx-card"><div class="cx-h"><h5>Tables</h5><span class="lbl">writes / min</span></div><table class="cx-tbl"><thead><tr><th>table</th><th>rows</th><th>rate</th></tr></thead><tbody id="cxTbl"></tbody></table>' +
     '<div class="cx-facts"><div class="cx-fact"><span class="lbl">Lives</span><div class="v">On-site</div></div><div class="cx-fact"><span class="lbl">Backups</span><div class="v">Nightly, 2:00</div></div><div class="cx-fact"><span class="lbl">Vendor lock-in</span><div class="v">None</div></div></div></div></div>';
   var rate = {};
@@ -309,9 +309,9 @@
   var range = 60;
   var pp = q("#cxp-perf");
   pp.innerHTML =
-    '<div class="cx-g cx-perf"><div class="cx-card"><div class="cx-h"><h5>Office sales per day vs the baseline model</h5><span class="cx-seg" id="cxRange"><button aria-pressed="false">30d</button><button aria-pressed="true">60d</button><button aria-pressed="false">90d</button></span></div>' +
-    '<div class="cx-legend" style="margin-bottom:8px"><span><i style="background:' + C.s1 + '"></i>Actual sales</span><span><i class="dash"></i>What the model expected</span></div><div id="cxPerfChart"></div><p class="cx-note" id="cxPerfNote"></p></div>' +
-    '<div class="cx-card"><div class="cx-h"><h5>Sales per day, by person</h5><span class="lbl">bar = actual · tick = expected</span></div><canvas id="cxPeople" style="width:100%;height:290px;display:block" role="img" aria-label="Bar chart of each person\'s sales per day against what the model expected."></canvas><div class="cx-tip" id="cxPeopleTip"></div><p class="cx-note">Every motivator is tested against the model. It stays only if the numbers move.</p></div></div>';
+    '<div class="cx-g cx-perf"><div class="cx-card cx-fill"><div class="cx-h"><h5>Office sales per day vs the baseline model</h5><span class="cx-seg" id="cxRange"><button aria-pressed="false">30d</button><button aria-pressed="true">60d</button><button aria-pressed="false">90d</button></span></div>' +
+    '<div class="cx-legend" style="margin-bottom:8px"><span><i style="background:' + C.s1 + '"></i>Actual sales</span><span><i class="dash"></i>What the model expected</span></div><div id="cxPerfChart" class="cx-grow"></div><p class="cx-note" id="cxPerfNote"></p></div>' +
+    '<div class="cx-card cx-fill"><div class="cx-h"><h5>Sales per day, by person</h5><span class="lbl">bar = actual · tick = expected</span></div><canvas id="cxPeople" class="cx-grow" style="width:100%;height:290px;min-height:290px;display:block" role="img" aria-label="Bar chart of each person\'s sales per day against what the model expected."></canvas><div class="cx-tip" id="cxPeopleTip"></div><p class="cx-note">Every motivator is tested against the model. It stays only if the numbers move.</p></div></div>';
   var perfChart = new LineChart(q("#cxPerfChart"), { height: 250, labels: [], series: [], endLabels: false, aria: "Line chart of actual daily sales against the baseline model's expectation, with markers where the scoreboard and automated texts started." });
   function setPerf() {
     var s = 90 - range;
@@ -378,10 +378,10 @@
     '<div class="cx-g cx-sim"><div class="cx-card"><div class="cx-h"><h5>Change the inputs</h5><span class="lbl">5-year model</span></div>' +
     SL.map(function (s) { return '<div class="cx-slider"><label for="cxs-' + s[0] + '">' + s[1] + '<output id="cxo-' + s[0] + '"></output></label><input type="range" id="cxs-' + s[0] + '" min="' + s[2] + '" max="' + s[3] + '" step="' + s[4] + '" value="' + sim[s[0]] + '"><small>' + s[6] + "</small></div>"; }).join("") +
     '<button class="cx-reset" id="cxReset">Reset to today</button><p class="cx-note">A made-up model for illustration. A real one is fitted to your own data.</p></div>' +
-    '<div><div class="cx-g cx-outs">' +
+    '<div class="cx-col"><div class="cx-g cx-outs">' +
     [["ltv", "Lifetime value"], ["book5", "Book, yr 5"], ["profit5", "Profit, yr 5"], ["payroll", "Payroll / yr"]].map(function (o) { return '<div class="cx-card cx-out"><span class="lbl">' + o[1] + '</span><div class="v" id="cxv-' + o[0] + '"></div><div class="d" id="cxd-' + o[0] + '"></div></div>'; }).join("") +
-    '</div><div class="cx-card"><div class="cx-h"><h5>Profit per month</h5><div class="cx-legend"><span><i class="dash"></i>Today\'s settings</span><span><i style="background:' + C.s1 + '"></i>Your scenario</span></div></div><div id="cxSimProfit"></div></div>' +
-    '<div class="cx-card" style="margin-top:12px"><div class="cx-h"><h5>Customers on the books</h5><div class="cx-legend"><span><i class="dash"></i>Today\'s settings</span><span><i style="background:' + C.s2 + '"></i>Your scenario</span></div></div><div id="cxSimBook"></div></div></div></div>';
+    '</div><div class="cx-card cx-fill"><div class="cx-h"><h5>Profit per month</h5><div class="cx-legend"><span><i class="dash"></i>Today\'s settings</span><span><i style="background:' + C.s1 + '"></i>Your scenario</span></div></div><div id="cxSimProfit" class="cx-grow"></div></div>' +
+    '<div class="cx-card cx-fill" style="margin-top:12px"><div class="cx-h"><h5>Customers on the books</h5><div class="cx-legend"><span><i class="dash"></i>Today\'s settings</span><span><i style="background:' + C.s2 + '"></i>Your scenario</span></div></div><div id="cxSimBook" class="cx-grow"></div></div></div></div>';
   var mLabels = []; for (var mi = 1; mi <= 60; mi++) mLabels.push("Month " + mi);
   var base = model(SIM0);
   var simProfit = new LineChart(q("#cxSimProfit"), { height: 190, labels: mLabels, yFmt: fmtMoney, endLabels: false, aria: "Line chart of monthly profit over five years, today's settings against your scenario.", series: [] });
@@ -534,8 +534,10 @@
     html += CHUNK.map(function (c) { return '<mark class="' + (i >= 1 ? c[0] : "") + (i === 5 && c[0] === "c2" ? " hit" : "") + '">' + c[1] + "</mark>"; }).join(" ");
     if (i >= 4) html += '<div class="hd" style="margin-top:10px;border-top:1px dashed var(--line);padding-top:8px">Question from staff</div>Is Jordan Park still covered for water damage?';
     if (i === 5) html += '<div class="hd" style="margin-top:10px;border-top:1px dashed var(--line);padding-top:8px">Draft reply · waiting for your OK</div>Hi Jordan, yes: sudden water damage from the new dishwasher line is covered, same as the pipe last spring. Want me to switch you to annual billing too?';
-    q("#cxDoc").innerHTML = html;
-    q("#cxVec").innerHTML = i >= 2 ? VEC.map(function (v, k) { return '<div><i style="background:' + [C.s1, C.s2, C.s3][k] + '"></i>[' + v[1] + "] 768 numbers</div>"; }).join("") : "";
+    var doc = q("#cxDoc"); doc.innerHTML = html;
+    if (doc.scrollTo) doc.scrollTo({ top: i >= 4 ? doc.scrollHeight : 0, behavior: reduced ? "auto" : "smooth" }); else doc.scrollTop = i >= 4 ? doc.scrollHeight : 0;
+    q("#cxVec").innerHTML = VEC.map(function (v, k) { return '<div><i style="background:' + [C.s1, C.s2, C.s3][k] + '"></i>[' + v[1] + "] 768 numbers</div>"; }).join("");
+    q("#cxVec").style.visibility = i >= 2 ? "visible" : "hidden";
     q("#cxCap").innerHTML = "<b>Step " + (i + 1) + ".</b> " + STEPS[i][1];
   }
   function autoPipe() { clearTimeout(pTimer); pTimer = setTimeout(function () { if (active === "ai" && visible && !document.hidden) setStep((pStep + 1) % STEPS.length); autoPipe(); }, 7500); }

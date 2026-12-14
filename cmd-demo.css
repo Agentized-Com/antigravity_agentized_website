@@ -66,7 +66,7 @@
 
 /* chart shell */
 .cx-chart{position:relative;width:100%}
-.cx-chart canvas{display:block;width:100%;height:100%}
+.cx-chart canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
 .cx-tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--panel);font-family:var(--mono);font-size:.7rem;line-height:1.5;border-radius:7px;padding:7px 9px;white-space:nowrap;opacity:0;transition:opacity .12s;z-index:4}
 .cx-tip b{font-weight:600}
 .cx-tip i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;vertical-align:0}
@@ -125,7 +125,7 @@
 
 /* database */
 .cx-db{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
-.cx-dbmap{height:330px}
+.cx-dbmap{height:330px;min-height:330px}
 .cx-tbl{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:.74rem}
 .cx-tbl th{text-align:left;font-weight:500;color:var(--ink3);font-size:.64rem;letter-spacing:.1em;text-transform:uppercase;padding:0 0 8px}
 .cx-tbl td{padding:8px 0;border-top:1px dashed var(--line);font-variant-numeric:tabular-nums}
@@ -194,6 +194,19 @@
 
 .cx-foot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 20px;border-top:1px solid var(--line2);background:var(--panel);font-family:var(--mono);font-size:.68rem;color:var(--ink3)}
 
+/* desktop: every tab keeps the height of the tallest one; short tabs stretch their charts to fill */
+@media (min-width:1001px){
+  .cx-body{display:grid}
+  .cx-pane,.cx-pane.on{display:flex;flex-direction:column;grid-area:1 / 1;visibility:hidden;animation:none}
+  .cx-pane.on{visibility:visible;animation:cxFade .35s ease}
+  .cx-pane > .cx-g:last-child{flex:1}
+  .cx-col{display:flex;flex-direction:column}
+  .cx-col > .cx-fill{flex:1}
+  .cx-card.cx-fill{display:flex;flex-direction:column}
+  .cx-fill > .cx-grow{flex:1 1 0}
+  .cx-doc{height:226px;overflow-y:auto;scrollbar-width:thin}
+  .cx-space{height:290px}
+}
 @media (max-width:1000px){
   .cx-live-top,.cx-perf,.cx-sim,.cx-db,.cx-ai{grid-template-columns:minmax(0,1fr)}
   .cx-kpis,.cx-outs{grid-template-columns:repeat(2,minmax(0,1fr))}
