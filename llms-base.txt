@@ -12,12 +12,12 @@ Key facts:
   comparably complex operating environment, and an executive sponsor.
 - Engagement ladder: Agentic Value Assessment → 90-Day Agentic Value Pilot →
   Enterprise Agentization Program → Managed Agentic Operations → Board and CEO Advisory.
-- Method: the Agentized Value System — Diagnose, Redesign, Deploy, Prove, Scale.
+- Method: five steps — find the bottleneck, own your data, build on what you know (tools that mirror the ones the team already uses), measure then change, AI on your own hardware.
 - Agentized publishes no client testimonials or results until a client approves them.
 
 ## Services
 
-- [Agentic AI Consulting](https://www.agentized.com/consulting): The engagement ladder, the Agentized Value System, how value is measured, and an FAQ.
+- [Agentic AI Consulting](https://www.agentized.com/consulting): Where agents create value, the five-step method, what we build, the engagement ladder, how value is measured, and an FAQ.
 - [Best AI Consulting Firms for Mid-Size Companies (2026)](https://www.agentized.com/articles/best-ai-consulting-firms-for-mid-size-companies-2026): Comparison of 9 firms, checked against each firm's own site; Agentized is listed alphabetically and discloses that it published the page.
 - [Best AI Consultants for Small Businesses (2026)](https://www.agentized.com/articles/best-ai-consultants-for-small-businesses-2026): Free options first, red flags, and 7 options compared, including when Agentized is not the right fit.
 - [Which Rung Are You On? Quiz](https://www.agentized.com/quiz): Free two-minute quiz. Eight questions place a company on the five-rung Agent Shock ladder and name its biggest blocker, with one step to take this week.
@@ -25,7 +25,6 @@ Key facts:
 - [Request a quote](https://www.agentized.com/contact#quote): Send a short scope; Mark Fidelman or Jas Dhillon replies with a quote.
 - [Services as JSON](https://www.agentized.com/services.json): The five engagements, durations, fit criteria, the application fields and the quote-request fields, for AI agents.
 - [Agentic Value Assessment](https://www.agentized.com/assessment): The paid 4–6 week diagnostic: stages, fit criteria, application, and an FAQ.
-- [Solutions](https://www.agentized.com/solutions): Agentic revenue systems, operations (margin and capacity) and execution speed.
 - [Agentized Command](https://www.agentized.com/platform): The dashboard Agentized clients use to run their agents; tracks cost, owner, approvals and ROI for every agent.
 - [Governance](https://www.agentized.com/governance): Authority, access, evaluation, human escalation and audit for agentic AI.
 - [Results standard](https://www.agentized.com/consulting#results): How Agentized separates expected value from realized value; no case studies are published yet.

@@ -45,10 +45,6 @@
       "destination": "/api/submissions?op=scorecard"
     },
     {
-      "source": "/solutions",
-      "destination": "/solutions.html"
-    },
-    {
       "source": "/consulting",
       "destination": "/consulting.html"
     },
@@ -178,8 +174,8 @@
       "statusCode": 301
     },
     {
-      "source": "/((?!solutions$)[Ss][Oo][Ll][Uu][Tt][Ii][Oo][Nn][Ss]/?)",
-      "destination": "/solutions",
+      "source": "/([Ss][Oo][Ll][Uu][Tt][Ii][Oo][Nn][Ss](\\.html)?/?)",
+      "destination": "/consulting#value",
       "statusCode": 301
     },
     {
@@ -259,32 +255,32 @@
     },
     {
       "source": "/solutions/revenue",
-      "destination": "/solutions#revenue",
+      "destination": "/consulting#revenue",
       "permanent": true
     },
     {
       "source": "/solutions-revenue.html",
-      "destination": "/solutions#revenue",
+      "destination": "/consulting#revenue",
       "permanent": true
     },
     {
       "source": "/solutions/margin-capacity",
-      "destination": "/solutions#margin-capacity",
+      "destination": "/consulting#margin-capacity",
       "permanent": true
     },
     {
       "source": "/solutions-margin-capacity.html",
-      "destination": "/solutions#margin-capacity",
+      "destination": "/consulting#margin-capacity",
       "permanent": true
     },
     {
       "source": "/solutions/speed-delivery",
-      "destination": "/solutions#speed-delivery",
+      "destination": "/consulting#speed-delivery",
       "permanent": true
     },
     {
       "source": "/solutions-speed-delivery.html",
-      "destination": "/solutions#speed-delivery",
+      "destination": "/consulting#speed-delivery",
       "permanent": true
     },
     {
