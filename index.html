@@ -706,7 +706,7 @@
   .adv-panel .adv-note{color:rgba(242,246,240,.65)}
   .adv-panel .btn-ghost-w{border-color:rgba(255,255,255,.55);color:#fff;background:rgba(255,255,255,.06)}
   .adv-trust{margin:32px auto 0;font-size:.96rem;color:rgba(242,246,240,.78);font-weight:600}
-  .adv-block{margin-top:88px}
+  .adv-block{margin-top:72px}
   .adv-block-head{max-width:760px;margin:0 auto 44px;text-align:center}
   .adv-block-head .kick{font-size:.78rem;font-weight:800;letter-spacing:.16em;color:var(--green);text-transform:uppercase}
   @media (prefers-color-scheme: dark){ .adv-block-head .kick{color:var(--mint)} }
@@ -757,6 +757,14 @@
   }
   .adv-method .m-arr{color:var(--ink-faint);font-weight:700}
   .adv-close{text-align:center;margin-top:88px}
+  .adv-pair{display:grid;grid-template-columns:1fr 1fr;gap:22px;max-width:1000px;margin:0 auto}
+  .adv-pair .adv-qs{max-width:none;margin:0;padding:28px 34px 12px}
+  .adv-pair .kick{display:block;font-size:.78rem;font-weight:800;letter-spacing:.16em;color:var(--green);text-transform:uppercase;margin-bottom:6px}
+  @media (prefers-color-scheme: dark){ .adv-pair .kick{color:var(--mint)} }
+  .adv-pair .adv-get{display:block}
+  .adv-pair .adv-get > div{padding:16px 0;border-top:1px solid var(--line)}
+  .adv-pair .adv-get > div:first-of-type{border-top:0}
+  .adv-pair .adv-qs li{padding:16px 0}
   .adv-close h3{
     font-family:var(--serif);font-weight:500;letter-spacing:-.01em;
     font-size:clamp(2rem,4vw,3.1rem);line-height:1.14;margin:0;
@@ -767,6 +775,8 @@
     .adv-get{grid-template-columns:1fr}
     .adv-qs{padding:8px 24px}
     .adv-block,.adv-close{margin-top:64px}
+    .adv-pair{grid-template-columns:1fr}
+    .adv-pair .adv-qs{padding:22px 24px 8px}
   }
   @media (max-width:1180px){ .nav-cta .nav-adv{display:none} }
 
@@ -1073,30 +1083,6 @@
 
       <div class="adv-block">
         <div class="adv-block-head rv">
-          <span class="kick">How it works</span>
-          <h3>What Happens When You Use the Advisor</h3>
-        </div>
-        <div class="grid-3">
-          <article class="adv-card rv">
-            <div class="adv-num">1</div>
-            <h4>Tell us about your business</h4>
-            <p>The advisor asks about your company size, your biggest costs and the workflows that take the most time.</p>
-          </article>
-          <article class="adv-card rv rv-d1">
-            <div class="adv-num">2</div>
-            <h4>We evaluate whether agents are worth building</h4>
-            <p>It looks for the three signals that matter: work that repeats, work that costs money, and work that blocks growth.</p>
-          </article>
-          <article class="adv-card rv rv-d2">
-            <div class="adv-num">3</div>
-            <h4>You get a clear answer and next steps</h4>
-            <p>You get a savings range, a realistic cost estimate and a 90-day plan — or a clear recommendation not to build.</p>
-          </article>
-        </div>
-      </div>
-
-      <div class="adv-block">
-        <div class="adv-block-head rv">
           <span class="kick">Who it&rsquo;s for</span>
           <h3>Built for Leaders Who Need a Clear Answer</h3>
         </div>
@@ -1117,60 +1103,21 @@
       </div>
 
       <div class="adv-block">
-        <div class="adv-block-head rv">
-          <span class="kick">What the advisor asks</span>
-          <h3>Five Questions. One Clear Answer.</h3>
-        </div>
-        <div class="adv-qs rv">
-          <ol>
+        <div class="adv-pair">
+          <div class="adv-qs rv">
+            <span class="kick">What the advisor asks</span>
+            <ol>
             <li><span class="qn">1</span>How many people work in your business?</li>
             <li><span class="qn">2</span>What are your biggest cost areas?</li>
             <li><span class="qn">3</span>Which workflows take the most time?</li>
             <li><span class="qn">4</span>What systems do you use today?</li>
             <li><span class="qn">5</span>What would success look like in 90 days?</li>
           </ol>
-        </div>
-      </div>
-
-      <div class="adv-block">
-        <div class="adv-block-head rv">
-          <span class="kick">What you get</span>
-          <h3>What You Get From the Advisor</h3>
-        </div>
-        <div class="adv-get rv">
-          <div><span class="adv-tick">✓</span><span>A clear yes or no on whether AI agents are worth building</span></div>
-          <div><span class="adv-tick">✓</span><span>A savings range based on your costs</span></div>
-          <div><span class="adv-tick">✓</span><span>A realistic cost estimate</span></div>
-          <div><span class="adv-tick">✓</span><span>A 90-day plan</span></div>
-          <div><span class="adv-tick">✓</span><span>A clear next step</span></div>
-        </div>
-      </div>
-
-      <div class="adv-block">
-        <div class="adv-block-head rv">
-          <span class="kick">Why Agentized</span>
-          <h3>Why Agentized</h3>
-        </div>
-        <div class="adv-why rv">
-          <p>Agentized is the AI Agent Transformation Office for mid-market companies, founded by Mark Fidelman and Jas Dhillon, authors of AgentShock. It does not sell demos or tools; it identifies where AI agents create economic value, redesigns the workflows, builds and integrates the agents, and measures the results.</p>
-          <div class="adv-method" aria-label="Methodology: Diagnose, Redesign, Deploy, Prove, Scale">
-            <span class="m-step">Diagnose</span><span class="m-arr" aria-hidden="true">→</span>
-            <span class="m-step">Redesign</span><span class="m-arr" aria-hidden="true">→</span>
-            <span class="m-step">Deploy</span><span class="m-arr" aria-hidden="true">→</span>
-            <span class="m-step">Prove</span><span class="m-arr" aria-hidden="true">→</span>
-            <span class="m-step">Scale</span>
           </div>
-        </div>
-      </div>
-
-      <div class="adv-close rv">
-        <h3>Try the Advisor. Get a Clear Answer.</h3>
-        <div class="adv-ctas">
-          <div>
-            <a class="btn btn-green" href="https://chatgpt.com/b/agentized-com" target="_blank" rel="noopener">Try the Agentized AI Advisor <span aria-hidden="true">→</span></a>
-            <span class="adv-note">Opens in ChatGPT</span>
+          <div class="adv-qs adv-get rv rv-d1">
+            <span class="kick">What you get</span>
+            <div><span class="adv-tick">✓</span><span>A clear yes or no on whether AI agents are worth building</span></div><div><span class="adv-tick">✓</span><span>A savings range based on your costs</span></div><div><span class="adv-tick">✓</span><span>A realistic cost estimate</span></div><div><span class="adv-tick">✓</span><span>A 90-day plan</span></div><div><span class="adv-tick">✓</span><span>A clear next step</span></div>
           </div>
-          <a class="btn btn-outline" href="/contact">Or book a 30-minute AI Agent Discovery Call</a>
         </div>
       </div>
     </div>
