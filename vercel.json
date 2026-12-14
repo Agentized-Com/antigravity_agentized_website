@@ -174,7 +174,12 @@
       "statusCode": 301
     },
     {
-      "source": "/([Ss][Oo][Ll][Uu][Tt][Ii][Oo][Nn][Ss](\\.html)?/?)",
+      "source": "/([Ss][Oo][Ll][Uu][Tt][Ii][Oo][Nn][Ss]/?)",
+      "destination": "/consulting#value",
+      "statusCode": 301
+    },
+    {
+      "source": "/solutions.html",
       "destination": "/consulting#value",
       "statusCode": 301
     },
