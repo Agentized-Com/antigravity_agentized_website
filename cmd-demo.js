@@ -11,7 +11,7 @@
   ["paper", "panel", "ink", "ink2", "ink3", "line", "line2", "s1", "s2", "s3", "s4", "good", "warn", "crit"].forEach(function (k) {
     C[k] = css.getPropertyValue("--" + k).trim();
   });
-  var MONO = '"JetBrains Mono", ui-monospace, Menlo, Consolas, monospace';
+  var MONO = '"Archivo", system-ui, sans-serif';
 
   /* ---------- helpers ---------- */
   function h(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
@@ -598,7 +598,7 @@
   function frame(ts) {
     raf = 0; if (!visible || document.hidden) { lastTs = 0; return; }
     var dt = lastTs ? Math.min(.05, (ts - lastTs) / 1000) : 1 / 60; lastTs = ts;
-    if (!lastMin) lastMin = ts;
+    if (!lastMin) lastMin = ts + 3000;
     stepParticles(dt);
     if (ts - lastMin > 6000) { lastMin = ts; rollMinute(); if (active === "live") liveChart.draw(); }
     if (ts - lastRate > 4000) { lastRate = ts; DB.tables.forEach(function (t) { rate[t.nm] = Math.round((DB.writes[t.nm] || 0) * 15); DB.writes[t.nm] = 0; }); if (active === "db") drawTbl(); }
