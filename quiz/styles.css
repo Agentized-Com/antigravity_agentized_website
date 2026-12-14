@@ -70,3 +70,7 @@
   .qz-card .bar{grid-template-columns:minmax(0,8.5em) minmax(0,1fr) 2.6em}
 }
 @media(prefers-reduced-motion:reduce){.qz-card .prog i{transition:none}}
+
+/* start screen: the hero already shows the ladder, so the live one appears once the quiz starts */
+#quiz.qz-pre .qz-grid{grid-template-columns:minmax(0,1fr);max-width:760px;margin:0 auto}
+#quiz.qz-pre .fig{display:none}

@@ -112,10 +112,9 @@ const $ = id => document.getElementById(id);
 function start(){ if (!S.started) { S.started = true; track("start"); step("start"); } S.i = 0; S.view = "q"; render(); }
 
 function intro(){
-  app.innerHTML = `<h2>Which rung are you on?</h2>
-  <p class="lead">Eight questions. Pick the answer closest to how things really work in your business today.</p>
+  app.innerHTML = `<p class="lead">Pick the answer closest to how things really work in your business today.</p>
   <button class="btn go" id="go">Start the quiz</button>
-  <div class="meta"><span>About 2 minutes</span><span>8 questions</span><span>No sales call unless you ask for one</span></div>`;
+  <div class="meta"><span>No sales call unless you ask for one</span></div>`;
   $("go").onclick = start;
 }
 function quest(){
@@ -220,7 +219,7 @@ function noFit(){
   app.innerHTML = `<h2>Start with the book</h2>
   <p class="lead">The Assessment is built for companies a bit further along. <a href="${esc(C.bookUrl)}">Agent Shock</a> covers the same ladder, and you can take the quiz again any time.</p>`;
 }
-function render(){ ({intro, q:quest, gate, result, qual, fit:fitView, nofit:noFit})[S.view](); draw(); }
+function render(){ document.getElementById("quiz").classList.toggle("qz-pre", S.view === "intro"); ({intro, q:quest, gate, result, qual, fit:fitView, nofit:noFit})[S.view](); draw(); }
 
 // ---------- Ladder picture ----------
 const svgs = [...document.querySelectorAll("svg[data-ladder]")];
