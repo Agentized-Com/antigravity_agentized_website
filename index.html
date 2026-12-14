@@ -1357,8 +1357,10 @@
 
   /* ---------- hero parallax ---------- */
   var heroBg = document.getElementById("heroBg");
+  /* touch screens scroll off the main thread, so a scroll-driven transform lags and jitters there */
+  var heroStill = window.matchMedia("(max-width:880px), (pointer:coarse)");
   function onScrollHero(){
-    if (reduced) return;
+    if (reduced || heroStill.matches){ heroBg.style.transform = ""; return; }
     var y = window.scrollY;
     if (y < window.innerHeight * 1.2) heroBg.style.transform = "translateY(" + (y * 0.22) + "px)";
   }
