@@ -791,6 +791,10 @@
     .pb-track{flex-direction:column;padding:0 24px}
     .pb-card{flex:none;opacity:1;transform:none;min-height:0}
     .pb-card .pb-top{margin-bottom:0}
+    /* stacking cards: each sticks under the header and the next slides over it */
+    .pb-viewport{overflow:visible}
+    .pb-track{gap:24px}
+    .pb-card{position:sticky;top:92px;min-height:300px;box-shadow:0 -14px 30px -18px rgba(21,34,25,.35)}
     .pb-progress{display:none}
     .hero-pillars .pillar{padding:10px 16px;border-left:0}
     .pill{flex-wrap:wrap}
@@ -1021,6 +1025,7 @@
             <p>New website frontends, and the office computers bought and set up.</p>
           </article>
       </div>
+      <div class="rv" style="text-align:center;margin-top:40px"><a class="btn btn-green" href="/platform">View platform <span aria-hidden="true">→</span></a></div>
     </div>
   </section>
 
