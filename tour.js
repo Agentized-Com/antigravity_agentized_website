@@ -254,6 +254,40 @@
     });
   };
 
+  /* ---------- 5b. rebuild: rented dashboards and APIs become owned ones ---------- */
+  var RENT = [["Reporting dashboard", "per-seat fee", "Your dashboard"], ["Texting API", "per-message fee", "Your texting service"], ["Form builder", "monthly plan", "Your forms"], ["CRM add-on", "per-seat fee", "Your CRM views"]];
+  demos.rebuild = function (stage) {
+    return Demo(stage, function (s) {
+      var rent = el("div", "t-col t-rent"), own = el("div", "t-col t-own"), mid = el("div", "t-rmid");
+      rent.appendChild(el("span", "t-lbl", "Rented"));
+      own.appendChild(el("span", "t-lbl", "Owned by you"));
+      RENT.forEach(function (r) {
+        rent.appendChild(el("div", "tp t-rtool", "<b>" + r[0] + '</b><small>' + r[1] + '</small><span class="t-rtag">Rented</span>'));
+        own.appendChild(el("div", "t-oslot"));
+      });
+      mid.innerHTML = '<div class="tp t-rc"><span class="t-lbl">Vendor dependencies</span><b class="d">4</b></div><div class="tp t-rc"><span class="t-lbl">Monthly vendor bills</span><b class="m">4</b></div>';
+      s.appendChild(rent); s.appendChild(mid); s.appendChild(own);
+      return { s: s, tools: rent.querySelectorAll(".t-rtool"), slots: own.querySelectorAll(".t-oslot"), d: mid.querySelector(".d"), m: mid.querySelector(".m") };
+    }, function (c, later) {
+      RENT.forEach(function (r, i) {
+        var t = 700 + i * 2000;
+        later(t, function () { c.tools[i].classList.add("on"); });
+        later(t + 500, function () {
+          var a = rel(c.tools[i], c.s), b = rel(c.slots[i], c.s), fly = el("div", "t-fly", "Rebuilding…");
+          c.s.appendChild(fly); var w = fly.offsetWidth / 2, hh = fly.offsetHeight / 2;
+          var an = fly.animate([{ transform: "translate(" + (a.x - w) + "px," + (a.y - hh) + "px) scale(.9)" }, { transform: "translate(" + ((a.x + b.x) / 2 - w) + "px," + (Math.min(a.y, b.y) - 50) + "px) rotate(-5deg)", offset: .5 }, { transform: "translate(" + (b.x - w) + "px," + (b.y - hh) + "px) scale(.6)", opacity: .2 }], { duration: reduced ? 1 : 750, easing: "cubic-bezier(.4,0,.3,1)" });
+          an.onfinish = function () { fly.remove(); };
+        });
+        later(t + 1250, function () {
+          c.slots[i].innerHTML = '<div class="tp t-otool t-pop"><b>' + r[2] + '</b><small>runs on your server</small><i class="ck"></i></div>';
+          c.tools[i].classList.remove("on"); c.tools[i].classList.add("gone"); c.tools[i].querySelector(".t-rtag").textContent = "Cancelled";
+          [c.d, c.m].forEach(function (n) { n.textContent = RENT.length - 1 - i; n.classList.remove("t-bump"); void n.offsetWidth; n.classList.add("t-bump"); });
+        });
+      });
+      later(700 + RENT.length * 2000 + 2500, function () { demos._rebuild.loop(); });
+    });
+  };
+
   /* ---------- 6. security: each role gets its own AI that only opens what that role may see ---------- */
   var LOCK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
   var DOC = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg>';

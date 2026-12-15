@@ -162,6 +162,31 @@
 .t-res td{padding:10px 0;border-top:1px dashed rgba(21,34,25,.14)}
 .t-res tr.t-pop{animation-duration:.4s}
 
+/* what each feature improves: time, money, morale */
+.t-imp{display:flex;flex-wrap:wrap;gap:8px;margin:-6px 0 16px}
+.t-imp span{display:inline-flex;align-items:baseline;gap:7px;padding:6px 11px;border-radius:999px;background:#fff;font-size:.8rem;color:var(--t-ink2);box-shadow:0 1px 0 rgba(21,34,25,.06)}
+.t-imp i{font-style:normal;font-size:.62rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--t-green)}
+
+/* 5b. rebuild: rented tools -> owned copies */
+.t-rent{left:22px;width:300px;justify-content:center;gap:10px}
+.t-own{right:22px;width:300px;justify-content:center;gap:10px}
+.t-rtool,.t-otool{position:relative;padding:11px 14px;min-height:58px;transition:opacity .4s,transform .45s var(--t-spring),box-shadow .3s}
+.t-rtool b,.t-otool b{display:block;font-size:.88rem}
+.t-rtool small,.t-otool small{display:block;font-size:.72rem;color:var(--t-ink3)}
+.t-rtag{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:.62rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--t-orange);background:rgba(238,95,39,.1);border-radius:999px;padding:4px 8px}
+.t-rtool.on{box-shadow:0 0 0 2px var(--t-orange),0 14px 28px -14px rgba(21,34,25,.4);transform:scale(1.03)}
+.t-rtool.gone{opacity:.4;transform:scale(.97)}
+.t-rtool.gone b{text-decoration:line-through}
+.t-rtool.gone .t-rtag{color:var(--t-ink3);background:rgba(21,34,25,.08)}
+.t-oslot{min-height:58px;border-radius:14px;border:2px dashed rgba(21,34,25,.15)}
+.t-oslot:has(.t-otool){border-color:transparent}
+.t-otool .ck{position:absolute;right:12px;top:50%;margin-top:-9px;width:18px;height:18px;border-radius:50%;background:var(--t-green);animation:tBump .45s var(--t-spring)}
+.t-otool .ck::after{content:"";position:absolute;left:6px;top:3px;width:4px;height:8px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.t-rmid{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;gap:12px;width:190px}
+.t-rc{padding:12px 14px;text-align:center}
+.t-rc b{display:block;font-family:var(--t-serif);font-size:2rem;font-variant-numeric:tabular-nums;color:var(--t-ink)}
+.t-rc b.t-bump{display:block}
+
 /* 6. security: role -> its own AI -> only the folders it may open */
 .t-ppl{left:22px;width:210px;justify-content:center;gap:12px}
 .t-person{display:flex;align-items:center;gap:11px;padding:11px 13px;opacity:.55;transform:scale(.96);transition:opacity .35s,transform .45s var(--t-spring),box-shadow .35s}
@@ -210,6 +235,19 @@
   .t-sq{min-height:0;overflow:hidden}
   .t-sq .t-b{font-size:.78rem;padding:8px 11px}
   .t-acc{font-size:.62rem}
+  .t-imp{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:-8px -16px 12px;padding:0 16px}
+  .t-imp::-webkit-scrollbar{display:none}
+  .t-imp span{flex:none;font-size:.72rem;padding:5px 10px}
+  .t-rent{left:12px;width:calc(50% - 18px);gap:8px}
+  .t-own{right:12px;width:calc(50% - 18px);gap:8px}
+  .t-rmid{display:none}
+  .t-rtool,.t-otool,.t-oslot{min-height:62px}
+  .t-rtool,.t-otool{padding:9px 10px}
+  .t-rtool b,.t-otool b{font-size:.74rem;padding-right:4px}
+  .t-rtool small,.t-otool small{font-size:.64rem}
+  .t-rtag{position:static;transform:none;display:inline-block;margin-top:5px;font-size:.54rem;padding:3px 6px}
+  .t-otool .ck{top:10px;margin-top:0;right:8px;width:15px;height:15px}
+  .t-otool .ck::after{left:5px;top:2px}
   .t-vault{left:16px;right:16px;top:auto;bottom:16px;width:auto;height:124px;grid-template-columns:repeat(3,1fr);gap:6px}
   .t-vdoc b{font-size:.7rem}
   .t-vdoc .vs{right:6px;top:6px}
