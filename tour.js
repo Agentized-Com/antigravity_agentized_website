@@ -260,31 +260,30 @@
   function usd(n) { return "$" + Math.round(n).toLocaleString("en-US"); }
   demos.rebuild = function (stage) {
     return Demo(stage, function (s) {
-      var led = el("div", "tp t-led", '<div class="lh"><span class="t-lbl">Balance sheet · API spend</span><span class="t-lbl">per year</span></div>' +
-        APIS.map(function (a) { return '<div class="lr"><span class="lg" style="background:' + a[4] + '">' + a[0][0] + '</span><span class="nm"><b>' + a[0] + "</b><small>" + a[1] + '</small></span><span class="amt">' + usd(a[3]) + "</span></div>"; }).join("") +
-        '<div class="lt"><b>Total</b><span class="tot"></span></div>');
-      var cv = el("div", "t-cv", '<div class="t-flip"><div class="in"></div></div><div class="t-shelf"><span class="t-lbl">Running on your server</span><div class="sh"></div></div>');
+      var led = el("div", "tp t-led", '<div class="lh"><b>Balance sheet</b><span>API spend · annual</span></div><div class="lc"><span>Acct</span><span>Vendor</span><span>Annual cost</span></div>' +
+        APIS.map(function (a, k) { return '<div class="lr"><span class="ac">61' + (k + 1) + '0</span><span class="nm">' + a[0] + " — " + a[1] + '</span><span class="amt">' + usd(a[3]) + '</span><span class="rb">Rebuilt</span></div>'; }).join("") +
+        '<div class="lt"><span></span><b>Total</b><span class="tot"></span></div>');
+      var cv = el("div", "t-cv", '<div class="t-deck"></div>');
       s.appendChild(led); s.appendChild(cv);
-      return { rows: led.querySelectorAll(".lr"), tot: led.querySelector(".tot"), lt: led.querySelector(".lt"), flip: cv.querySelector(".t-flip"), inner: cv.querySelector(".in"), shelf: cv.querySelector(".sh"), total: 0 };
+      return { rows: led.querySelectorAll(".lr"), tot: led.querySelector(".tot"), lt: led.querySelector(".lt"), deck: cv.querySelector(".t-deck"), total: 0 };
     }, function (c, later, every, timers) {
       c.total = APIS.reduce(function (t, a) { return t + a[3]; }, 0); c.tot.textContent = usd(c.total);
       APIS.forEach(function (a, i) {
-        var t = 900 + i * 2700, row = c.rows[i];
+        var t = 700 + i * 3200, row = c.rows[i], card;
         later(t, function () {
           row.classList.add("on");
-          c.flip.classList.remove("flip");
-          c.inner.innerHTML = '<div class="fr" style="--bc:' + a[4] + '"><span class="lg" style="background:' + a[4] + '">' + a[0][0] + '</span><b>' + a[0] + "</b><small>" + a[1] + '</small><em>' + usd(a[3]) + ' / yr</em></div><div class="bk">' + SRV + "<b>" + a[2] + '</b><small>on-prem · built by us</small><em>$0 / yr</em></div>';
-          c.flip.classList.remove("t-pop"); void c.flip.offsetWidth; c.flip.classList.add("t-pop");
+          card = el("div", "t-flip t-in", '<div class="in"><div class="fr" style="--bc:' + a[4] + '"><small>Vendor API</small><b>' + a[0] + " " + a[1] + '</b><em>' + usd(a[3]) + ' / yr</em></div><div class="bk">' + SRV + "<b>" + a[2] + '</b><small>on-prem · built by us</small><em>$0 / yr</em><span class="t-stamp">Rebuilt</span></div></div>');
+          c.deck.appendChild(card);
         });
-        later(t + 1000, function () { c.flip.classList.add("flip"); });
-        later(t + 1600, function () {
-          var amt = row.querySelector(".amt"), from = c.total;
-          row.classList.remove("on"); row.classList.add("cut");
-          tween(700, function (e) { amt.textContent = usd(a[3] * (1 - e)); c.tot.textContent = usd(from - a[3] * e); }, function () { c.total = from - a[3]; if (c.total <= 0) { c.lt.classList.add("zero"); } }, timers);
-          c.shelf.appendChild(el("span", "tp t-prog2 t-pop", SRV + a[2]));
+        later(t + 900, function () { card.classList.add("flip"); });
+        later(t + 1500, function () { card.classList.add("stamped"); });
+        later(t + 1900, function () {
+          var from = c.total; row.classList.remove("on"); row.classList.add("cut");
+          tween(700, function (e) { c.tot.textContent = usd(from - a[3] * e); }, function () { c.total = from - a[3]; if (c.total <= 0) c.lt.classList.add("zero"); }, timers);
         });
+        later(t + 2700, function () { card.classList.add("done"); card.style.setProperty("--k", i); });
       });
-      later(900 + APIS.length * 2700 + 2800, function () { demos._rebuild.loop(); });
+      later(700 + APIS.length * 3200 + 2600, function () { demos._rebuild.loop(); });
     });
   };
 
