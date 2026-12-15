@@ -11,7 +11,7 @@
   ["paper", "panel", "ink", "ink2", "ink3", "line", "line2", "s1", "s2", "s3", "s4", "good", "warn", "crit", "brand"].forEach(function (k) {
     C[k] = css.getPropertyValue("--" + k).trim();
   });
-  var SRC4 = [["Voicemail", C.s3], ["Email", C.s1], ["Text", C.s4], ["CRM note", C.s2]];
+  var SRC4 = [["Voicemail", C.s3], ["Email", C.s1], ["Text", C.s4], ["CRM note", C.s2], ["Policy & cases", C.brand]];
   var MONO = '"Archivo", system-ui, sans-serif';
 
   /* ---------- helpers ---------- */
@@ -481,7 +481,7 @@
   function addMsg(cls, html) { var m = h("div", "cx-m " + cls, html); msgs.appendChild(m); msgs.scrollTop = msgs.scrollHeight; return m; }
   function answer(text) {
     var t = text.toLowerCase(), r;
-    if (/leave|leaving|switch|cancel|another company|shop around|competitor/.test(t)) r = { a: "3 customers, found across a voicemail, an email and a text. None of them used the word “cancel”, so a keyword search would miss all three. Dale Hutchins said his bill “went up like two hundred bucks and nobody told me why” (voicemail, transcribed). Ana Lind replied to her renewal notice asking if there's “anything cheaper, this is a lot” (email). Lena Ortiz texted “thinkin about swiching, my sister pays less” (typo and all). Want me to draft a check-in for each? A person approves before anything sends.", src: ["voicemail (555) 0148 · transcript · 0.88", "email “Re: your renewal” · 0.84", "text (555) 0161 · 0.81", "CRM notes · 3 matches"] };
+    if (/leave|leaving|switch|cancel|another company|shop around|competitor/.test(t)) r = { a: "3 customers, found across a voicemail, an email and a text. None of them used the word “cancel”, so a keyword search would miss all three. Dale Hutchins said his bill “went up like two hundred bucks and nobody told me why” (voicemail, transcribed). Ana Lind replied to her renewal notice asking if there's “anything cheaper, this is a lot” (email). Lena Ortiz texted “thinkin about swiching, my sister pays less” (typo and all). Your retention guide (§3) says to call within 2 business days and offer a coverage review, and last spring 3 of 4 similar customers renewed after that call. The one who only got a text left. So: call all three this week, not a text. Call notes are drafted for your OK.", src: ["voicemail (555) 0148 · 0.88", "email “Re: your renewal” · 0.84", "text (555) 0161 · 0.81", "retention guide §3 · 0.86", "case notes, last spring · 0.83"] };
     else if (/water|flood|pipe|cover/.test(t)) r = { a: "Sudden, accidental water damage, like a burst pipe, is covered under the home policy, minus the deductible. Slow leaks and flooding are not; flood needs its own policy.", src: ["policy-guide.pdf §4.2 · 0.92", "email J. Park · 0.81"] };
     else if (/above|model|goal|top|best|leader|who/.test(t)) {
       var rows = perf.people.slice().sort(function (a, b) { return (b.act / b.exp) - (a.act / a.exp); }), p = rows[0];
@@ -515,14 +515,16 @@
   /* vector search: question -> vector -> nearest records -> read -> answer */
   var LEAVE_RE = /leave|leaving|switch|cancel|another company|shop around|competitor/;
   var VS = (function () {
-    var topics = [["claims", .2, .3], ["coverage", .48, .2], ["price & leaving", .76, .48], ["new quotes", .26, .74], ["renewals", .6, .8]], pts = [];
-    topics.forEach(function (g) { for (var k = 0; k < 16; k++) pts.push({ x: g[1] + (srand() - .5) * .26, y: g[2] + (srand() - .5) * .22, t: Math.floor(srand() * 4) }); });
-    return { topics: topics, pts: pts, hits: [{ x: .71, y: .43, t: 0 }, { x: .82, y: .53, t: 1 }, { x: .72, y: .56, t: 2 }], q: { x: .76, y: .49 } };
+    var topics = [["claims", .13, .3], ["coverage", .4, .18], ["price & leaving", .62, .58], ["policies & precedent", .87, .26], ["new quotes", .2, .76], ["renewals", .44, .84]], pts = [];
+    topics.forEach(function (g, gi) { for (var k = 0; k < 15; k++) pts.push({ x: g[1] + (srand() - .5) * .22, y: g[2] + (srand() - .5) * .22, t: gi === 3 ? 4 : Math.floor(srand() * 4) }); });
+    return { topics: topics, pts: pts, hits: [{ x: .62, y: .5, t: 0, at: 1500 }, { x: .7, y: .6, t: 1, at: 1500 }, { x: .6, y: .62, t: 2, at: 1500 }, { x: .83, y: .31, t: 4, at: 1900 }, { x: .9, y: .37, t: 4, at: 1900 }], q: { x: .74, y: .44 } };
   })();
   var VDOCS = [
     [0, "Voicemail · (555) 0148 · transcribed", "uh hi this is dale hutchins, my home policy the uh, the <mark>bill went up like two hundred bucks and nobody told me why</mark>. call me back", "0.88"],
     [1, "Email · Re: your renewal · Ana Lind", "Got the renewal notice. Is there <mark>anything cheaper, this is a lot</mark> for what we have?", "0.84"],
-    [2, "Text · (555) 0161 · Lena Ortiz", "<mark>thinkin about swiching</mark>, my sister pays less w her guy lol", "0.81"]
+    [2, "Text · (555) 0161 · Lena Ortiz", "<mark>thinkin about swiching</mark>, my sister pays less w her guy lol", "0.81"],
+    [4, "Policy doc · Retention guide §3", "When a customer raises price, <mark>call within 2 business days and offer a coverage review</mark>. Check bundle and paid-in-full discounts before quoting elsewhere.", "0.86"],
+    [4, "Case notes · last spring's renewals", "4 customers complained about a rate increase. <mark>3 renewed after a review call</mark>; the one we texted instead did not.", "0.83"]
   ];
   var vs0 = 0, vsState = "idle";
   function drawVec() {
@@ -539,9 +541,9 @@
     ctx.globalAlpha = 1;
     if (e > 700 && e < 1700) { ctx.strokeStyle = C.brand; ctx.globalAlpha = .5 * (1 - (e - 700) / 1000); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(qx, qy, R, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
     if (e > 1500) {
-      var t = Math.min(1, (e - 1500) / 300);
       VS.hits.forEach(function (p) {
-        var x = X(p.x), y = Y(p.y);
+        if (e < p.at) return;
+        var x = X(p.x), y = Y(p.y), t = Math.min(1, (e - p.at) / 300);
         ctx.strokeStyle = C.ink; ctx.lineWidth = 1.2; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(qx, qy); ctx.lineTo(qx + (x - qx) * t, qy + (y - qy) * t); ctx.stroke(); ctx.setLineDash([]);
         ctx.fillStyle = C.panel; ctx.beginPath(); ctx.arc(x, y, 8, 0, 7); ctx.fill(); ctx.fillStyle = SRC4[p.t][1]; ctx.beginPath(); ctx.arc(x, y, 6, 0, 7); ctx.fill();
       });
@@ -556,19 +558,21 @@
     var st = addMsg("a cx-stt", '<i class="sp"></i><span class="t">Thinking…</span>'), say = function (s) { st.querySelector(".t").textContent = s; };
     var k = reduced ? 0 : 1, steps = [
       [700, function () { say("Finding documents…"); }],
-      [1500, function () { say("Found 3 matching documents"); }]
+      [1500, function () { say("Found 3 customer records"); }],
+      [1900, function () { say("Found 2 policy documents with precedent"); }]
     ];
     VDOCS.forEach(function (d, i) {
-      steps.push([1800 + i * 520, function () {
+      steps.push([2300 + i * 500, function () {
         say("Reading " + d[1].split(" · ").slice(0, 2).join(" ") + "…");
         var el = h("div", "cx-paper", '<div class="ph"><span class="lbl"><i style="background:' + SRC4[d[0]][1] + '"></i>' + esc(d[1]) + '</span><span class="sc">' + d[3] + '</span></div><span class="ln w"></span><p>' + d[2] + '</p><span class="ln"></span><span class="ln"></span><span class="ln s"></span>');
         var box = q("#cxVsDocs"); box.appendChild(el);
-        [].forEach.call(box.children, function (p, j) { var k = box.children.length - 1 - j; p.style.zIndex = 10 - k; p.classList.toggle("under", k > 0); if (k) p.style.transform = "translate(" + (-k * 16) + "px," + (-k * 7) + "px) rotate(" + (-k * 3.5) + "deg) scale(" + (1 - k * .035) + ")"; });
+        [].forEach.call(box.children, function (p, j) { var k = box.children.length - 1 - j; p.style.zIndex = 10 - k; p.classList.toggle("under", k > 0); p.style.opacity = k > 3 ? 0 : 1; if (k) p.style.transform = "translate(" + (-k * 16) + "px," + (-k * 7) + "px) rotate(" + (-k * 3.5) + "deg) scale(" + (1 - k * .035) + ")"; });
         requestAnimationFrame(function () { requestAnimationFrame(function () { el.classList.add("read"); }); });
       }]);
     });
-    steps.push([3500, function () { say("Writing the answer…"); }]);
-    steps.push([3900, function () { st.remove(); vsState = "done"; typeOut(answer(text)); }]);
+    steps.push([4900, function () { say("Comparing with policy and past cases…"); }]);
+    steps.push([5400, function () { say("Writing the answer…"); }]);
+    steps.push([5800, function () { st.remove(); vsState = "done"; typeOut(answer(text)); }]);
     steps.forEach(function (s) { setTimeout(s[1], s[0] * k); });
   }
   function typeOut(r) {
