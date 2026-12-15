@@ -101,7 +101,7 @@
     '<div class="cx-top"><span class="cx-brand"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 15l3-3 2 2 3-4"/></svg>Command</span>' +
     '<span class="cx-ws">sample-workspace</span><span class="cx-live"><i></i><span id="cxSrc">6 sources live</span></span><span class="cx-clock" id="cxClock"></span></div>' +
     '<div class="cx-tabs" role="tablist" aria-label="Command views">' + TABS.map(function (t, i) {
-      return '<button class="cx-tab" role="tab" id="cxt-' + t[0] + '" aria-controls="cxp-' + t[0] + '" aria-selected="' + (i === 0) + '" tabindex="' + (i === 0 ? 0 : -1) + '"><span class="n">0' + (i + 1) + "</span>" + t[1] + "</button>";
+      return '<button class="cx-tab" role="tab" id="cxt-' + t[0] + '" aria-controls="cxp-' + t[0] + '" aria-selected="' + (i === 0) + '" tabindex="' + (i === 0 ? 0 : -1) + '">' + t[1] + "</button>";
     }).join("") + "</div>" +
     '<div class="cx-body">' + TABS.map(function (t, i) { return '<section class="cx-pane' + (i === 0 ? " on" : "") + '" role="tabpanel" id="cxp-' + t[0] + '" aria-labelledby="cxt-' + t[0] + '"></section>'; }).join("") + "</div>" +
     '<div class="cx-toasts" id="cxToasts" aria-live="polite"></div>' +
