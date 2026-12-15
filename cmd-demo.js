@@ -294,16 +294,26 @@
      =================================================================== */
   var PEOPLE = ["Ana", "Marcus", "Priya", "Dev", "Lena", "Tom", "Rosa", "Kai"];
   var perf = (function () {
-    var days = 90, out = { labels: [], actual: [], model: [] }, d = new Date(); d.setDate(d.getDate() - days + 1);
-    for (var i = 0; i < days; i++) {
-      var dow = d.getDay(), base = dow === 0 ? 19 : dow === 6 ? 27 : dow === 5 ? 41 : 38;
-      var lift = i >= 52 ? 1.12 : i >= 30 ? 1.08 : 1;
-      out.labels.push(d.toLocaleDateString([], { month: "short", day: "numeric" }));
-      out.model.push(Math.round(base * (1 + (srand() - .5) * .06)));
-      out.actual.push(Math.round(base * lift * (1 + (srand() - .5) * .22)));
+    /* Business days only (no weekend sawtooth). The model is a smooth expectation;
+       actual sales wander around it with carry-over, busy streaks and the odd slow day. */
+    var days = 90, out = { labels: [], actual: [], model: [] }, d = new Date(), drift = 0, lift = 1;
+    for (var n = 0; n < days; d.setDate(d.getDate() - 1)) if (d.getDay() % 6) n++;
+    d.setDate(d.getDate() + 1);
+    for (var i = 0; i < days; ) {
+      var dow = d.getDay();
+      if (dow % 6) {
+        var season = 36 + 3.2 * Math.sin(i / 11) + 1.6 * Math.sin(i / 4.3 + 1) + i * .03 + (dow === 5 ? 2.5 : dow === 1 ? -1.5 : 0);
+        var target = i >= 52 ? 1.13 : i >= 30 ? 1.07 : 1; lift += (target - lift) * .18;
+        drift = drift * .72 + (srand() - .5) * 5.2;
+        var shock = srand() < .06 ? -(6 + srand() * 9) : srand() < .05 ? 5 + srand() * 7 : 0;
+        out.labels.push(d.toLocaleDateString([], { month: "short", day: "numeric" }));
+        out.model.push(Math.round(season * 10) / 10);
+        out.actual.push(Math.max(8, Math.round(season * lift + drift + shock + (srand() - .5) * 4)));
+        i++;
+      }
       d.setDate(d.getDate() + 1);
     }
-    out.people = PEOPLE.map(function (nm, i) { var exp = 3.2 + srand() * 2.4; return { nm: nm, exp: exp, act: exp * (0.86 + srand() * .36) }; });
+    out.people = PEOPLE.map(function (nm, i) { var exp = 2.4 + srand() * 3.6; return { nm: nm, exp: exp, act: exp * (0.74 + srand() * .56) }; });
     return out;
   })();
   var range = 60;
@@ -328,7 +338,7 @@
   setPerf();
   var peopleHover = -1;
   function drawPeople() {
-    var cv = q("#cxPeople"), f = fit(cv), ctx = f.ctx, w = f.w, H = f.h, L = 64, R = 40, rows = perf.people.slice().sort(function (a, b) { return (b.act - b.exp) - (a.act - a.exp); });
+    var cv = q("#cxPeople"), f = fit(cv), ctx = f.ctx, w = f.w, H = f.h, L = 64, R = 40, rows = perf.people.slice().sort(function (a, b) { return (b.act / b.exp) - (a.act / a.exp); });
     var mx = nice(Math.max.apply(null, rows.map(function (p) { return Math.max(p.act, p.exp); }))), rh = (H - 20) / rows.length;
     ctx.font = "11px " + MONO; ctx.textBaseline = "middle";
     for (var g = 0; g <= mx; g += mx / 4) { var gx = L + (w - L - R) * g / mx; ctx.strokeStyle = C.line; ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H - 18); ctx.stroke(); ctx.fillStyle = C.ink3; ctx.textAlign = "center"; ctx.fillText(g.toFixed(1), gx, H - 6); }
