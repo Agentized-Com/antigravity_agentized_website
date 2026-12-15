@@ -99,7 +99,7 @@
   }
 
   /* ---------- shell ---------- */
-  var TABS = [["live", "Live"], ["ai", "On-site AI"], ["perf", "Performance"], ["db", "Database"], ["route", "Sorting"], ["save", "Savings"]];
+  var TABS = [["live", "Live"], ["agents", "Agents"], ["ai", "On-site AI"], ["route", "Sorting"], ["db", "Database"], ["apis", "APIs"], ["access", "Access"], ["save", "Savings"], ["perf", "Performance"]];
   root.innerHTML =
     '<div class="cx-top"><span class="cx-brand"><img src="/agentized-logo.webp" alt="Agentized" width="1138" height="168">Command</span>' +
     '<span class="cx-clock" id="cxClock"></span></div>' +
@@ -782,6 +782,64 @@
   apRender();
 
   /* ===================================================================
+     AGENTS: tasks the agents are carrying out, and who does what
+     =================================================================== */
+  var TASKS = [
+    ["Renewal reminders", ["Found 30 customers renewing next week", "Drafted the text", "Approved by you", "Sent 30 of 30"], "Sent"],
+    ["Call with Dale Hutchins", ["Found an open slot: Thursday 2:30 PM", "Added to the calendar with his bill question"], "Booked"],
+    ["Monthly report to the owner", ["Built the report from this month's numbers", "Emailed it with the PDF attached"], "Sent"],
+    ["Win-back texts", ["Found 4 customers who lapsed", "Drafted 4 texts", "Waiting on your OK"], "Waiting"],
+    ["Proof of insurance", ["Pulled Kelly Reyes's policy", "Filled the landlord's form", "Emailed the PDF"], "Sent"],
+    ["Duplicate contacts", ["Found 14 duplicates in the CRM", "Merged them, kept the newest details"], "Done"]
+  ];
+  var AGENTS = [["Outreach", "Reminders and win-back texts", "46 texts"], ["Scheduler", "Books calls and appointments", "7 booked"], ["Reporting", "Weekly and monthly reports", "2 sent"], ["Intake", "Cleans and merges contacts", "14 merged"], ["Live-call reference", "Answers while staff are on calls", "31 answers"], ["Documents", "Fills forms and proofs of insurance", "5 sent"]];
+  q("#cxp-agents").innerHTML =
+    '<div class="cx-g cx-two"><div class="cx-card cx-fill"><div class="cx-h"><h5>Tasks the agents are doing</h5><span class="lbl">newest first</span></div><ul class="cx-tk cx-grow" id="cxTk"></ul></div>' +
+    '<div class="cx-card cx-fill"><div class="cx-h"><h5>Your agents</h5><span class="lbl">today</span></div><table class="cx-tbl cx-ag"><thead><tr><th>Agent</th><th>Does</th><th>Today</th></tr></thead><tbody>' +
+    AGENTS.map(function (a) { return "<tr><td><b>" + esc(a[0]) + "</b></td><td>" + esc(a[1]) + "</td><td>" + esc(a[2]) + "</td></tr>"; }).join("") + "</tbody></table></div></div>";
+  var tkI = 0, tkBox = q("#cxTk");
+  function tkTick() {
+    var t = TASKS[tkI++ % TASKS.length];
+    var li = h("li", "", '<div class="tt"><b>' + esc(t[0]) + '</b><span class="st">Working…</span></div>' + t[1].map(function (x) { return '<div class="sp"><i></i>' + esc(x) + "</div>"; }).join(""));
+    tkBox.insertBefore(li, tkBox.firstChild); while (tkBox.children.length > 4) tkBox.removeChild(tkBox.lastChild);
+    var sp = li.querySelectorAll(".sp");
+    [].forEach.call(sp, function (x, k) { setTimeout(function () { x.classList.add("done"); if (k === sp.length - 1) { var st = li.querySelector(".st"); st.textContent = t[2]; st.classList.add(t[2] === "Waiting" ? "wait" : "ok"); } }, 450 + k * 450); });
+  }
+  for (var tk0 = 0; tk0 < 3; tk0++) tkTick();
+
+  /* ===================================================================
+     APIS: paid APIs replicated on your own server
+     =================================================================== */
+  var APIS = [["Texting API", "per message", "done", 4812], ["Email API", "per send", "done", 2140], ["Address lookup API", "per lookup", "now", 0, 64], ["Maps API", "per map load", "next", 0]];
+  q("#cxp-apis").innerHTML =
+    '<div class="cx-g cx-two"><div class="cx-card cx-fill"><div class="cx-h"><h5>Paid APIs, replicated on your server</h5><span class="lbl">this month</span></div><table class="cx-tbl cx-api"><thead><tr><th>API</th><th>Billed</th><th>Status</th><th>Calls moved off</th></tr></thead><tbody>' +
+    APIS.map(function (a) { return "<tr><td><b>" + esc(a[0]) + "</b></td><td>" + esc(a[1]) + '</td><td><span class="cx-pill ' + a[2] + '">' + (a[2] === "done" ? "Replicated" : a[2] === "now" ? "Replicating" : "Next") + "</span>" + (a[4] ? '<span class="pg"><i style="width:' + a[4] + '%"></i></span>' : "") + "</td><td>" + (a[3] ? fmtInt(a[3]) : "–") + "</td></tr>"; }).join("") +
+    '</tbody></table><p class="cx-note">Each copy runs on your own server, so those calls carry no per-call fee and keep working if the vendor changes its terms.</p></div>' +
+    '<div class="cx-card cx-fill"><div class="cx-h"><h5>Calls right now</h5><span class="lbl">live</span></div><div class="cx-calls"><div><span class="lbl">To your copies</span><div class="cx-big" id="cxCOwn">0</div></div><div><span class="lbl">Still to paid APIs</span><div class="cx-big pd" id="cxCPaid">0</div></div></div>' +
+    '<div class="cx-split"><i id="cxSplit"></i></div><div class="cx-sh"><b>Vendors you rely on</b><span><b>2</b> of 4</span></div></div></div>';
+  var cOwn = 0, cPaid = 0;
+  function apiTick() { cOwn += 3 + Math.round(Math.random() * 4); cPaid += Math.random() < .5 ? 1 : 0; q("#cxCOwn").textContent = fmtInt(cOwn); q("#cxCPaid").textContent = fmtInt(cPaid); q("#cxSplit").style.width = (cOwn / Math.max(1, cOwn + cPaid) * 100).toFixed(1) + "%"; }
+
+  /* ===================================================================
+     ACCESS: each role's AI opens only that role's folders
+     =================================================================== */
+  var FOLDERS = ["Customers", "Calendar", "Policies", "Claims", "Payroll", "Financials"];
+  var ROLES = [["Owner", [0, 1, 2, 3, 4, 5]], ["Office manager", [0, 1, 2, 3, 4]], ["Sales agent", [0, 1, 2, 3]], ["Front desk", [0, 1]]];
+  var ALOG = [["Front desk", "Payroll", 0], ["Sales agent", "Claims", 1], ["Sales agent", "Financials", 0], ["Owner", "Financials", 1], ["Office manager", "Payroll", 1], ["Front desk", "Calendar", 1], ["Front desk", "Policies", 0]];
+  q("#cxp-access").innerHTML =
+    '<div class="cx-g cx-two"><div class="cx-card cx-fill"><div class="cx-h"><h5>What each role\'s AI can open</h5><span class="lbl">set once per role</span></div><table class="cx-tbl cx-acc"><thead><tr><th>Role</th>' + FOLDERS.map(function (f) { return "<th>" + f + "</th>"; }).join("") + "</tr></thead><tbody>" +
+    ROLES.map(function (r) { return "<tr><td><b>" + r[0] + "</b></td>" + FOLDERS.map(function (f, k) { return r[1].indexOf(k) > -1 ? '<td><span class="cx-ok" aria-label="can open">✓</span></td>' : '<td><span class="cx-no" aria-label="locked"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span></td>'; }).join("") + "</tr>"; }).join("") +
+    '</tbody></table><p class="cx-note">The AI checks the person\'s role before it opens anything, and tells them when a folder is outside their access.</p></div>' +
+    '<div class="cx-card cx-fill"><div class="cx-h"><h5>Access log</h5><span class="lbl">newest first</span></div><ul class="cx-alog cx-grow" id="cxAlog"></ul></div></div>';
+  var alI = 0, alBox = q("#cxAlog");
+  function alTick() {
+    var a = ALOG[alI++ % ALOG.length];
+    var li = h("li", a[2] ? "ok" : "no", '<span class="t">' + clockStr(new Date()) + "</span><span><b>" + a[0] + "</b> asked for <b>" + a[1] + '</b></span><span class="r">' + (a[2] ? "Allowed" : "Refused") + "</span>");
+    alBox.insertBefore(li, alBox.firstChild); while (alBox.children.length > 8) alBox.removeChild(alBox.lastChild);
+  }
+  for (var al0 = 0; al0 < 4; al0++) alTick();
+
+  /* ===================================================================
      agent notifications
      =================================================================== */
   var NOTES = [
@@ -810,7 +868,7 @@
     if (active === "ai") { drawBox(); if (stage === "sim") { simProfit.draw(); simBook.draw(); } else if (stage === "search") drawVec(); else drawOrb(); }
     if (active === "save") { payChart.draw(); spark(q("#cxTrust"), trust, C.s2); }
   }
-  var visible = false, raf = 0, lastTs = 0, lastMin = 0, lastRate = 0, lastNote = 0, lastKpi = 0, lastBox = 0;
+  var visible = false, raf = 0, lastTs = 0, lastMin = 0, lastRate = 0, lastNote = 0, lastKpi = 0, lastBox = 0, lastTk = 0, lastApi = 0, lastAl = 0;
   function frame(ts) {
     raf = 0; if (!visible || document.hidden) { lastTs = 0; return; }
     var dt = lastTs ? Math.min(.05, (ts - lastTs) / 1000) : 1 / 60; lastTs = ts;
@@ -819,6 +877,9 @@
     if (ts - lastMin > 6000) { lastMin = ts; rollMinute(); }
     if (ts - lastRate > 4000) { lastRate = ts; DB.tables.forEach(function (t) { rate[t.nm] = Math.round((DB.writes[t.nm] || 0) * 15); DB.writes[t.nm] = 0; }); if (active === "db") drawTbl(); }
     if (ts - lastNote > 14000) { lastNote = ts; note(); }
+    if (active === "agents" && ts - lastTk > 3200) { lastTk = ts; tkTick(); }
+    if (active === "apis" && ts - lastApi > 500) { lastApi = ts; apiTick(); }
+    if (active === "access" && ts - lastAl > 2600) { lastAl = ts; alTick(); }
     q("#cxClock").textContent = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" });
     if (active === "live") { drawFlow(); if (ts - lastKpi > 1500) { lastKpi = ts; drawLiveKpis(); } }
     if (active === "db") drawDb();
