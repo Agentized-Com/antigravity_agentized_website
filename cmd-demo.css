@@ -29,7 +29,7 @@
 /* top strip */
 .cx-top{display:flex;align-items:center;gap:16px;padding:14px 20px;background:var(--deep);color:var(--panel)}
 .cx-brand{display:flex;align-items:center;gap:10px;font-family:var(--serif);font-weight:600;letter-spacing:-.01em;font-size:1.15rem}
-.cx-brand svg{color:var(--orange)}
+.cx-brand img{display:block;height:18px;width:auto}
 .cx-brand svg{flex:none}
 .cx-ws{font-family:var(--mono);font-size:.7rem;color:rgba(248,247,241,.7);border:1px solid rgba(248,247,241,.22);border-radius:6px;padding:3px 8px}
 .cx-live{display:inline-flex;align-items:center;gap:7px;font-family:var(--mono);font-size:.7rem;color:rgba(248,247,241,.7)}
