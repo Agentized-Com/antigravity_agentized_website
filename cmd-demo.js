@@ -418,7 +418,7 @@
   runSim();
 
   /* ===================================================================
-     ON-SITE AI: chat, voice node, and how retrieval works
+     ON-SITE AI: chat and voice node
      =================================================================== */
   var ap = q("#cxp-ai");
   ap.innerHTML =
@@ -429,10 +429,7 @@
     '<div class="cx-card cx-voice"><div class="cx-h"><h5>Voice: help on a live call</h5><span class="lbl" id="cxVState">idle</span></div>' +
     '<div class="cx-orb"><canvas id="cxOrb"></canvas><button id="cxCall" aria-pressed="false" aria-label="Play a sample call"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div>' +
     '<div class="cx-trans" id="cxTrans"><p class="hint">Press the mic to play a sample call. The model listens, finds the answer in your documents, and whispers it to your staff, never to the customer.</p></div>' +
-    '<div class="cx-vrow"><label><input type="checkbox" id="cxSpeak"> Read suggestions aloud</label><span>0 bytes leave the office</span></div></div></div>' +
-    '<div class="cx-card cx-pipe"><div class="cx-h"><h5>How the AI uses an email to answer later</h5><span class="lbl">retrieval, step by step</span></div>' +
-    '<div class="cx-steps" id="cxSteps"></div><div class="cx-stage"><div><div class="cx-doc" id="cxDoc"></div><div class="cx-vec" id="cxVec"></div></div>' +
-    '<div><canvas class="cx-space" id="cxSpace" style="width:100%;display:block" role="img" aria-label="Map of stored text, where similar meanings sit close together."></canvas></div></div><p class="cx-cap" id="cxCap"></p></div>';
+    '<div class="cx-vrow"><label><input type="checkbox" id="cxSpeak"> Read suggestions aloud</label><span>0 bytes leave the office</span></div></div></div>';
 
   /* chat */
   var msgs = q("#cxMsgs"), busy = false;
@@ -514,68 +511,6 @@
     ctx.fillStyle = C.ink3; ctx.font = "10px " + MONO; ctx.textAlign = "left";
     ctx.fillText(speaker === "ai" ? "● AI to staff" : speaker === "cu" ? "● customer" : "", 8, H - 8);
   }
-
-  /* retrieval pipeline */
-  var STEPS = [
-    ["Email arrives", "A client email lands in the shared inbox. The AI can't search raw text well, so it gets processed first."],
-    ["Split into chunks", "The email is split into short passages, one idea each, so an answer can point to the exact sentence."],
-    ["Turn into vectors", "Each chunk becomes a list of 768 numbers describing its meaning. Similar meanings get similar numbers."],
-    ["Store with the rest", "The vectors join the policy guide, the sales playbook and past emails, all stored on your own computer."],
-    ["A question comes in", "Days later, staff ask: “Is Jordan Park still covered for water damage?” The question becomes a vector too."],
-    ["Find it, draft a reply", "The nearest chunks are pulled back, and the model drafts a reply citing them. A person approves before it sends."]
-  ];
-  var CHUNK = [
-    ["c1", "Thanks again for handling our claim last spring."],
-    ["c2", "We just put a dishwasher line on the same wall where the pipe burst, and want to confirm water damage is still covered."],
-    ["c3", "Also, can we switch the policy to annual billing?"]
-  ];
-  var VEC = [["c1", "0.12, -0.48, 0.33, 0.91, -0.07, 0.25, …"], ["c2", "-0.61, 0.18, 0.74, -0.22, 0.56, -0.09, …"], ["c3", "0.37, 0.66, -0.15, 0.08, -0.71, 0.44, …"]];
-  q("#cxSteps").innerHTML = STEPS.map(function (s, i) { return '<button class="cx-step" data-i="' + i + '"><span class="k">0' + (i + 1) + '</span><span class="t">' + s[0] + "</span></button>"; }).join("");
-  var pStep = 0, pTimer = null, pAnim = 0;
-  var cloud = (function () {
-    var groups = [["policy guide", .25, .3], ["sales playbook", .72, .25], ["past emails", .55, .72]], pts = [];
-    groups.forEach(function (g) { for (var k = 0; k < 16; k++) pts.push({ x: g[1] + (srand() - .5) * .22, y: g[2] + (srand() - .5) * .22, g: g[0] }); });
-    return { groups: groups, pts: pts, mine: [{ id: "c1", x: .6, y: .62, c: C.s1 }, { id: "c2", x: .36, y: .4, c: C.s2 }, { id: "c3", x: .8, y: .44, c: C.s3 }], q: { x: .31, y: .45 } };
-  })();
-  function setStep(i) {
-    pStep = i; pAnim = 0;
-    [].forEach.call(q("#cxSteps").children, function (b, k) { b.classList.toggle("on", k === i); b.classList.toggle("done", k < i); });
-    var html = '<div class="hd">From: Jordan Park · Subject: Kitchen, and billing</div>';
-    html += CHUNK.map(function (c) { return '<mark class="' + (i >= 1 ? c[0] : "") + (i === 5 && c[0] === "c2" ? " hit" : "") + '">' + c[1] + "</mark>"; }).join(" ");
-    if (i >= 4) html += '<div class="hd" style="margin-top:10px;border-top:1px dashed var(--line);padding-top:8px">Question from staff</div>Is Jordan Park still covered for water damage?';
-    if (i === 5) html += '<div class="hd" style="margin-top:10px;border-top:1px dashed var(--line);padding-top:8px">Draft reply · waiting for your OK</div>Hi Jordan, yes: sudden water damage from the new dishwasher line is covered, same as the pipe last spring. Want me to switch you to annual billing too?';
-    var doc = q("#cxDoc"); doc.innerHTML = html;
-    if (doc.scrollTo) doc.scrollTo({ top: i >= 4 ? doc.scrollHeight : 0, behavior: reduced ? "auto" : "smooth" }); else doc.scrollTop = i >= 4 ? doc.scrollHeight : 0;
-    q("#cxVec").innerHTML = VEC.map(function (v, k) { return '<div><i style="background:' + [C.s1, C.s2, C.s3][k] + '"></i>[' + v[1] + "] 768 numbers</div>"; }).join("");
-    q("#cxVec").style.visibility = i >= 2 ? "visible" : "hidden";
-    q("#cxCap").innerHTML = "<b>Step " + (i + 1) + ".</b> " + STEPS[i][1];
-  }
-  function autoPipe() { clearTimeout(pTimer); pTimer = setTimeout(function () { if (active === "ai" && visible && !document.hidden) setStep((pStep + 1) % STEPS.length); autoPipe(); }, 7500); }
-  q("#cxSteps").addEventListener("click", function (e) { var b = e.target.closest(".cx-step"); if (!b) return; setStep(+b.dataset.i); autoPipe(); });
-  function drawSpace() {
-    var f = fit(q("#cxSpace")), ctx = f.ctx, w = f.w, H = f.h, X = function (v) { return 12 + v * (w - 24); }, Y = function (v) { return 12 + v * (H - 24); };
-    pAnim = Math.min(1, pAnim + .015);
-    ctx.strokeStyle = C.line; ctx.lineWidth = 1; ctx.strokeRect(.5, .5, w - 1, H - 1);
-    cloud.pts.forEach(function (p) { ctx.fillStyle = C.ink3; ctx.globalAlpha = .55; ctx.beginPath(); ctx.arc(X(p.x), Y(p.y), 3, 0, 7); ctx.fill(); ctx.globalAlpha = 1; });
-    ctx.font = "10px " + MONO; ctx.fillStyle = C.ink2; ctx.textAlign = "center";
-    cloud.groups.forEach(function (g) { ctx.fillText(g[0], X(g[1]), Y(g[2]) - 30); });
-    if (pStep >= 3) {
-      cloud.mine.forEach(function (m) {
-        var t = pStep === 3 ? pAnim : 1, x = X(.5 + (m.x - .5) * t), y = Y(-.05 + (m.y + .05) * t);
-        ctx.fillStyle = C.panel; ctx.beginPath(); ctx.arc(x, y, 7.5, 0, 7); ctx.fill(); ctx.fillStyle = m.c; ctx.beginPath(); ctx.arc(x, y, 5.5, 0, 7); ctx.fill();
-      });
-    }
-    if (pStep >= 4) {
-      var qx = X(cloud.q.x), qy = Y(cloud.q.y);
-      if (pStep === 5) {
-        var near = [cloud.mine[1]].concat(cloud.pts.filter(function (p) { return p.g === "policy guide"; }).sort(function (a, b) { return Math.hypot(a.x - cloud.q.x, a.y - cloud.q.y) - Math.hypot(b.x - cloud.q.x, b.y - cloud.q.y); }).slice(0, 2));
-        near.forEach(function (p) { ctx.strokeStyle = C.ink; ctx.lineWidth = 1.5; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(qx, qy); ctx.lineTo(qx + (X(p.x) - qx) * pAnim, qy + (Y(p.y) - qy) * pAnim); ctx.stroke(); ctx.setLineDash([]); });
-      }
-      ctx.save(); ctx.translate(qx, qy); ctx.rotate(Math.PI / 4); ctx.fillStyle = C.ink; ctx.fillRect(-6, -6, 12, 12); ctx.restore();
-      ctx.fillStyle = C.ink; ctx.textAlign = "left"; ctx.font = "600 10px " + MONO; ctx.fillText("question", qx + 11, qy + 4);
-    }
-  }
-  setStep(0);
 
   /* ===================================================================
      SORTING: messy messages in, organized buckets out
@@ -684,7 +619,7 @@
     if (active === "perf") { perfChart.draw(); drawPeople(); }
     if (active === "sim") { simProfit.draw(); simBook.draw(); }
     if (active === "db") { drawDb(); drawTbl(); }
-    if (active === "ai") { drawOrb(); drawSpace(); }
+    if (active === "ai") drawOrb();
   }
   var visible = false, raf = 0, lastTs = 0, lastMin = 0, lastRate = 0, lastNote = 0, lastKpi = 0;
   function frame(ts) {
@@ -699,11 +634,11 @@
     if (active === "live") { drawFlow(); if (ts - lastKpi > 1500) { lastKpi = ts; drawLiveKpis(); } }
     if (active === "db") drawDb();
     if (active === "route") rtTick(dt);
-    if (active === "ai") { drawOrb(); drawSpace(); }
+    if (active === "ai") drawOrb();
     raf = requestAnimationFrame(frame);
   }
   function start() { if (!raf && visible && !document.hidden) raf = requestAnimationFrame(frame); }
-  new IntersectionObserver(function (en) { visible = en[0].isIntersecting; if (visible) { redraw(); start(); autoPipe(); } }, { threshold: 0 }).observe(root);
+  new IntersectionObserver(function (en) { visible = en[0].isIntersecting; if (visible) { redraw(); start(); } }, { threshold: 0 }).observe(root);
   document.addEventListener("visibilitychange", start);
   var rz; window.addEventListener("resize", function () { clearTimeout(rz); rz = setTimeout(redraw, 120); });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(redraw);
