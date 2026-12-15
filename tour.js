@@ -20,7 +20,7 @@
   /* each demo gets a scheduler whose timers are all cleared on stop */
   function Demo(stage, build, script) {
     var timers = [], api = {};
-    function later(ms, fn) { timers.push({ t: setTimeout(fn, reduced ? Math.min(ms, 50) : ms) }); }
+    function later(ms, fn) { timers.push({ t: setTimeout(fn, reduced ? Math.min(ms, 50) : ms * (api.fast && window.innerWidth <= 880 ? 0.6 : 1)) }); }
     function every(ms, fn) { timers.push({ i: setInterval(fn, ms) }); }
     api.start = function () { if (api.on) return; api.on = true; stage.innerHTML = ""; var ctx = build(stage); script(ctx, later, every, timers); };
     api.stop = function () { api.on = false; timers.forEach(function (x) { clearTimeout(x.t); clearInterval(x.i); cancelAnimationFrame(x.raf); }); timers = []; };
@@ -306,6 +306,7 @@
   /* ---------- wire up cards ---------- */
   cards.forEach(function (card) {
     var k = card.dataset.k, d = demos[k] ? demos[k](card.querySelector(".tour-stage")) : { start: function () {}, stop: function () {} };
+    if (k === "tasks" || k === "secure") d.fast = true; /* quicker on phones */
     demos["_" + k] = d; card._demo = d;
   });
   var current = -1;
