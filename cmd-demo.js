@@ -417,7 +417,7 @@
   var stage = "voice";
   function setStage(v) {
     stage = v;
-    q("#cxStVoice").classList.toggle("on", v === "voice"); q("#cxStSim").classList.toggle("on", v === "sim"); q("#cxStSearch").classList.toggle("on", v === "search");
+    q("#cxStVoice").classList.toggle("on", v === "voice"); q("#cxStSim").classList.toggle("on", v === "sim"); q("#cxStSearch").classList.toggle("on", v === "search"); q(".cx-st").classList.toggle("dk", v === "search");
     [].forEach.call(q("#cxStSeg").children, function (b) { b.setAttribute("aria-pressed", b.dataset.v === v); });
     q("#cxStTitle").textContent = v === "sim" ? "Simulator: the next 5 years" : v === "search" ? "Search: finding records by meaning" : "Voice: help on a live call";
     redraw();
@@ -561,8 +561,10 @@
     VDOCS.forEach(function (d, i) {
       steps.push([1800 + i * 520, function () {
         say("Reading " + d[1].split(" · ").slice(0, 2).join(" ") + "…");
-        var el = h("div", "cx-vdoc", '<i style="background:' + SRC4[d[0]][1] + '"></i><div><span class="lbl">' + esc(d[1]) + '</span><p>' + d[2] + '</p></div><span class="sc">' + d[3] + "</span>");
-        q("#cxVsDocs").appendChild(el); requestAnimationFrame(function () { requestAnimationFrame(function () { el.classList.add("read"); }); });
+        var el = h("div", "cx-paper", '<div class="ph"><span class="lbl"><i style="background:' + SRC4[d[0]][1] + '"></i>' + esc(d[1]) + '</span><span class="sc">' + d[3] + '</span></div><span class="ln w"></span><p>' + d[2] + '</p><span class="ln"></span><span class="ln"></span><span class="ln s"></span>');
+        var box = q("#cxVsDocs"); box.appendChild(el);
+        [].forEach.call(box.children, function (p, j) { var k = box.children.length - 1 - j; p.style.zIndex = 10 - k; p.classList.toggle("under", k > 0); if (k) p.style.transform = "translate(" + (-k * 16) + "px," + (-k * 7) + "px) rotate(" + (-k * 3.5) + "deg) scale(" + (1 - k * .035) + ")"; });
+        requestAnimationFrame(function () { requestAnimationFrame(function () { el.classList.add("read"); }); });
       }]);
     });
     steps.push([3500, function () { say("Writing the answer…"); }]);
