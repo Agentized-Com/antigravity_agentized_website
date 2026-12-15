@@ -273,7 +273,7 @@
       return { people: ppl.children, card: mid.querySelector(".t-aicard"), forEl: mid.querySelector(".for"), acc: mid.querySelector(".t-acc"), sq: mid.querySelector(".t-sq"), docs: vault.children };
     }, function (c, later) {
       function role(i) {
-        var r = ROLES[i], t = i * 4600;
+        var r = ROLES[i], t = i * 6000;
         later(t, function () {
           [].forEach.call(c.people, function (p, k) { p.classList.toggle("on", k === i); });
           c.forEl.textContent = "Assigned to " + r[1]; c.acc.textContent = r[4].length + " of 6 folders";
@@ -288,13 +288,18 @@
           });
         });
         later(t + 1300, function () { c.sq.appendChild(el("div", "t-b u t-pop", r[5])); });
-        later(t + 2300, function () {
+        /* the AI reads the person's title, then decides whether that role may open the folder */
+        var st;
+        later(t + 1900, function () { st = el("div", "t-b a t-pop", '<span class="t-status"><i class="t-spin"></i><span class="tx">Reading title: <b>' + r[1] + "</b></span></span>"); c.sq.appendChild(st); });
+        later(t + 2800, function () { st.querySelector(".tx").innerHTML = "Checking if <b>" + r[1] + "</b> may open <b>" + VAULT[r[6]] + "</b>…"; });
+        later(t + 3700, function () {
+          st.remove();
           var d = c.docs[r[6]]; d.classList.remove("hit", "deny"); void d.offsetWidth; d.classList.add(r[7] ? "hit" : "deny");
           c.sq.appendChild(el("div", "t-b a t-pop" + (r[7] ? "" : " t-denied"), (r[7] ? "" : LOCK + " ") + r[8]));
         });
       }
       ROLES.forEach(function (r, i) { role(i); });
-      later(ROLES.length * 4600 + 400, function () { demos._secure.loop(); });
+      later(ROLES.length * 6000 + 400, function () { demos._secure.loop(); });
     });
   };
 
