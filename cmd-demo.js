@@ -96,7 +96,7 @@
   }
 
   /* ---------- shell ---------- */
-  var TABS = [["live", "Live"], ["perf", "Performance"], ["sim", "Simulator"], ["db", "Database"], ["route", "Sorting"], ["ai", "On-site AI"]];
+  var TABS = [["live", "Live"], ["perf", "Performance"], ["db", "Database"], ["route", "Sorting"], ["save", "Savings"], ["ai", "On-site AI"]];
   root.innerHTML =
     '<div class="cx-top"><span class="cx-brand"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 15l3-3 2 2 3-4"/></svg>Command</span>' +
     '<span class="cx-ws">sample-workspace</span><span class="cx-live"><i></i><span id="cxSrc">6 sources live</span></span><span class="cx-clock" id="cxClock"></span></div>' +
@@ -372,24 +372,59 @@
     var y5 = out.profit.slice(48).reduce(function (s, v) { return s + v; }, 0);
     return { profit: out.profit, book: out.book, ltv: R / (p.lapse / 100), book5: out.book[59], profit5: y5, payroll: p.staff * p.salary };
   }
-  var sp = q("#cxp-sim");
   var SL = [
-    ["lapse", "Customer lapse rate", 4, 20, .5, function (v) { return v.toFixed(1) + "%/yr"; }, "Share of customers who leave each year."],
-    ["salary", "Average salary", 36000, 72000, 1000, function (v) { return "$" + Math.round(v / 1000) + "k"; }, "Higher pay lifts sales per person a little in this model."],
-    ["staff", "Sales staff", 6, 20, 1, function (v) { return v + " people"; }, "More people write more new business, and cost more."]
+    ["lapse", "Customer lapse rate", 4, 20, .5, function (v) { return v.toFixed(1) + "%/yr"; }],
+    ["salary", "Average salary", 36000, 72000, 1000, function (v) { return "$" + Math.round(v / 1000) + "k"; }],
+    ["staff", "Sales staff", 6, 20, 1, function (v) { return Math.round(v) + " people"; }]
   ];
-  sp.innerHTML =
-    '<div class="cx-g cx-sim"><div class="cx-card"><div class="cx-h"><h5>Change the inputs</h5><span class="lbl">5-year model</span></div>' +
-    SL.map(function (s) { return '<div class="cx-slider"><label for="cxs-' + s[0] + '">' + s[1] + '<output id="cxo-' + s[0] + '"></output></label><input type="range" id="cxs-' + s[0] + '" min="' + s[2] + '" max="' + s[3] + '" step="' + s[4] + '" value="' + sim[s[0]] + '"><small>' + s[6] + "</small></div>"; }).join("") +
-    '<button class="cx-reset" id="cxReset">Reset to today</button><p class="cx-note">A made-up model for illustration. A real one is fitted to your own data.</p></div>' +
-    '<div class="cx-col"><div class="cx-g cx-outs">' +
-    [["ltv", "Lifetime value"], ["book5", "Book, yr 5"], ["profit5", "Profit, yr 5"], ["payroll", "Payroll / yr"]].map(function (o) { return '<div class="cx-card cx-out"><span class="lbl">' + o[1] + '</span><div class="v" id="cxv-' + o[0] + '"></div><div class="d" id="cxd-' + o[0] + '"></div></div>'; }).join("") +
-    '</div><div class="cx-card cx-fill"><div class="cx-h"><h5>Profit per month</h5><div class="cx-legend"><span><i class="dash"></i>Today\'s settings</span><span><i style="background:' + C.s1 + '"></i>Your scenario</span></div></div><div id="cxSimProfit" class="cx-grow"></div></div>' +
-    '<div class="cx-card cx-fill" style="margin-top:12px"><div class="cx-h"><h5>Customers on the books</h5><div class="cx-legend"><span><i class="dash"></i>Today\'s settings</span><span><i style="background:' + C.s2 + '"></i>Your scenario</span></div></div><div id="cxSimBook" class="cx-grow"></div></div></div></div>';
+
+  /* ===================================================================
+     ON-SITE AI: chat, plus a stage that shows the voice node or the simulator
+     =================================================================== */
+  var legend = function (c) { return '<div class="cx-legend"><span><i class="dash"></i>Today</span><span><i style="background:' + c + '"></i>Scenario</span></div>'; };
+  var BOX = [["model", "Model"], ["gpu", "GPU load", 1], ["mem", "Memory", 1], ["speed", "Speed"], ["queue", "Queue"], ["up", "Uptime"], ["out", "Sent outside"]];
+  var boxS = { gpu: 12, mem: 13.8 }, upStart = Date.now() - (41 * 86400 + 6 * 3600) * 1000;
+  function drawBox() {
+    var busyNow = busy || callOn || simAnim, tg = busyNow ? rand(68, 92) : rand(6, 18);
+    boxS.gpu += (tg - boxS.gpu) * .5; boxS.mem += ((busyNow ? 19.5 : 13.8) + rand(-.3, .3) - boxS.mem) * .5;
+    var s = Math.floor((Date.now() - upStart) / 1000);
+    var v = { model: "Local 8B", gpu: Math.round(boxS.gpu) + "%", mem: boxS.mem.toFixed(1) + " / 24 GB", speed: (busyNow ? Math.round(rand(34, 41)) : 0) + " tok/s", queue: (busyNow ? 1 : 0) + " jobs", up: Math.floor(s / 86400) + "d " + Math.floor(s % 86400 / 3600) + "h", out: "0 bytes" };
+    for (var k in v) q("#bx-" + k).textContent = v[k];
+    q("#bxb-gpu").style.width = boxS.gpu + "%"; q("#bxb-mem").style.width = (boxS.mem / 24 * 100) + "%";
+  }
+  var ap = q("#cxp-ai");
+  ap.innerHTML =
+    '<div class="cx-card cx-box"><div class="cx-box-t"><b>The box</b><span class="lbl">in your office</span></div>' +
+    BOX.map(function (b) { return '<div class="bx"><span class="lbl">' + b[1] + '</span><b id="bx-' + b[0] + '"></b>' + (b[2] ? '<span class="bar"><i id="bxb-' + b[0] + '"></i></span>' : "") + "</div>"; }).join("") + "</div>" +
+    '<div class="cx-g cx-ai"><div class="cx-card cx-chat"><div class="cx-h"><h5>Ask the on-site model</h5><span class="lbl">runs in your office</span></div>' +
+    '<div class="cx-msgs" id="cxMsgs" aria-live="polite"></div>' +
+    '<div class="cx-chips" id="cxChips"><button>What if lapse drops to 8%?</button><button>What if we hire 4 more agents?</button><button>Raise pay to $56k and cut lapse to 9%</button><button>Is water damage covered?</button><button>Who is furthest above the model?</button></div>' +
+    '<form class="cx-in" id="cxForm"><input id="cxQ" placeholder="Ask about policies, numbers or what-ifs" autocomplete="off" aria-label="Ask the on-site model"><button type="submit">Ask</button></form></div>' +
+    '<div class="cx-card cx-st"><div class="cx-h"><h5 id="cxStTitle">Voice: help on a live call</h5><span class="cx-seg" id="cxStSeg"><button aria-pressed="true" data-v="voice">Voice</button><button aria-pressed="false" data-v="sim">Simulator</button></span></div>' +
+    '<div class="cx-stv on" id="cxStVoice"><div class="cx-orb"><canvas id="cxOrb"></canvas><button id="cxCall" aria-pressed="false" aria-label="Play a sample call"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div>' +
+    '<div class="cx-trans" id="cxTrans"><p class="hint">Press the mic to play a sample call. The model listens, finds the answer in your documents, and whispers it to your staff, never to the customer.</p></div>' +
+    '<div class="cx-vrow"><label><input type="checkbox" id="cxSpeak"> Read suggestions aloud</label><span><span id="cxVState">idle</span> · 0 bytes leave the office</span></div></div>' +
+    '<div class="cx-stv" id="cxStSim"><div class="cx-sim-sl">' +
+    SL.map(function (s) { return '<div class="cx-slider" id="cxsl-' + s[0] + '"><label for="cxs-' + s[0] + '">' + s[1] + '<output id="cxo-' + s[0] + '"></output></label><input type="range" id="cxs-' + s[0] + '" min="' + s[2] + '" max="' + s[3] + '" step="' + s[4] + '" value="' + sim[s[0]] + '"></div>'; }).join("") +
+    '</div><div class="cx-outs">' +
+    [["ltv", "Lifetime value"], ["book5", "Book, yr 5"], ["profit5", "Profit, yr 5"], ["payroll", "Payroll / yr"]].map(function (o) { return '<div class="cx-out"><span class="lbl">' + o[1] + '</span><div class="v" id="cxv-' + o[0] + '"></div><div class="d" id="cxd-' + o[0] + '"></div></div>'; }).join("") +
+    '</div><div class="cx-sh"><b>Profit per month</b>' + legend(C.s1) + '</div><div id="cxSimProfit" class="cx-grow"></div>' +
+    '<div class="cx-sh"><b>Customers on the books</b>' + legend(C.s2) + '</div><div id="cxSimBook"></div>' +
+    '<div class="cx-vrow"><span>A made-up model for illustration. A real one is fitted to your own data.</span><button class="cx-reset" id="cxReset">Reset to today</button></div></div></div></div>';
+  var stage = "voice";
+  function setStage(v) {
+    stage = v;
+    q("#cxStVoice").classList.toggle("on", v === "voice"); q("#cxStSim").classList.toggle("on", v === "sim");
+    [].forEach.call(q("#cxStSeg").children, function (b) { b.setAttribute("aria-pressed", b.dataset.v === v); });
+    q("#cxStTitle").textContent = v === "sim" ? "Simulator: the next 5 years" : "Voice: help on a live call";
+    redraw();
+  }
+  q("#cxStSeg").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) setStage(b.dataset.v); });
+
   var mLabels = []; for (var mi = 1; mi <= 60; mi++) mLabels.push("Month " + mi);
   var base = model(SIM0);
-  var simProfit = new LineChart(q("#cxSimProfit"), { height: 150, labels: mLabels, yFmt: fmtMoney, endLabels: false, aria: "Line chart of monthly profit over five years, today's settings against your scenario.", series: [] });
-  var simBook = new LineChart(q("#cxSimBook"), { height: 120, labels: mLabels, endLabels: false, aria: "Line chart of customers on the books over five years, today's settings against your scenario.", series: [] });
+  var simProfit = new LineChart(q("#cxSimProfit"), { height: 120, labels: mLabels, yFmt: fmtMoney, endLabels: false, aria: "Line chart of monthly profit over five years, today's settings against the scenario.", series: [] });
+  var simBook = new LineChart(q("#cxSimBook"), { height: 100, labels: mLabels, endLabels: false, aria: "Line chart of customers on the books over five years, today's settings against the scenario.", series: [] });
   function delta(id, v, b, f) {
     var el = q("#cxd-" + id), d = v - b;
     if (Math.abs(d) < 1e-6 * Math.max(1, Math.abs(b))) { el.className = "d"; el.textContent = "same as today"; return; }
@@ -404,26 +439,39 @@
     q("#cxv-payroll").textContent = fmtMoney(r.payroll); delta("payroll", -r.payroll, -base.payroll, function (d) { return fmtMoney(-d); });
     simProfit.o.series = [{ name: "Today", color: C.ink2, dash: 1, data: base.profit }, { name: "Scenario", color: C.s1, data: r.profit }];
     simBook.o.series = [{ name: "Today", color: C.ink2, dash: 1, data: base.book }, { name: "Scenario", color: C.s2, data: r.book }];
-    if (active === "sim") { simProfit.draw(); simBook.draw(); }
+    if (active === "ai" && stage === "sim") { simProfit.draw(); simBook.draw(); }
     return r;
+  }
+  /* the assistant drives the sliders: tween every input to its target, redrawing as it goes */
+  var simAnim = 0;
+  function simTo(tgt, done) {
+    cancelAnimationFrame(simAnim);
+    var from = { lapse: sim.lapse, salary: sim.salary, staff: sim.staff }, keys = Object.keys(tgt), dur = reduced ? 0 : 1700, t0 = performance.now();
+    keys.forEach(function (k) { q("#cxsl-" + k).classList.add("ai"); });
+    (function stepSim(now) {
+      var p = dur ? Math.min(1, (now - t0) / dur) : 1, e = p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+      keys.forEach(function (k) { sim[k] = from[k] + (tgt[k] - from[k]) * e; q("#cxs-" + k).value = sim[k]; });
+      runSim();
+      if (p < 1) { simAnim = requestAnimationFrame(stepSim); return; }
+      keys.forEach(function (k) { sim[k] = tgt[k]; });
+      runSim();
+      setTimeout(function () { keys.forEach(function (k) { q("#cxsl-" + k).classList.remove("ai"); }); }, 1400);
+      done();
+    })(t0);
+  }
+  function simIntent(t) {
+    var tgt = {}, m, clamp = function (v, a, b) { return Math.min(b, Math.max(a, v)); };
+    if (/reset|back to today|undo/.test(t)) return { lapse: SIM0.lapse, salary: SIM0.salary, staff: SIM0.staff };
+    if ((m = t.match(/(lapse|churn|retention|leave)[^0-9%]*?(\d+(\.\d+)?)\s*%/))) tgt.lapse = clamp(Math.round(+m[2] * 2) / 2, 4, 20);
+    if ((m = t.match(/\$\s*(\d{2,3})\s*k/) || t.match(/\$\s*(\d{2,3}),?000/))) tgt.salary = clamp(+m[1] * 1000, 36000, 72000);
+    if ((m = t.match(/(hire|add)\s+(\d+)/))) tgt.staff = clamp(Math.round(sim.staff) + +m[2], 6, 20);
+    else if ((m = t.match(/(cut|lose|let go of|drop)\s+(\d+)\s+(more\s+)?(sales\s+)?(staff|people|agents|reps)/))) tgt.staff = clamp(Math.round(sim.staff) - +m[2], 6, 20);
+    else if ((m = t.match(/(\d+)\s+(sales\s+)?(staff|people|agents|reps)/))) tgt.staff = clamp(+m[1], 6, 20);
+    return Object.keys(tgt).length ? tgt : null;
   }
   SL.forEach(function (s) { q("#cxs-" + s[0]).addEventListener("input", function () { sim[s[0]] = parseFloat(this.value); runSim(); }); });
   q("#cxReset").addEventListener("click", function () { sim = { lapse: SIM0.lapse, salary: SIM0.salary, staff: SIM0.staff }; SL.forEach(function (s) { q("#cxs-" + s[0]).value = sim[s[0]]; }); runSim(); });
   runSim();
-
-  /* ===================================================================
-     ON-SITE AI: chat and voice node
-     =================================================================== */
-  var ap = q("#cxp-ai");
-  ap.innerHTML =
-    '<div class="cx-g cx-ai"><div class="cx-card cx-chat"><div class="cx-h"><h5>Ask the on-site model</h5><span class="lbl">runs in your office</span></div>' +
-    '<div class="cx-msgs" id="cxMsgs" aria-live="polite"></div>' +
-    '<div class="cx-chips" id="cxChips"><button>Is water damage covered?</button><button>Who is furthest above the model?</button><button>What if lapse drops to 9%?</button><button>Draft a renewal reminder</button></div>' +
-    '<form class="cx-in" id="cxForm"><input id="cxQ" placeholder="Ask about policies, numbers or drafts" autocomplete="off" aria-label="Ask the on-site model"><button type="submit">Ask</button></form></div>' +
-    '<div class="cx-card cx-voice"><div class="cx-h"><h5>Voice: help on a live call</h5><span class="lbl" id="cxVState">idle</span></div>' +
-    '<div class="cx-orb"><canvas id="cxOrb"></canvas><button id="cxCall" aria-pressed="false" aria-label="Play a sample call"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div>' +
-    '<div class="cx-trans" id="cxTrans"><p class="hint">Press the mic to play a sample call. The model listens, finds the answer in your documents, and whispers it to your staff, never to the customer.</p></div>' +
-    '<div class="cx-vrow"><label><input type="checkbox" id="cxSpeak"> Read suggestions aloud</label><span>0 bytes leave the office</span></div></div></div>';
 
   /* chat */
   var msgs = q("#cxMsgs"), busy = false;
@@ -435,19 +483,31 @@
       var rows = perf.people.slice().sort(function (a, b) { return (b.act / b.exp) - (a.act / a.exp); }), p = rows[0];
       r = { a: p.nm + " is furthest above the model: " + p.act.toFixed(1) + " sales a day against " + p.exp.toFixed(1) + " expected (" + Math.round((p.act / p.exp - 1) * 100) + "% above). " + rows[rows.length - 1].nm + " is furthest below.", src: ["performance table · live", "baseline model"] };
     }
-    else if (/lapse|profit|retention/.test(t)) {
-      var n = parseFloat((t.match(/(\d+(\.\d+)?)\s*%/) || [])[1]) || 9; n = Math.min(20, Math.max(4, n));
-      var rr = model({ lapse: n, salary: sim.salary, staff: sim.staff }), cur = model(sim);
-      r = { a: "With lapse at " + n + "% and everything else as set in the Simulator, year-5 profit comes to " + fmtMoney(rr.profit5) + ", " + (rr.profit5 >= cur.profit5 ? "up " : "down ") + fmtMoney(Math.abs(rr.profit5 - cur.profit5)) + " from your current scenario. Lifetime value per customer becomes " + fmtMoney(rr.ltv) + ".", src: ["simulator model", "client book · live"] };
-    }
     else if (/renewal|draft|text|remind/.test(t)) r = { a: "Draft: “Hi Jordan, your home policy renews on the 14th. Reply YES to keep everything the same, or call us if anything has changed. Thanks!” It is queued for a person to approve before it sends.", src: ["sales-playbook.md · renewals", "texting rules · consent on file"] };
-    else r = { a: "This sample can only see the demo workspace. Try one of the suggestions, or ask about coverage, the performance numbers, lapse rate or a renewal text.", src: ["sample workspace"] };
+    else r = { a: "This sample can only see the demo workspace. Try a suggestion, or ask a what-if like “what if we hire 2 more agents?” and I'll run it in the simulator.", src: ["sample workspace"] };
     return r;
+  }
+  function simAnswer(tgt) {
+    var r = model(sim), d = r.profit5 - base.profit5, names = { lapse: "lapse to " + sim.lapse.toFixed(1) + "%", salary: "average salary to " + fmtMoney(sim.salary), staff: "sales staff to " + Math.round(sim.staff) };
+    var reset = sim.lapse === SIM0.lapse && sim.salary === SIM0.salary && sim.staff === SIM0.staff;
+    var a = (reset ? "Back to today's settings. " : "I set " + Object.keys(tgt).map(function (k) { return names[k]; }).join(" and ") + ". ") +
+      "Year-5 profit: " + fmtMoney(r.profit5) + (Math.abs(d) < 1 ? "" : " (" + (d > 0 ? "up " : "down ") + fmtMoney(Math.abs(d)) + " vs today)") + ". Customers in year 5: " + fmtInt(r.book5) + ". Lifetime value per customer: " + fmtMoney(r.ltv) + ".";
+    return { a: a, src: ["simulator model", "client book · live"] };
   }
   function ask(text) {
     if (busy || !text.trim()) return; busy = true;
     addMsg("u", esc(text));
-    var r = answer(text), m = addMsg("a", '<span class="t"></span><span class="cx-caret"></span>'), span = m.querySelector(".t"), i = 0, t0 = performance.now();
+    var tgt = simIntent(text.toLowerCase());
+    if (tgt) {
+      setStage("sim");
+      var wait = addMsg("a", '<span class="t">Running it in the simulator…</span><span class="cx-caret"></span>');
+      setTimeout(function () { simTo(tgt, function () { wait.remove(); typeOut(simAnswer(tgt)); }); }, reduced ? 0 : 450);
+      return;
+    }
+    typeOut(answer(text));
+  }
+  function typeOut(r) {
+    var m = addMsg("a", '<span class="t"></span><span class="cx-caret"></span>'), span = m.querySelector(".t"), i = 0, t0 = performance.now();
     (function type() {
       i = Math.min(r.a.length, i + (reduced ? r.a.length : 2)); span.textContent = r.a.slice(0, i); msgs.scrollTop = msgs.scrollHeight;
       if (i < r.a.length) return setTimeout(type, 22);
@@ -587,6 +647,70 @@
   rtStart();
 
   /* ===================================================================
+     SAVINGS: what each tool would cost in the cloud vs on the box,
+     drafts waiting for a person, and the bottleneck list
+     =================================================================== */
+  var TOOLS = [
+    ["Inbox sorting", "1,240 messages", 62, 3],
+    ["On-site assistant", "860 questions", 96, 4],
+    ["Live-call help", "310 calls", 140, 5],
+    ["Outbound texting", "900 texts", 120, 18],
+    ["Policy search", "4,200 pages indexed", 38, 1],
+    ["Weekly reports", "4 reports", 55, 0]
+  ];
+  var BOX_COST = 3200, monthly = TOOLS.reduce(function (s, t) { return s + t[2] - t[3]; }, 0);
+  var payLabels = [], cum = [], boxLine = [], run = 0, paidAt = -1;
+  for (var pm = 0; pm < 12; pm++) {
+    var dd = new Date(); dd.setMonth(dd.getMonth() - 11 + pm); payLabels.push(dd.toLocaleDateString([], { month: "short" }));
+    run += monthly * Math.min(1, .35 + pm * .13) * (1 + (srand() - .5) * .12); cum.push(Math.round(run)); boxLine.push(BOX_COST);
+    if (paidAt < 0 && run >= BOX_COST) paidAt = pm;
+  }
+  var APPROVE = [
+    ["Outreach", "Renewal reminder to 30 customers", "Text · sends 4:00 PM"],
+    ["Claims", "Photo checklist to Maria Gómez", "Text"],
+    ["Documents", "Proof of insurance for Kelly Reyes's landlord", "Email + PDF"],
+    ["Win-back", "4 texts to customers who lapsed", "Text"],
+    ["Quotes", "Follow-up on Priya N.'s Tacoma quote", "Email"],
+    ["Billing", "Explain Dale Hutchins's new premium", "Email"]
+  ];
+  var BOTTLE = [
+    ["done", "Fixed", "Quote turnaround", "2 days → 3 hours"],
+    ["done", "Fixed", "Inbox sorting", "45 min a day → 5"],
+    ["now", "Working on it", "Renewal follow-up", "Half called → all texted", 62],
+    ["next", "Next", "Claims intake", "Starts after renewals"]
+  ];
+  var svp = q("#cxp-save");
+  svp.innerHTML =
+    '<div class="cx-g cx-save"><div class="cx-card cx-fill"><div class="cx-h"><h5>What the AI costs to run</h5><span class="lbl">this month</span></div>' +
+    '<div class="cx-sv-top"><div><span class="lbl">Saved per month</span><div class="cx-big">' + fmtMoney(monthly) + '</div></div><div><span class="lbl">Saved this year</span><div class="cx-big">' + fmtMoney(cum[11]) + '</div></div><div><span class="lbl">Box paid for itself</span><div class="cx-big">' + (paidAt >= 0 ? payLabels[paidAt] : "soon") + "</div></div></div>" +
+    '<table class="cx-tbl cx-sv-tbl"><thead><tr><th>Tool</th><th>Used</th><th>Cloud or vendor</th><th>On the box</th><th>Saved</th></tr></thead><tbody>' +
+    TOOLS.map(function (t) { return "<tr><td>" + esc(t[0]) + "</td><td>" + esc(t[1]) + "</td><td>$" + t[2] + "</td><td>$" + t[3] + '</td><td class="sv">$' + (t[2] - t[3]) + "</td></tr>"; }).join("") +
+    '</tbody></table><div class="cx-sh"><b>Savings so far vs what the box cost</b><div class="cx-legend"><span><i style="background:' + C.s2 + '"></i>Saved</span><span><i class="dash"></i>Box cost</span></div></div><div id="cxPay" class="cx-grow"></div></div>' +
+    '<div class="cx-card cx-fill"><div class="cx-h"><h5>Waiting for your OK</h5><span class="lbl" id="cxApN"></span></div><ul class="cx-ap cx-grow" id="cxAp"></ul>' +
+    '<div class="cx-sh"><b>Drafts edited before sending</b><span class="cx-trust" id="cxTrustV"></span></div><canvas id="cxTrust" style="height:44px"></canvas><p class="cx-note">Falling over 12 weeks: staff change less of what it writes.</p></div>' +
+    '<div class="cx-card cx-bn"><div class="cx-h"><h5>Bottlenecks, one at a time</h5><span class="lbl">most costly first</span></div><ol class="cx-bn-l">' +
+    BOTTLE.map(function (b) { return '<li class="' + b[0] + '"><span class="st"><i></i>' + b[1] + "</span><b>" + esc(b[2]) + "</b><span>" + esc(b[3]) + "</span>" + (b[4] ? '<span class="pg"><i style="width:' + b[4] + '%"></i></span>' : "") + "</li>"; }).join("") +
+    "</ol></div></div>";
+  var payChart = new LineChart(q("#cxPay"), { height: 110, labels: payLabels, yFmt: fmtMoney, endLabels: false, aria: "Line chart of total savings by month against the one-time cost of the office computer.", series: [{ name: "Box cost", color: C.ink2, dash: 1, data: boxLine }, { name: "Saved", color: C.s2, data: cum }], markers: paidAt >= 0 ? [{ i: paidAt, label: "Paid for itself" }] : [] });
+  var trust = [31, 29, 26, 24, 21, 19, 16, 14, 12, 10, 8, 7];
+  q("#cxTrustV").innerHTML = trust[0] + "% → <b>" + trust[11] + "%</b>";
+  var apQ = [0, 1, 2, 3], apNext = 4, apDone = 23;
+  function apRender() {
+    q("#cxAp").innerHTML = apQ.map(function (k) { var a = APPROVE[k]; return '<li data-k="' + k + '"><div><span class="lbl">' + esc(a[0]) + "</span><b>" + esc(a[1]) + "</b><small>" + esc(a[2]) + '</small></div><span class="bt"><button class="ok">Approve</button><button>Edit</button></span></li>'; }).join("");
+    q("#cxApN").textContent = apQ.length + " waiting · " + apDone + " approved today";
+  }
+  q("#cxAp").addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    var li = b.closest("li"), k = +li.dataset.k;
+    li.classList.add(b.classList.contains("ok") ? "gone" : "edit");
+    setTimeout(function () {
+      apQ.splice(apQ.indexOf(k), 1); apDone++; apRender();
+      setTimeout(function () { var n = 0; while (apQ.indexOf(apNext % APPROVE.length) >= 0 && n++ < 6) apNext++; apQ.push(apNext++ % APPROVE.length); apRender(); }, 2200);
+    }, 350);
+  });
+  apRender();
+
+  /* ===================================================================
      agent notifications
      =================================================================== */
   var NOTES = [
@@ -611,11 +735,11 @@
   function redraw() {
     if (active === "live") { drawLiveKpis(); drawFlow(); }
     if (active === "perf") { perfChart.draw(); drawPeople(); }
-    if (active === "sim") { simProfit.draw(); simBook.draw(); }
     if (active === "db") { drawDb(); drawTbl(); }
-    if (active === "ai") drawOrb();
+    if (active === "ai") { drawBox(); if (stage === "sim") { simProfit.draw(); simBook.draw(); } else drawOrb(); }
+    if (active === "save") { payChart.draw(); spark(q("#cxTrust"), trust, C.s2); }
   }
-  var visible = false, raf = 0, lastTs = 0, lastMin = 0, lastRate = 0, lastNote = 0, lastKpi = 0;
+  var visible = false, raf = 0, lastTs = 0, lastMin = 0, lastRate = 0, lastNote = 0, lastKpi = 0, lastBox = 0;
   function frame(ts) {
     raf = 0; if (!visible || document.hidden) { lastTs = 0; return; }
     var dt = lastTs ? Math.min(.05, (ts - lastTs) / 1000) : 1 / 60; lastTs = ts;
@@ -628,7 +752,8 @@
     if (active === "live") { drawFlow(); if (ts - lastKpi > 1500) { lastKpi = ts; drawLiveKpis(); } }
     if (active === "db") drawDb();
     if (active === "route") rtTick(dt);
-    if (active === "ai") drawOrb();
+    if (active === "ai" && stage === "voice") drawOrb();
+    if (active === "ai" && ts - lastBox > 1000) { lastBox = ts; drawBox(); }
     raf = requestAnimationFrame(frame);
   }
   function start() { if (!raf && visible && !document.hidden) raf = requestAnimationFrame(frame); }
