@@ -171,7 +171,7 @@
 
 /* sorting */
 .cx-rt{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(0,1.1fr)}
-.cx-rt-in{list-style:none;margin:0;padding:0;overflow:hidden;display:flex;flex-direction:column;gap:7px;min-height:0}
+.cx-rt-in{list-style:none;margin:0;padding:0;overflow:hidden;-webkit-mask-image:linear-gradient(#000 80%,transparent);mask-image:linear-gradient(#000 80%,transparent);display:flex;flex-direction:column;gap:7px;min-height:0}
 .cx-rt-in button{width:100%;text-align:left;border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 11px;cursor:pointer;display:grid;grid-template-columns:auto 1fr auto;gap:2px 8px;align-items:baseline;transition:border-color .2s,box-shadow .2s}
 .cx-rt-in button:hover{border-color:var(--line2)}
 .cx-rt-in button.on{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}

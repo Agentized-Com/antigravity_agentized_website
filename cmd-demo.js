@@ -153,14 +153,8 @@
       return '<div class="cx-card cx-kpi"><span class="lbl">' + k[1] + '</span><div class="v" id="kv-' + k[0] + '">0</div><div class="d" id="kd-' + k[0] + '"></div><canvas id="ks-' + k[0] + '"></canvas></div>';
     }).join("") + "</div>" +
     '<div class="cx-g cx-live-top" style="margin-top:12px">' +
-    '<div class="cx-card"><div class="cx-h"><h5>Where the data comes from, and where it goes</h5><span class="lbl">live</span></div><canvas class="cx-flow" id="cxFlow" role="img" aria-label="Animated flow: six sources send records into your database, which feeds dashboards, on-site AI, reports and texting."></canvas></div>' +
-    '<div class="cx-card"><div class="cx-h"><h5>Write log</h5><span class="lbl">newest first</span></div><ol class="cx-log" id="cxLog"></ol></div></div>' +
-    '<div class="cx-card" style="margin-top:12px"><div class="cx-h"><h5>Records per minute, by type</h5><div class="cx-legend"><span><i style="background:' + C.s1 + '"></i>Quotes</span><span><i style="background:' + C.s2 + '"></i>Messages</span><span><i style="background:' + C.s3 + '"></i>Calls logged</span></div></div><div id="cxLiveChart"></div></div>';
-
-  var liveChart = new LineChart(q("#cxLiveChart"), {
-    height: 170, labels: labels, aria: "Line chart of records per minute for quotes, messages and calls over the last 40 minutes.",
-    series: [{ name: "Quotes", color: C.s1, data: hist.quotes }, { name: "Messages", color: C.s2, data: hist.msgs }, { name: "Calls logged", color: C.s3, data: hist.calls }]
-  });
+    '<div class="cx-card cx-fill"><div class="cx-h"><h5>Where the data comes from, and where it goes</h5><span class="lbl">live</span></div><canvas class="cx-flow cx-grow" id="cxFlow" role="img" aria-label="Animated flow: six sources send records into your database, which feeds dashboards, on-site AI, reports and texting."></canvas></div>' +
+    '<div class="cx-card cx-fill"><div class="cx-h"><h5>Write log</h5><span class="lbl">newest first</span></div><ol class="cx-log cx-grow" id="cxLog"></ol></div></div>';
 
   var logEl = q("#cxLog");
   function logWrite(src, type, n) {
@@ -615,7 +609,7 @@
      loop
      =================================================================== */
   function redraw() {
-    if (active === "live") { drawLiveKpis(); liveChart.draw(); drawFlow(); }
+    if (active === "live") { drawLiveKpis(); drawFlow(); }
     if (active === "perf") { perfChart.draw(); drawPeople(); }
     if (active === "sim") { simProfit.draw(); simBook.draw(); }
     if (active === "db") { drawDb(); drawTbl(); }
@@ -627,7 +621,7 @@
     var dt = lastTs ? Math.min(.05, (ts - lastTs) / 1000) : 1 / 60; lastTs = ts;
     if (!lastMin) lastMin = ts + 3000;
     stepParticles(dt);
-    if (ts - lastMin > 6000) { lastMin = ts; rollMinute(); if (active === "live") liveChart.draw(); }
+    if (ts - lastMin > 6000) { lastMin = ts; rollMinute(); }
     if (ts - lastRate > 4000) { lastRate = ts; DB.tables.forEach(function (t) { rate[t.nm] = Math.round((DB.writes[t.nm] || 0) * 15); DB.writes[t.nm] = 0; }); if (active === "db") drawTbl(); }
     if (ts - lastNote > 14000) { lastNote = ts; note(); }
     q("#cxClock").textContent = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" });
