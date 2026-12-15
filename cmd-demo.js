@@ -555,7 +555,7 @@
     setStage("search"); vsState = "run"; vs0 = performance.now(); q("#cxVsDocs").innerHTML = "";
     var st = addMsg("a cx-stt", '<i class="sp"></i><span class="t">Thinking…</span>'), say = function (s) { st.querySelector(".t").textContent = s; };
     var k = reduced ? 0 : 1, steps = [
-      [700, function () { say("Finding documents in the vector space…"); }],
+      [700, function () { say("Finding documents…"); }],
       [1500, function () { say("Found 3 matching documents"); }]
     ];
     VDOCS.forEach(function (d, i) {
