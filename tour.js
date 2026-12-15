@@ -28,6 +28,7 @@
     return api;
   }
   var demos = {};
+  function chatHead(chat) { chat.appendChild(el("div", "t-chead", '<span class="t-av">A</span><span><b>Atlas</b><small>Your on-site AI · online</small></span>')); }
 
   /* ---------- 1. live: sources -> your database -> write log ---------- */
   var SRCS = [["Phone system", C.blue, "calls"], ["Web forms", C.aqua, "quotes"], ["CRM", C.violet, "contacts"], ["Lobby kiosk", C.amber, "quotes"], ["Texting", C.orange, "messages"], ["Email inbox", C.pink, "messages"]];
@@ -59,7 +60,7 @@
   function path(pts) { return pts.map(function (p, i) { return (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1); }).join(""); }
   demos.sim = function (stage) {
     return Demo(stage, function (s) {
-      var chat = el("div", "t-col t-chat"), v = el("div", "t-col tp t-simv");
+      var chat = el("div", "t-col t-chat"), v = el("div", "t-col tp t-simv"); chatHead(chat);
       v.innerHTML = '<div class="t-sl" id="tSl"><label>Sales staff<output>12 people</output></label><div class="t-track"><i></i><span class="t-knob"></span></div></div>' +
         '<div class="t-tiles"><div class="t-tile"><span class="t-lbl">Profit, year 5</span><b id="tP">$1.85M</b><small id="tPd">today</small></div><div class="t-tile"><span class="t-lbl">Customers, year 5</span><b id="tC">7,120</b><small id="tCd">today</small></div></div>' +
         '<div class="t-chart"><svg viewBox="0 0 400 190" preserveAspectRatio="none"><path d="M20 170H390" stroke="rgba(21,34,25,.15)"/><path id="tToday" fill="none" stroke="#3E4A42" stroke-width="2" stroke-dasharray="6 5"/><path id="tScen" fill="none" stroke="' + C.blue + '" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><text x="20" y="186" font-size="11" fill="#6B7A70">Now</text><text x="390" y="186" font-size="11" fill="#6B7A70" text-anchor="end">Year 5</text></svg></div>';
@@ -95,7 +96,7 @@
   ];
   demos.search = function (stage) {
     return Demo(stage, function (s) {
-      var chat = el("div", "t-col t-chat"), right = el("div", "t-right"), space = el("div", "t-space"), papers = el("div", "t-papers");
+      var chat = el("div", "t-col t-chat"), right = el("div", "t-right"), space = el("div", "t-space"), papers = el("div", "t-papers"); chatHead(chat);
       var dots = "", seed = 3, r = function () { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
       [[90, 80], [250, 60], [330, 210], [470, 90], [130, 250], [250, 290]].forEach(function (g, gi) {
         for (var k = 0; k < 12; k++) dots += '<circle cx="' + (g[0] + (r() - .5) * 90).toFixed(0) + '" cy="' + (g[1] + (r() - .5) * 70).toFixed(0) + '" r="5" fill="' + (gi === 3 ? C.green : [C.violet, C.blue, C.amber, C.aqua][Math.floor(r() * 4)]) + '" opacity=".35"/>';

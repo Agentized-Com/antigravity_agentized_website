@@ -36,6 +36,12 @@
 
 /* chat bubbles */
 .t-chat{left:22px;width:38%;gap:12px;justify-content:flex-end}
+.t-chat{background:rgba(255,255,255,.45);border-radius:16px;padding:64px 14px 14px}
+.t-chead{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid rgba(21,34,25,.1)}
+.t-chead b{display:block;font-size:.92rem}
+.t-chead small{display:block;font-size:.7rem;color:var(--t-ink3)}
+.t-av{position:relative;width:32px;height:32px;border-radius:50%;background:var(--t-green);color:#fff;display:flex;align-items:center;justify-content:center;font-family:var(--t-serif);font-weight:600}
+.t-av::after{content:"";position:absolute;right:-1px;bottom:-1px;width:9px;height:9px;border-radius:50%;background:#2fbf71;border:2px solid #F8F7F1}
 .t-b{max-width:92%;padding:11px 14px;border-radius:16px;font-size:.9rem;line-height:1.45}
 .t-b.u{align-self:flex-end;background:var(--t-green);color:#fff;border-bottom-right-radius:5px}
 .t-b.a{align-self:flex-start;background:#fff;border-bottom-left-radius:5px}

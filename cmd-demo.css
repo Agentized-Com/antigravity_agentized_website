@@ -223,6 +223,7 @@
 .cx-rv i{width:6px;height:6px;border-radius:50%;background:var(--warn)}
 .cx-fly{position:absolute;z-index:7;pointer-events:none;background:var(--brand);color:var(--panel);border-radius:8px;padding:6px 10px;font-size:.74rem;font-weight:600;white-space:nowrap;transition:transform .75s cubic-bezier(.5,0,.2,1),opacity .25s ease .6s}
 
+.cx-av{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:var(--brand);color:var(--panel);font-size:.8rem;margin-right:9px;vertical-align:2px}
 /* search view */
 .cx-vs-lg{margin:6px 0 8px}
 #cxVs{min-height:150px}
