@@ -688,7 +688,7 @@
     '</tbody></table><div class="cx-sh"><b>Savings so far vs what the box cost</b><div class="cx-legend"><span><i style="background:' + C.s2 + '"></i>Saved</span><span><i class="dash"></i>Box cost</span></div></div><div id="cxPay" class="cx-grow"></div></div>' +
     '<div class="cx-card cx-fill"><div class="cx-h"><h5>Waiting for your OK</h5><span class="lbl" id="cxApN"></span></div><ul class="cx-ap cx-grow" id="cxAp"></ul>' +
     '<div class="cx-sh"><b>Drafts edited before sending</b><span class="cx-trust" id="cxTrustV"></span></div><canvas id="cxTrust" style="height:44px"></canvas><p class="cx-note">Falling over 12 weeks: staff change less of what it writes.</p></div>' +
-    '<div class="cx-card cx-bn"><div class="cx-h"><h5>Bottlenecks, one at a time</h5><span class="lbl">most costly first</span></div><ol class="cx-bn-l">' +
+    '<div class="cx-card cx-bn"><div class="cx-h"><h5>Bottleneck roadmap</h5><span class="lbl">ranked by cost</span></div><ol class="cx-bn-l">' +
     BOTTLE.map(function (b) { return '<li class="' + b[0] + '"><span class="st"><i></i>' + b[1] + "</span><b>" + esc(b[2]) + "</b><span>" + esc(b[3]) + "</span>" + (b[4] ? '<span class="pg"><i style="width:' + b[4] + '%"></i></span>' : "") + "</li>"; }).join("") +
     "</ol></div></div>";
   var payChart = new LineChart(q("#cxPay"), { height: 110, labels: payLabels, yFmt: fmtMoney, endLabels: false, aria: "Line chart of total savings by month against the one-time cost of the office computer.", series: [{ name: "Box cost", color: C.ink2, dash: 1, data: boxLine }, { name: "Saved", color: C.s2, data: cum }], markers: paidAt >= 0 ? [{ i: paidAt, label: "Paid for itself" }] : [] });
