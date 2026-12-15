@@ -28,7 +28,7 @@
     return api;
   }
   var demos = {};
-  function chatHead(chat) { chat.appendChild(el("div", "t-chead", '<span class="t-av">A</span><span><b>Atlas</b><small>Your on-site AI · online</small></span>')); }
+  function chatHead(chat) { chat.appendChild(el("div", "t-chead", '<span class="t-av">A</span><span><b>Agentized AI</b><small>Your on-site AI · online</small></span>')); }
 
   /* ---------- 1. live: sources -> your database -> write log ---------- */
   var SRCS = [["Phone system", C.blue, "calls"], ["Web forms", C.aqua, "quotes"], ["CRM", C.violet, "contacts"], ["Lobby kiosk", C.amber, "quotes"], ["Texting", C.orange, "messages"], ["Email inbox", C.pink, "messages"]];

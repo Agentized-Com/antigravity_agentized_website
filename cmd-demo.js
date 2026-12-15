@@ -398,7 +398,7 @@
   ap.innerHTML =
     '<div class="cx-card cx-box"><div class="cx-box-t"><b>The box</b><span class="lbl">in your office</span></div>' +
     BOX.map(function (b) { return '<div class="bx"><span class="lbl">' + b[1] + '</span><b id="bx-' + b[0] + '"></b>' + (b[2] ? '<span class="bar"><i id="bxb-' + b[0] + '"></i></span>' : "") + "</div>"; }).join("") + "</div>" +
-    '<div class="cx-g cx-ai"><div class="cx-card cx-chat"><div class="cx-h"><h5><span class="cx-av">A</span>Atlas, your on-site AI</h5><span class="lbl">runs in your office</span></div>' +
+    '<div class="cx-g cx-ai"><div class="cx-card cx-chat"><div class="cx-h"><h5><span class="cx-av">A</span>Agentized AI</h5><span class="lbl">runs in your office</span></div>' +
     '<div class="cx-msgs" id="cxMsgs" aria-live="polite"></div>' +
     '<div class="cx-chips" id="cxChips"><button>What if lapse drops to 8%?</button><button>What if we hire 4 more agents?</button><button>Raise pay to $56k and cut lapse to 9%</button><button>Is water damage covered?</button><button>Who might be about to leave us?</button><button>Who is furthest above the model?</button></div>' +
     '<form class="cx-in" id="cxForm"><input id="cxQ" placeholder="Ask about policies, numbers or what-ifs" autocomplete="off" aria-label="Ask the on-site model"><button type="submit">Ask</button></form></div>' +
