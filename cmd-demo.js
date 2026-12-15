@@ -8,9 +8,10 @@
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var css = getComputedStyle(root);
   var C = {};
-  ["paper", "panel", "ink", "ink2", "ink3", "line", "line2", "s1", "s2", "s3", "s4", "good", "warn", "crit"].forEach(function (k) {
+  ["paper", "panel", "ink", "ink2", "ink3", "line", "line2", "s1", "s2", "s3", "s4", "good", "warn", "crit", "brand"].forEach(function (k) {
     C[k] = css.getPropertyValue("--" + k).trim();
   });
+  var SRC4 = [["Voicemail", C.s3], ["Email", C.s1], ["Text", C.s4], ["CRM note", C.s2]];
   var MONO = '"Archivo", system-ui, sans-serif';
 
   /* ---------- helpers ---------- */
@@ -401,10 +402,11 @@
     '<div class="cx-msgs" id="cxMsgs" aria-live="polite"></div>' +
     '<div class="cx-chips" id="cxChips"><button>What if lapse drops to 8%?</button><button>What if we hire 4 more agents?</button><button>Raise pay to $56k and cut lapse to 9%</button><button>Is water damage covered?</button><button>Who might be about to leave us?</button><button>Who is furthest above the model?</button></div>' +
     '<form class="cx-in" id="cxForm"><input id="cxQ" placeholder="Ask about policies, numbers or what-ifs" autocomplete="off" aria-label="Ask the on-site model"><button type="submit">Ask</button></form></div>' +
-    '<div class="cx-card cx-st"><div class="cx-h"><h5 id="cxStTitle">Voice: help on a live call</h5><span class="cx-seg" id="cxStSeg"><button aria-pressed="true" data-v="voice">Voice</button><button aria-pressed="false" data-v="sim">Simulator</button></span></div>' +
+    '<div class="cx-card cx-st"><div class="cx-h"><h5 id="cxStTitle">Voice: help on a live call</h5><span class="cx-seg" id="cxStSeg"><button aria-pressed="true" data-v="voice">Voice</button><button aria-pressed="false" data-v="sim">Simulator</button><button aria-pressed="false" data-v="search">Search</button></span></div>' +
     '<div class="cx-stv on" id="cxStVoice"><div class="cx-orb"><canvas id="cxOrb"></canvas><button id="cxCall" aria-pressed="false" aria-label="Play a sample call"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div>' +
     '<div class="cx-trans" id="cxTrans"><p class="hint">Press the mic to play a sample call. The model listens, finds the answer in your documents, and whispers it to your staff, never to the customer.</p></div>' +
     '<div class="cx-vrow"><label><input type="checkbox" id="cxSpeak"> Read suggestions aloud</label><span><span id="cxVState">idle</span> · 0 bytes leave the office</span></div></div>' +
+    '<div class="cx-stv" id="cxStSearch"><canvas id="cxVs" class="cx-grow" role="img" aria-label="Map of stored records placed by meaning; the question lands near the closest ones."></canvas><div class="cx-legend cx-vs-lg">' + SRC4.map(function (s) { return '<span><i style="background:' + s[1] + ';height:8px;width:8px;border-radius:50%"></i>' + s[0] + '</span>'; }).join("") + '</div><div class="cx-vdocs" id="cxVsDocs"></div></div>' +
     '<div class="cx-stv" id="cxStSim"><div class="cx-sim-sl">' +
     SL.map(function (s) { return '<div class="cx-slider" id="cxsl-' + s[0] + '"><label for="cxs-' + s[0] + '">' + s[1] + '<output id="cxo-' + s[0] + '"></output></label><input type="range" id="cxs-' + s[0] + '" min="' + s[2] + '" max="' + s[3] + '" step="' + s[4] + '" value="' + sim[s[0]] + '"></div>'; }).join("") +
     '</div><div class="cx-outs">' +
@@ -415,9 +417,9 @@
   var stage = "voice";
   function setStage(v) {
     stage = v;
-    q("#cxStVoice").classList.toggle("on", v === "voice"); q("#cxStSim").classList.toggle("on", v === "sim");
+    q("#cxStVoice").classList.toggle("on", v === "voice"); q("#cxStSim").classList.toggle("on", v === "sim"); q("#cxStSearch").classList.toggle("on", v === "search");
     [].forEach.call(q("#cxStSeg").children, function (b) { b.setAttribute("aria-pressed", b.dataset.v === v); });
-    q("#cxStTitle").textContent = v === "sim" ? "Simulator: the next 5 years" : "Voice: help on a live call";
+    q("#cxStTitle").textContent = v === "sim" ? "Simulator: the next 5 years" : v === "search" ? "Search: finding records by meaning" : "Voice: help on a live call";
     redraw();
   }
   q("#cxStSeg").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) setStage(b.dataset.v); });
@@ -506,7 +508,67 @@
       setTimeout(function () { simTo(tgt, function () { wait.remove(); typeOut(simAnswer(tgt)); }); }, reduced ? 0 : 450);
       return;
     }
+    if (LEAVE_RE.test(text.toLowerCase())) { runSearch(text); return; }
     typeOut(answer(text));
+  }
+
+  /* vector search: question -> vector -> nearest records -> read -> answer */
+  var LEAVE_RE = /leave|leaving|switch|cancel|another company|shop around|competitor/;
+  var VS = (function () {
+    var topics = [["claims", .2, .3], ["coverage", .48, .2], ["price & leaving", .76, .48], ["new quotes", .26, .74], ["renewals", .6, .8]], pts = [];
+    topics.forEach(function (g) { for (var k = 0; k < 16; k++) pts.push({ x: g[1] + (srand() - .5) * .26, y: g[2] + (srand() - .5) * .22, t: Math.floor(srand() * 4) }); });
+    return { topics: topics, pts: pts, hits: [{ x: .71, y: .43, t: 0 }, { x: .82, y: .53, t: 1 }, { x: .72, y: .56, t: 2 }], q: { x: .76, y: .49 } };
+  })();
+  var VDOCS = [
+    [0, "Voicemail · (555) 0148 · transcribed", "uh hi this is dale hutchins, my home policy the uh, the <mark>bill went up like two hundred bucks and nobody told me why</mark>. call me back", "0.88"],
+    [1, "Email · Re: your renewal · Ana Lind", "Got the renewal notice. Is there <mark>anything cheaper, this is a lot</mark> for what we have?", "0.84"],
+    [2, "Text · (555) 0161 · Lena Ortiz", "<mark>thinkin about swiching</mark>, my sister pays less w her guy lol", "0.81"]
+  ];
+  var vs0 = 0, vsState = "idle";
+  function drawVec() {
+    var cv = q("#cxVs"); if (!cv) return;
+    var f = fit(cv), ctx = f.ctx, w = f.w, H = f.h, X = function (v) { return 14 + v * (w - 28); }, Y = function (v) { return 14 + v * (H - 28); };
+    var e = vsState === "run" ? performance.now() - vs0 : vsState === "done" ? 1e9 : -1;
+    var qx = X(VS.q.x), qy = Y(VS.q.y), R = Math.max(0, Math.min(1, (e - 700) / 800)) * w * .2;
+    ctx.font = "10px " + MONO; ctx.textAlign = "center"; ctx.fillStyle = C.ink3;
+    VS.topics.forEach(function (g) { ctx.fillText(g[0], X(g[1]), Y(g[2]) - Math.min(42, H * .14)); });
+    VS.pts.forEach(function (p) {
+      var x = X(p.x), y = Y(p.y), inR = e > 700 && Math.hypot(x - qx, y - qy) < R;
+      ctx.globalAlpha = inR ? 1 : .3; ctx.fillStyle = SRC4[p.t][1]; ctx.beginPath(); ctx.arc(x, y, inR ? 3.5 : 3, 0, 7); ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+    if (e > 700 && e < 1700) { ctx.strokeStyle = C.brand; ctx.globalAlpha = .5 * (1 - (e - 700) / 1000); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(qx, qy, R, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
+    if (e > 1500) {
+      var t = Math.min(1, (e - 1500) / 300);
+      VS.hits.forEach(function (p) {
+        var x = X(p.x), y = Y(p.y);
+        ctx.strokeStyle = C.ink; ctx.lineWidth = 1.2; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(qx, qy); ctx.lineTo(qx + (x - qx) * t, qy + (y - qy) * t); ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle = C.panel; ctx.beginPath(); ctx.arc(x, y, 8, 0, 7); ctx.fill(); ctx.fillStyle = SRC4[p.t][1]; ctx.beginPath(); ctx.arc(x, y, 6, 0, 7); ctx.fill();
+      });
+    }
+    if (e > 300) {
+      ctx.save(); ctx.translate(qx, qy); ctx.rotate(Math.PI / 4); ctx.fillStyle = C.brand; ctx.fillRect(-6, -6, 12, 12); ctx.restore();
+      ctx.fillStyle = C.ink; ctx.textAlign = "left"; ctx.font = "700 10px " + MONO; ctx.fillText("your question", qx + 11, qy - 10);
+    }
+  }
+  function runSearch(text) {
+    setStage("search"); vsState = "run"; vs0 = performance.now(); q("#cxVsDocs").innerHTML = "";
+    var st = addMsg("a cx-stt", '<i class="sp"></i><span class="t">Thinking…</span>'), say = function (s) { st.querySelector(".t").textContent = s; };
+    var k = reduced ? 0 : 1, steps = [
+      [300, function () { say("Turning the question into a vector…"); }],
+      [700, function () { say("Searching 18,240 records by meaning…"); }],
+      [1500, function () { say("Found 3 close matches"); }]
+    ];
+    VDOCS.forEach(function (d, i) {
+      steps.push([1800 + i * 520, function () {
+        say("Reading " + d[1].split(" · ").slice(0, 2).join(" ") + "…");
+        var el = h("div", "cx-vdoc", '<i style="background:' + SRC4[d[0]][1] + '"></i><div><span class="lbl">' + esc(d[1]) + '</span><p>' + d[2] + '</p></div><span class="sc">' + d[3] + "</span>");
+        q("#cxVsDocs").appendChild(el); requestAnimationFrame(function () { requestAnimationFrame(function () { el.classList.add("read"); }); });
+      }]);
+    });
+    steps.push([3500, function () { say("Writing the answer…"); }]);
+    steps.push([3900, function () { st.remove(); vsState = "done"; typeOut(answer(text)); }]);
+    steps.forEach(function (s) { setTimeout(s[1], s[0] * k); });
   }
   function typeOut(r) {
     var m = addMsg("a", '<span class="t"></span><span class="cx-caret"></span>'), span = m.querySelector(".t"), i = 0, t0 = performance.now();
@@ -738,7 +800,7 @@
     if (active === "live") { drawLiveKpis(); drawFlow(); }
     if (active === "perf") { perfChart.draw(); drawPeople(); }
     if (active === "db") { drawDb(); drawTbl(); }
-    if (active === "ai") { drawBox(); if (stage === "sim") { simProfit.draw(); simBook.draw(); } else drawOrb(); }
+    if (active === "ai") { drawBox(); if (stage === "sim") { simProfit.draw(); simBook.draw(); } else if (stage === "search") drawVec(); else drawOrb(); }
     if (active === "save") { payChart.draw(); spark(q("#cxTrust"), trust, C.s2); }
   }
   var visible = false, raf = 0, lastTs = 0, lastMin = 0, lastRate = 0, lastNote = 0, lastKpi = 0, lastBox = 0;
@@ -755,6 +817,7 @@
     if (active === "db") drawDb();
     if (active === "route") rtTick(dt);
     if (active === "ai" && stage === "voice") drawOrb();
+    if (active === "ai" && stage === "search") drawVec();
     if (active === "ai" && ts - lastBox > 1000) { lastBox = ts; drawBox(); }
     raf = requestAnimationFrame(frame);
   }
