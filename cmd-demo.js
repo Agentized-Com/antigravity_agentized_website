@@ -555,9 +555,8 @@
     setStage("search"); vsState = "run"; vs0 = performance.now(); q("#cxVsDocs").innerHTML = "";
     var st = addMsg("a cx-stt", '<i class="sp"></i><span class="t">Thinking…</span>'), say = function (s) { st.querySelector(".t").textContent = s; };
     var k = reduced ? 0 : 1, steps = [
-      [300, function () { say("Turning the question into a vector…"); }],
-      [700, function () { say("Searching 18,240 records by meaning…"); }],
-      [1500, function () { say("Found 3 close matches"); }]
+      [700, function () { say("Finding documents in the vector space…"); }],
+      [1500, function () { say("Found 3 matching documents"); }]
     ];
     VDOCS.forEach(function (d, i) {
       steps.push([1800 + i * 520, function () {
