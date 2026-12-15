@@ -319,17 +319,17 @@
   var range = 60;
   var pp = q("#cxp-perf");
   pp.innerHTML =
-    '<div class="cx-g cx-perf"><div class="cx-card cx-fill"><div class="cx-h"><h5>Office sales per day vs the baseline model</h5><span class="cx-seg" id="cxRange"><button aria-pressed="false">30d</button><button aria-pressed="true">60d</button><button aria-pressed="false">90d</button></span></div>' +
-    '<div class="cx-legend" style="margin-bottom:8px"><span><i style="background:' + C.s1 + '"></i>Actual sales</span><span><i class="dash"></i>What the model expected</span></div><div id="cxPerfChart" class="cx-grow"></div><p class="cx-note" id="cxPerfNote"></p></div>' +
+    '<div class="cx-g cx-perf"><div class="cx-card cx-fill"><div class="cx-h"><h5>Office sales per day</h5><span class="cx-seg" id="cxRange"><button aria-pressed="false">30d</button><button aria-pressed="true">60d</button><button aria-pressed="false">90d</button></span></div>' +
+    '<div id="cxPerfChart" class="cx-grow"></div><p class="cx-note" id="cxPerfNote"></p></div>' +
     '<div class="cx-card cx-fill"><div class="cx-h"><h5>Sales per day, by person</h5><span class="lbl">bar = actual · tick = expected</span></div><canvas id="cxPeople" class="cx-grow" style="width:100%;height:290px;min-height:290px;display:block" role="img" aria-label="Bar chart of each person\'s sales per day against what the model expected."></canvas><div class="cx-tip" id="cxPeopleTip"></div><p class="cx-note">Every motivator is tested against the model. It stays only if the numbers move.</p></div></div>';
-  var perfChart = new LineChart(q("#cxPerfChart"), { height: 250, labels: [], series: [], endLabels: false, aria: "Line chart of actual daily sales against the baseline model's expectation, with markers where the scoreboard and automated texts started." });
+  var perfChart = new LineChart(q("#cxPerfChart"), { height: 250, labels: [], series: [], endLabels: false, aria: "Line chart of daily sales, with markers where the scoreboard and automated texts started." });
   function setPerf() {
     var s = 90 - range;
     perfChart.o.labels = perf.labels.slice(s);
-    perfChart.o.series = [{ name: "Model", color: C.ink2, dash: 1, data: perf.model.slice(s) }, { name: "Actual", color: C.s1, data: perf.actual.slice(s) }];
+    perfChart.o.series = [{ name: "Actual", color: C.s1, data: perf.actual.slice(s) }];
     perfChart.o.markers = [{ i: 30 - s, label: "Scoreboard on TV" }, { i: 52 - s, label: "Automated texts" }];
-    var a = 0, m = 0; for (var i = 30; i < 90; i++) { a += perf.actual[i]; m += perf.model[i]; }
-    q("#cxPerfNote").innerHTML = "Since the scoreboard went up, sales ran <b>" + Math.round((a / m - 1) * 100) + "% above</b> what the model expected for those days.";
+    var a = 0, m = 0; for (var i = 0; i < 90; i++) { if (i < 30) m += perf.actual[i]; else a += perf.actual[i]; }
+    q("#cxPerfNote").innerHTML = "Since the scoreboard went up, sales average <b>" + Math.round((a / 60) / (m / 30) * 100 - 100) + "% higher</b> than the month before.";
   }
   q("#cxRange").addEventListener("click", function (e) {
     var b = e.target.closest("button"); if (!b) return; range = parseInt(b.textContent, 10);
