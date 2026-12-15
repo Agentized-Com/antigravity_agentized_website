@@ -31,7 +31,7 @@
     <link rel="stylesheet" href="style.css?v=71">
     <link rel="stylesheet" href="/chrome.css?v=4">
     <link rel="stylesheet" href="/cmd-demo.css?v=20">
-    <link rel="stylesheet" href="/tour.css?v=7">
+    <link rel="stylesheet" href="/tour.css?v=8">
 </head>
 
 <body class="hp">
@@ -81,12 +81,6 @@
         </div>
     </header>
 
-    <section class="section bg-ink">
-        <div class="container" style="max-width: 1560px;">
-            <div class="cx" id="cx"><noscript><p style="padding:24px">The interactive sample of Agentized Command needs JavaScript.</p></noscript></div>
-            <p class="diagram-caption" style="color: rgba(247,245,240,0.5); margin-top: var(--space-3);">Sample view. Not client data. Switch tabs, ask the on-site model a what-if, or play the sample call.</p>
-        </div>
-    </section>
 
     <section class="tour" aria-label="Agentized Command, feature by feature">
         <div class="tour-pin" id="tourPin">
@@ -99,11 +93,18 @@
                         <article class="tour-card" data-k="search"><div class="tour-head"><h3>Find answers to messy questions with full transparency</h3></div><div class="tour-stage" role="img" aria-label="Sample animation: the AI finds related records by meaning, reads each one and the policy guide, then answers with its sources."></div></article>
                         <article class="tour-card" data-k="sort"><div class="tour-head"><h3>See how your AI organizes documents</h3></div><div class="tour-stage" role="img" aria-label="Sample animation: messy texts, voicemails and scans are read, labelled and filed into the right queue."></div></article>
                         <article class="tour-card" data-k="db"><div class="tour-head"><h3>Access all of your organized data</h3></div><div class="tour-stage" role="img" aria-label="Sample animation: a plain-English question joins the customers, policies and claims tables and returns matching rows."></div></article>
-                        <article class="tour-card tour-end" data-k="end"><h3>All in one dashboard</h3></article>
+                        <article class="tour-card tour-end" data-k="end"><h3>All in one dashboard</h3><button type="button" class="btn btn-orange tour-see" id="tourSee">See example</button></article>
                     </div>
                 </div>
                 <div class="tour-bar"><i id="tourBar"></i></div>
             </div>
+        </div>
+    </section>
+
+    <section class="section bg-ink cx-sec" id="cxSec">
+        <div class="container" style="max-width: 1560px;">
+            <div class="cx" id="cx"><noscript><p style="padding:24px">The interactive sample of Agentized Command needs JavaScript.</p></noscript></div>
+            <p class="diagram-caption" style="color: rgba(247,245,240,0.5); margin-top: var(--space-3);">Sample view. Not client data. Switch tabs, ask the on-site model a what-if, or play the sample call.</p>
         </div>
     </section>
 
@@ -221,7 +222,7 @@
     <script defer src="script.js?v=55"></script>
     <script defer src="/site-nav.js?v=3"></script>
     <script defer src="/cmd-demo.js?v=30"></script>
-    <script defer src="/tour.js?v=5"></script>
+    <script defer src="/tour.js?v=6"></script>
     <script defer src="/_vercel/insights/script.js"></script>
 </body>
 

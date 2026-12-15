@@ -19,7 +19,7 @@
 .tour-card.active{opacity:1;transform:none}
 .tour-card:not(.active){filter:blur(8px);opacity:.35}
 .tour-card{transition:opacity .5s ease,transform .5s ease,filter .5s ease}
-.tour-end{display:flex;align-items:center;justify-content:center;min-height:540px;background:var(--t-green)}
+.tour-end{display:flex;flex-direction:column;gap:28px;align-items:center;justify-content:center;min-height:540px;background:var(--t-green)}
 .tour-end h3{font-family:var(--t-serif);font-weight:500;font-size:clamp(2.6rem,5.5vw,4.8rem);line-height:1.05;color:#fff;margin:0;text-align:center}
 .tour-head{display:flex;align-items:baseline;gap:14px;margin-bottom:18px}
 .tour-n{font-family:var(--t-serif);font-size:1rem;color:var(--t-ink3)}
@@ -185,3 +185,8 @@
 @media (prefers-reduced-motion: reduce){
   .tour *{animation:none!important;transition:none!important}
 }
+
+/* the full console stays hidden until "See example"; never on phones */
+.cx-sec{display:none}
+.cx-sec.open{display:block;animation:tPop .5s ease both}
+@media (max-width:880px){ .cx-sec,.cx-sec.open,.tour-see{display:none!important} }

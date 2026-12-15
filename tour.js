@@ -288,6 +288,11 @@
     cards.forEach(function (c, i) { c.classList.toggle("active", i === idx); });
     focus(idx);
   }
+  var see = document.getElementById("tourSee"), sec = document.getElementById("cxSec");
+  if (see && sec) see.addEventListener("click", function () {
+    sec.classList.add("open"); window.dispatchEvent(new Event("resize"));
+    setTimeout(function () { sec.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" }); }, 60);
+  });
   window.addEventListener("scroll", onScroll, { passive: true });
   window.addEventListener("resize", layout);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
