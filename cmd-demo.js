@@ -554,7 +554,7 @@
     }
   }
   function runSearch(text) {
-    setStage("search"); vsState = "run"; vs0 = performance.now(); q("#cxVsDocs").innerHTML = "";
+    setStage("search"); vsState = "run"; vs0 = performance.now(); q("#cxVsDocs").innerHTML = ""; q("#cxStSearch").classList.remove("reading");
     var st = addMsg("a cx-stt", '<i class="sp"></i><span class="t">Thinking…</span>'), say = function (s) { st.querySelector(".t").textContent = s; };
     var k = reduced ? 0 : 1, steps = [
       [700, function () { say("Finding documents…"); }],
@@ -564,8 +564,8 @@
     VDOCS.forEach(function (d, i) {
       steps.push([2300 + i * 500, function () {
         say("Reading " + d[1].split(" · ").slice(0, 2).join(" ") + "…");
-        var el = h("div", "cx-paper", '<div class="ph"><span class="lbl"><i style="background:' + SRC4[d[0]][1] + '"></i>' + esc(d[1]) + '</span><span class="sc">' + d[3] + '</span></div><span class="ln w"></span><p>' + d[2] + '</p><span class="ln"></span><span class="ln"></span><span class="ln s"></span>');
-        var box = q("#cxVsDocs"); box.appendChild(el);
+        var el = h("div", "cx-paper", '<div class="ph"><span class="lbl"><i style="background:' + SRC4[d[0]][1] + '"></i>' + esc(d[1]) + '</span><span class="sc">' + d[3] + '</span></div><span class="ln w"></span><p>' + d[2] + '</p><span class="ln"></span><span class="ln"></span><span class="ln s"></span><span class="ln x gap"></span><span class="ln x"></span><span class="ln x"></span><span class="ln x"></span><span class="ln x s"></span><span class="ln x gap"></span><span class="ln x"></span><span class="ln x"></span><span class="ln x s"></span>');
+        q("#cxStSearch").classList.add("reading"); var box = q("#cxVsDocs"); box.appendChild(el);
         [].forEach.call(box.children, function (p, j) { var k = box.children.length - 1 - j; p.style.zIndex = 10 - k; p.classList.toggle("under", k > 0); p.style.opacity = k > 3 ? 0 : 1; if (k) p.style.transform = "translate(" + (-k * 16) + "px," + (-k * 7) + "px) rotate(" + (-k * 3.5) + "deg) scale(" + (1 - k * .035) + ")"; });
         requestAnimationFrame(function () { requestAnimationFrame(function () { el.classList.add("read"); }); });
       }]);
