@@ -167,9 +167,14 @@
   .tour-track{flex-direction:column;padding:0 16px}
   .tour-card{flex:none;opacity:1;transform:none;padding:20px 16px}
   .tour-bar{display:none}
-  .tour-stage{height:520px}
-  .t-chat{width:auto;right:16px;left:16px;top:auto;height:44%}
-  .t-simv,.t-right,.t-tasks{width:auto;left:16px;right:16px;top:16px;height:52%}
+  /* one card fills the screen, so chat and diagram each get their own room */
+  .tour-track{gap:28px}
+  .tour-card{min-height:calc(100svh - 90px);display:flex;flex-direction:column}
+  .tour-stage{height:auto;flex:1;min-height:700px}
+  .t-chat{width:auto;right:16px;left:16px;top:auto;bottom:16px;height:250px;overflow:hidden}
+  .t-simv,.t-right,.t-tasks{width:auto;left:16px;right:16px;top:16px;bottom:282px;height:auto}
+  .t-tasks{overflow:hidden}
+  .t-chead{z-index:2;background:#F1F1EB;border-radius:16px 16px 0 0}
   .tour-end{min-height:240px}
   .t-srcs{left:12px;width:120px}
   .t-src{font-size:.72rem;padding:6px 8px}
