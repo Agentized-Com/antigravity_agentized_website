@@ -268,7 +268,7 @@
       var ppl = el("div", "t-col t-ppl"), mid = el("div", "t-col t-sai"), vault = el("div", "t-vault");
       ROLES.forEach(function (r) { ppl.appendChild(el("div", "tp t-person", '<span class="t-pav" style="background:' + r[3] + '">' + r[0] + '</span><span><b>' + r[1] + '</b><small>' + r[2] + "</small></span>")); });
       mid.innerHTML = '<div class="tp t-aicard"><span class="t-av">A</span><span><b>Agentized AI</b><small class="for"></small></span><span class="t-acc"></span></div><div class="t-sq"></div>';
-      VAULT.forEach(function (v) { vault.appendChild(el("div", "tp t-vdoc", '<span class="di">' + DOC + "</span><b>" + v + '</b><span class="vs"></span>')); });
+      VAULT.forEach(function (v) { vault.appendChild(el("div", "t-vdoc", '<span class="fb"></span><span class="pp"></span><span class="ff"><b>' + v + '</b><span class="vs"></span></span>')); });
       s.appendChild(ppl); s.appendChild(mid); s.appendChild(vault);
       return { people: ppl.children, card: mid.querySelector(".t-aicard"), forEl: mid.querySelector(".for"), acc: mid.querySelector(".t-acc"), sq: mid.querySelector(".t-sq"), docs: vault.children };
     }, function (c, later) {
@@ -282,7 +282,7 @@
           [].forEach.call(c.docs, function (d, k) {
             later(k * 90, function () {
               var ok = r[4].indexOf(k) > -1;
-              d.className = "tp t-vdoc " + (ok ? "ok" : "no");
+              d.className = "t-vdoc " + (ok ? "ok" : "no");
               d.querySelector(".vs").innerHTML = ok ? '<i class="ck"></i>' : LOCK;
             });
           });
