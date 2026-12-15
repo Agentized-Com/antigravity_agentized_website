@@ -168,11 +168,13 @@
   .tour-card{flex:none;opacity:1;transform:none;padding:20px 16px}
   .tour-bar{display:none}
   /* one card fills the screen, so chat and diagram each get their own room */
+  /* stacking cards: each sticks under the header and the next slides over it */
+  .tour-viewport{overflow:visible}
   .tour-track{gap:28px}
-  .tour-card{min-height:calc(100svh - 90px);display:flex;flex-direction:column}
-  .tour-stage{height:auto;flex:1;min-height:700px}
-  .t-chat{width:auto;right:16px;left:16px;top:auto;bottom:16px;height:250px;overflow:hidden}
-  .t-simv,.t-right,.t-tasks{width:auto;left:16px;right:16px;top:16px;bottom:282px;height:auto}
+  .tour-card{position:sticky;top:68px;height:calc(100svh - 76px);display:flex;flex-direction:column;box-shadow:0 -14px 30px -18px rgba(21,34,25,.35)}
+  .tour-stage{height:auto;flex:1;min-height:0}
+  .t-chat{width:auto;right:16px;left:16px;top:auto;bottom:16px;height:230px;overflow:hidden}
+  .t-simv,.t-right,.t-tasks{width:auto;left:16px;right:16px;top:16px;bottom:262px;height:auto}
   .t-tasks{overflow:hidden}
   .t-chead{z-index:2;background:#F1F1EB;border-radius:16px 16px 0 0}
   .tour-end{min-height:240px}

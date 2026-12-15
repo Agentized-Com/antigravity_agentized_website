@@ -277,7 +277,10 @@
   function onScroll() {
     var rect = pin.getBoundingClientRect(), inView = rect.bottom > 0 && rect.top < window.innerHeight;
     if (!desk()) {
-      cards.forEach(function (c) { var r = c.getBoundingClientRect(), v = r.bottom > 80 && r.top < window.innerHeight - 80; if (v) c._demo.start(); else c._demo.stop(); });
+      /* cards stack on phones: animate only the one on top */
+      var top = -1;
+      cards.forEach(function (c, i) { var r = c.getBoundingClientRect(); if (inView && r.top < window.innerHeight * 0.55) top = i; });
+      focus(top);
       return;
     }
     if (!inView) { focus(-1); return; }
