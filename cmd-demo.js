@@ -96,7 +96,7 @@
   }
 
   /* ---------- shell ---------- */
-  var TABS = [["live", "Live"], ["perf", "Performance"], ["sim", "Simulator"], ["db", "Database"], ["ai", "On-site AI"]];
+  var TABS = [["live", "Live"], ["perf", "Performance"], ["sim", "Simulator"], ["db", "Database"], ["route", "Sorting"], ["ai", "On-site AI"]];
   root.innerHTML =
     '<div class="cx-top"><span class="cx-brand"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 15l3-3 2 2 3-4"/></svg>Command</span>' +
     '<span class="cx-ws">sample-workspace</span><span class="cx-live"><i></i><span id="cxSrc">6 sources live</span></span><span class="cx-clock" id="cxClock"></span></div>' +
@@ -158,7 +158,7 @@
     '<div class="cx-card" style="margin-top:12px"><div class="cx-h"><h5>Records per minute, by type</h5><div class="cx-legend"><span><i style="background:' + C.s1 + '"></i>Quotes</span><span><i style="background:' + C.s2 + '"></i>Messages</span><span><i style="background:' + C.s3 + '"></i>Calls logged</span></div></div><div id="cxLiveChart"></div></div>';
 
   var liveChart = new LineChart(q("#cxLiveChart"), {
-    height: 230, labels: labels, aria: "Line chart of records per minute for quotes, messages and calls over the last 40 minutes.",
+    height: 170, labels: labels, aria: "Line chart of records per minute for quotes, messages and calls over the last 40 minutes.",
     series: [{ name: "Quotes", color: C.s1, data: hist.quotes }, { name: "Messages", color: C.s2, data: hist.msgs }, { name: "Calls logged", color: C.s3, data: hist.calls }]
   });
 
@@ -321,8 +321,8 @@
   pp.innerHTML =
     '<div class="cx-g cx-perf"><div class="cx-card cx-fill"><div class="cx-h"><h5>Office sales per day</h5><span class="cx-seg" id="cxRange"><button aria-pressed="false">30d</button><button aria-pressed="true">60d</button><button aria-pressed="false">90d</button></span></div>' +
     '<div id="cxPerfChart" class="cx-grow"></div><p class="cx-note" id="cxPerfNote"></p></div>' +
-    '<div class="cx-card cx-fill"><div class="cx-h"><h5>Sales per day, by person</h5><span class="lbl">bar = actual · tick = expected</span></div><canvas id="cxPeople" class="cx-grow" style="width:100%;height:290px;min-height:290px;display:block" role="img" aria-label="Bar chart of each person\'s sales per day against what the model expected."></canvas><div class="cx-tip" id="cxPeopleTip"></div><p class="cx-note">Every motivator is tested against the model. It stays only if the numbers move.</p></div></div>';
-  var perfChart = new LineChart(q("#cxPerfChart"), { height: 250, labels: [], series: [], endLabels: false, aria: "Line chart of daily sales, with markers where the scoreboard and automated texts started." });
+    '<div class="cx-card cx-fill"><div class="cx-h"><h5>Sales per day, by person</h5><span class="lbl">bar = actual · tick = expected</span></div><canvas id="cxPeople" class="cx-grow" style="width:100%;height:232px;min-height:232px;display:block" role="img" aria-label="Bar chart of each person\'s sales per day against what the model expected."></canvas><div class="cx-tip" id="cxPeopleTip"></div><p class="cx-note">Every motivator is tested against the model. It stays only if the numbers move.</p></div></div>';
+  var perfChart = new LineChart(q("#cxPerfChart"), { height: 200, labels: [], series: [], endLabels: false, aria: "Line chart of daily sales, with markers where the scoreboard and automated texts started." });
   function setPerf() {
     var s = 90 - range;
     perfChart.o.labels = perf.labels.slice(s);
@@ -394,8 +394,8 @@
     '<div class="cx-card cx-fill" style="margin-top:12px"><div class="cx-h"><h5>Customers on the books</h5><div class="cx-legend"><span><i class="dash"></i>Today\'s settings</span><span><i style="background:' + C.s2 + '"></i>Your scenario</span></div></div><div id="cxSimBook" class="cx-grow"></div></div></div></div>';
   var mLabels = []; for (var mi = 1; mi <= 60; mi++) mLabels.push("Month " + mi);
   var base = model(SIM0);
-  var simProfit = new LineChart(q("#cxSimProfit"), { height: 190, labels: mLabels, yFmt: fmtMoney, endLabels: false, aria: "Line chart of monthly profit over five years, today's settings against your scenario.", series: [] });
-  var simBook = new LineChart(q("#cxSimBook"), { height: 150, labels: mLabels, endLabels: false, aria: "Line chart of customers on the books over five years, today's settings against your scenario.", series: [] });
+  var simProfit = new LineChart(q("#cxSimProfit"), { height: 150, labels: mLabels, yFmt: fmtMoney, endLabels: false, aria: "Line chart of monthly profit over five years, today's settings against your scenario.", series: [] });
+  var simBook = new LineChart(q("#cxSimBook"), { height: 120, labels: mLabels, endLabels: false, aria: "Line chart of customers on the books over five years, today's settings against your scenario.", series: [] });
   function delta(id, v, b, f) {
     var el = q("#cxd-" + id), d = v - b;
     if (Math.abs(d) < 1e-6 * Math.max(1, Math.abs(b))) { el.className = "d"; el.textContent = "same as today"; return; }
@@ -506,7 +506,7 @@
       ctx.beginPath();
       for (var a = 0; a <= 64; a++) {
         var th = a / 64 * Math.PI * 2, wob = amp * (6 + ring * 3) * Math.sin(th * (5 + ring) + orbT * (2 + ring)) * (0.6 + 0.4 * Math.sin(orbT * 3 + ring));
-        var r = 50 + ring * 14 + wob, x = cx + Math.cos(th) * r, y = cy + Math.sin(th) * r * .82;
+        var r = (50 + ring * 14 + wob) * H / 170, x = cx + Math.cos(th) * r, y = cy + Math.sin(th) * r * .82;
         a ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
       }
       ctx.closePath(); ctx.strokeStyle = col; ctx.globalAlpha = .55 - ring * .15; ctx.lineWidth = 1.5; ctx.stroke(); ctx.globalAlpha = 1;
@@ -578,6 +578,86 @@
   setStep(0);
 
   /* ===================================================================
+     SORTING: messy messages in, organized buckets out
+     =================================================================== */
+  var RT_B = [["claims", "Claims"], ["quotes", "New quotes"], ["changes", "Policy changes"], ["billing", "Billing & renewals"], ["docs", "Documents"], ["person", "Needs a person"]];
+  var RT_N = { claims: 14, quotes: 22, changes: 9, billing: 31, docs: 18, person: 3 };
+  var RT_RECENT = { claims: ["Ken Abara · hail damage", "Lisa Moy · cracked windshield"], quotes: ["Sam Ortiz · renters", "Bea Lin · condo"], changes: ["Dana Fox · new address", "Raj Mehta · remove vehicle"], billing: ["Ari Patel · autopay set up", "Cole Hart · late notice"], docs: ["Joe Lund · ID cards", "Mia Ross · signed form"], person: ["Unknown · hang-up", "Spanish voicemail"] };
+  var RT = [
+    { src: "Text", from: "(555) 0193", raw: "hey its [0|maria g] - got [1|rear ended] on 5th st [2|this morning]. [3|nobody hurt] but my bumper is hanging off. what do i do??", f: [["Customer", "Maria Gómez", "matched by phone number"], ["Incident", "Rear-end collision"], ["When", "Today, morning"], ["Injuries", "None reported"]], b: "claims", c: 97, t: "Maria Gómez · rear-end", nx: "Claim draft opened. Texted her the photo checklist." },
+    { src: "Voicemail", from: "(555) 0148 · 0:41", raw: "uh hi this is [0|dale hutchins], my [1|home policy] the uh, the [2|bill went up] like [3|two hundred bucks] and nobody told me why. call me back", f: [["Customer", "Dale Hutchins"], ["Policy", "Home, HO-4412", "looked up from his name"], ["Issue", "Premium went up"], ["Amount", "About $200"]], b: "billing", c: 93, t: "Dale Hutchins · bill went up", nx: "Pulled his last two invoices. Call-back added to the list." },
+    { src: "Email", from: "Subject: quote??", raw: "Hi! just bought a [0|2019 tacoma] and need it insured [1|by friday]. [2|currently with another company] but their price went up. - [3|Priya N.]", f: [["Vehicle", "2019 Toyota Tacoma"], ["Deadline", "This Friday"], ["Now insured", "Another carrier"], ["Prospect", "Priya N.", "not in the system yet"]], b: "quotes", c: 95, t: "Priya N. · 2019 Tacoma", nx: "Quote started with the vehicle filled in. Assigned to an agent." },
+    { src: "Scanned PDF", from: "scan_0412.pdf", raw: "DECLARAT1ONS PAGE  Named lnsured: [0|R0BERT CHEN]  Pol1cy No. [1|88-Q-2210]  [2|Eff. 01/15/27]  Coverage A [3|Dwelling]  $412,000", f: [["Insured", "Robert Chen", "fixed scan errors"], ["Policy", "88-Q-2210"], ["Effective", "Jan 15, 2027"], ["Type", "Home, dwelling"]], b: "docs", c: 91, t: "Robert Chen · declarations page", nx: "Filed to Robert Chen's record, with the text cleaned up." },
+    { src: "Web form", from: "Contact us", raw: "name: [0|j okafor] | phone: 555-0142 | msg: need to [1|add my son] to the car policy, hes [2|16] and [3|just got his license]", f: [["Customer", "James Okafor", "matched by phone number"], ["Change", "Add a driver"], ["Driver age", "16"], ["Note", "New license"]], b: "changes", c: 96, t: "James Okafor · add teen driver", nx: "Change request drafted. Good-student discount check queued." },
+    { src: "Text", from: "(555) 0177", raw: "can u send [0|proof of insurance] to my [1|landlord]? [2|his email is in my last text]. thx - [3|kelly]", f: [["Request", "Proof of insurance"], ["Send to", "Landlord"], ["Address", "Found in her earlier text"], ["Customer", "Kelly Reyes", "matched by phone number"]], b: "docs", c: 94, t: "Kelly Reyes · proof for landlord", nx: "Certificate made. Waiting on your OK to send." },
+    { src: "Email", from: "Re: Re: FW: renewal", raw: "[0|yes go ahead] and [1|renew it] [2|same as last year]. - [3|tom]\n\nSent from my iPhone\n> On Dec 2 you wrote: your policy renews Jan 1…", f: [["Customer", "Tom Bryant", "from the email thread"], ["Action", "Renew"], ["Terms", "No changes"], ["Approval", "Yes, in writing"]], b: "billing", c: 98, t: "Tom Bryant · renew as is", nx: "Renewal marked approved. Confirmation text queued." },
+    { src: "Voicemail", from: "Unknown · 0:09", raw: "hey it's [0|me again] about [1|the thing we talked about]. [2|call me back] when you can", f: [["Caller", "Unknown number"], ["Topic", "Not clear"], ["Ask", "Call back"], ["Match", "None found"]], b: "person", c: 38, t: "Unknown · “the thing we talked about”", nx: "Not sure enough to route. Sent to the front desk with the recording." },
+    { src: "Email", from: "office@ a landscaping company", raw: "We're adding [0|3 new trucks] to our [1|business auto] policy starting [2|Jan 4]. [3|VINs attached].", f: [["Account", "Business customer"], ["Change", "Add 3 vehicles"], ["Starts", "Jan 4"], ["Attachment", "3 VINs read"]], b: "changes", c: 92, t: "Landscaping co. · add 3 trucks", nx: "VINs read from the attachment. Change request drafted." },
+    { src: "Web chat", from: "Visitor · 11:52 PM", raw: "a [0|tree fell] on our [1|garage] in the [2|storm last night], the roof is [3|caved in]. is this covered", f: [["Incident", "Tree on garage"], ["Property", "Detached garage"], ["When", "Last night, storm"], ["Damage", "Roof collapsed"]], b: "claims", c: 96, t: "Storm · tree on garage", nx: "Claim draft opened. Flagged for a same-day call." }
+  ];
+  var rp = q("#cxp-route");
+  rp.innerHTML =
+    '<div class="cx-g cx-rt">' +
+    '<div class="cx-card cx-fill"><div class="cx-h"><h5>Coming in, unsorted</h5><span class="lbl">6 channels</span></div><ul class="cx-rt-in cx-grow" id="cxRtIn"></ul><p class="cx-note">Click any message to sort it next.</p></div>' +
+    '<div class="cx-card cx-fill"><div class="cx-h"><h5>Reading</h5><span class="lbl" id="cxRtSrc"></span></div><div class="cx-rt-raw" id="cxRtRaw"></div>' +
+    '<div class="lbl" style="margin:14px 0 4px">What it pulled out</div><dl class="cx-rt-f" id="cxRtF"></dl>' +
+    '<div class="cx-rt-dest" id="cxRtDest"></div><div class="cx-rt-conf" id="cxRtConf"><i></i></div><p class="cx-rt-next" id="cxRtNext"></p></div>' +
+    '<div class="cx-card cx-fill"><div class="cx-h"><h5>Sorted</h5><span class="lbl">today</span></div><div class="cx-rt-bks cx-grow">' +
+    RT_B.map(function (b) { return '<div class="cx-rt-bk" id="rb-' + b[0] + '"><div class="tp"><b>' + esc(b[1]) + (b[0] === "person" ? ' <span class="cx-rv"><i></i>review</span>' : "") + '</b><span class="n">' + RT_N[b[0]] + "</span></div><ul></ul></div>"; }).join("") +
+    '</div><p class="cx-note">Under 60% sure, it goes to a person. Nothing is sent without your OK.</p></div></div>';
+  function rtPlain(s) { return s.replace(/\[\d\|([^\]]+)\]/g, "$1"); }
+  function rtBuckets() { RT_B.forEach(function (b) { q("#rb-" + b[0] + " ul").innerHTML = RT_RECENT[b[0]].map(function (t) { return "<li>" + esc(t) + "</li>"; }).join(""); }); }
+  rtBuckets();
+  var rtOrder = RT.map(function (x, i) { return i; }), rtQ = [], rtT = 0, rtCur = null, rtBusy = false;
+  function rtInbox() {
+    q("#cxRtIn").innerHTML = rtOrder.slice(0, 7).map(function (k, i) {
+      var m = RT[k];
+      return '<li><button data-k="' + k + '"' + (i === 0 && rtBusy ? ' class="on"' : "") + '><span class="src">' + esc(m.src) + '</span><span class="fr">' + esc(m.from) + '</span><span class="tm">' + (i === 0 ? "now" : i * 2 + "m") + '</span><span class="tx">' + esc(rtPlain(m.raw)) + "</span></button></li>";
+    }).join("");
+  }
+  q("#cxRtIn").addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-k]"); if (!b) return;
+    var k = +b.dataset.k; rtOrder.splice(rtOrder.indexOf(k), 1); rtOrder.unshift(k);
+    [].forEach.call(root.querySelectorAll(".cx-fly"), function (x) { x.remove(); }); rtStart();
+  });
+  function rtReveal(k) {
+    var mk = q('#cxRtRaw mark[data-k="' + k + '"]'), row = q('#cxRtF div[data-k="' + k + '"]'), fv = rtCur.f[k];
+    if (mk) mk.classList.add("on");
+    if (row) { row.classList.remove("wait"); row.querySelector("dd").innerHTML = esc(fv[1]) + (fv[2] ? "<small>" + esc(fv[2]) + "</small>" : ""); }
+  }
+  function rtDest() {
+    var name = RT_B.filter(function (b) { return b[0] === rtCur.b; })[0][1], low = rtCur.c < 60, d = q("#cxRtDest");
+    d.innerHTML = "<span>" + (low ? "Send to <b>a person</b>" : "Route to <b>" + esc(name) + "</b>") + "</span><span>" + rtCur.c + "% sure</span>"; d.classList.add("on");
+    q("#cxRtConf").classList.toggle("low", low); q("#cxRtConf i").style.width = rtCur.c + "%";
+    q("#cxRtNext").textContent = rtCur.nx;
+  }
+  function rtFly() {
+    var a = q("#cxRtDest"), b = q("#rb-" + rtCur.b), R = root.getBoundingClientRect(), ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+    if (!rb.width || reduced) return;
+    var el = h("div", "cx-fly", esc(rtCur.t)); el.style.left = (ra.left - R.left + 12) + "px"; el.style.top = (ra.top - R.top + 6) + "px"; root.appendChild(el);
+    var dx = rb.left - ra.left, dy = rb.top - ra.top + 28;
+    requestAnimationFrame(function () { requestAnimationFrame(function () { el.style.transform = "translate(" + dx + "px," + dy + "px) scale(.85)"; el.style.opacity = "0"; }); });
+    setTimeout(function () { el.remove(); }, 1000);
+  }
+  function rtLand() {
+    var b = q("#rb-" + rtCur.b); RT_N[rtCur.b]++; b.querySelector(".n").textContent = RT_N[rtCur.b];
+    RT_RECENT[rtCur.b].unshift(rtCur.t); RT_RECENT[rtCur.b].length = Math.min(RT_RECENT[rtCur.b].length, 3); rtBuckets();
+    b.classList.add("hit"); setTimeout(function () { b.classList.remove("hit"); }, 800);
+    rtOrder.push(rtOrder.shift()); rtBusy = false; rtInbox();
+  }
+  function rtStart() {
+    rtT = 0; rtBusy = true; rtCur = RT[rtOrder[0]]; rtInbox();
+    q("#cxRtSrc").textContent = rtCur.src;
+    q("#cxRtRaw").innerHTML = esc(rtCur.raw).replace(/\[(\d)\|([^\]]+)\]/g, '<mark data-k="$1">$2</mark>').replace(/\n/g, "<br>");
+    q("#cxRtF").innerHTML = rtCur.f.map(function (f, k) { return '<div class="wait" data-k="' + k + '"><dt>' + esc(f[0]) + "</dt><dd>reading…</dd></div>"; }).join("");
+    var d = q("#cxRtDest"); d.classList.remove("on"); d.innerHTML = "<span>Deciding where it goes…</span>";
+    q("#cxRtConf i").style.width = "0"; q("#cxRtNext").textContent = "";
+    rtQ = [[500, function () { rtReveal(0); }], [950, function () { rtReveal(1); }], [1400, function () { rtReveal(2); }], [1850, function () { rtReveal(3); }], [2500, rtDest], [3500, rtFly], [4300, rtLand], [5600, rtStart]];
+  }
+  function rtTick(dt) { rtT += dt * 1000; while (rtQ.length && rtQ[0][0] <= rtT) rtQ.shift()[1](); }
+  rtStart();
+
+  /* ===================================================================
      agent notifications
      =================================================================== */
   var NOTES = [
@@ -618,6 +698,7 @@
     q("#cxClock").textContent = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" });
     if (active === "live") { drawFlow(); if (ts - lastKpi > 1500) { lastKpi = ts; drawLiveKpis(); } }
     if (active === "db") drawDb();
+    if (active === "route") rtTick(dt);
     if (active === "ai") { drawOrb(); drawSpace(); }
     raf = requestAnimationFrame(frame);
   }
