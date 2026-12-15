@@ -96,7 +96,7 @@
   }
 
   /* ---------- shell ---------- */
-  var TABS = [["live", "Live"], ["perf", "Performance"], ["db", "Database"], ["route", "Sorting"], ["save", "Savings"], ["ai", "On-site AI"]];
+  var TABS = [["live", "Live"], ["ai", "On-site AI"], ["perf", "Performance"], ["db", "Database"], ["route", "Sorting"], ["save", "Savings"]];
   root.innerHTML =
     '<div class="cx-top"><span class="cx-brand"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 15l3-3 2 2 3-4"/></svg>Command</span>' +
     '<span class="cx-ws">sample-workspace</span><span class="cx-live"><i></i><span id="cxSrc">6 sources live</span></span><span class="cx-clock" id="cxClock"></span></div>' +
