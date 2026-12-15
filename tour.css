@@ -162,10 +162,6 @@
 .t-res td{padding:10px 0;border-top:1px dashed rgba(21,34,25,.14)}
 .t-res tr.t-pop{animation-duration:.4s}
 
-/* what each feature improves: time, money, morale */
-.t-imp{display:flex;flex-wrap:wrap;gap:8px;margin:-6px 0 16px}
-.t-imp span{display:inline-flex;align-items:baseline;gap:7px;padding:6px 11px;border-radius:999px;background:#fff;font-size:.8rem;color:var(--t-ink2);box-shadow:0 1px 0 rgba(21,34,25,.06)}
-.t-imp i{font-style:normal;font-size:.62rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--t-green)}
 
 /* 5b. rebuild: rented tools -> owned copies */
 .t-rent{left:22px;width:300px;justify-content:center;gap:10px}
@@ -236,9 +232,6 @@
   .t-sq{min-height:0;overflow:hidden}
   .t-sq .t-b{font-size:.78rem;padding:8px 11px}
   .t-acc{font-size:.62rem}
-  .t-imp{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:-8px -16px 12px;padding:0 16px}
-  .t-imp::-webkit-scrollbar{display:none}
-  .t-imp span{flex:none;font-size:.72rem;padding:5px 10px}
   .t-rent{left:12px;width:calc(50% - 18px);gap:8px}
   .t-own{right:12px;width:calc(50% - 18px);gap:8px}
   .t-rmid{display:none}
