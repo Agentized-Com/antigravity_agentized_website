@@ -162,6 +162,51 @@
 .t-res td{padding:10px 0;border-top:1px dashed rgba(21,34,25,.14)}
 .t-res tr.t-pop{animation-duration:.4s}
 
+/* 6. security: role -> its own AI -> only the folders it may open */
+.t-ppl{left:22px;width:210px;justify-content:center;gap:12px}
+.t-person{display:flex;align-items:center;gap:11px;padding:11px 13px;opacity:.55;transform:scale(.96);transition:opacity .35s,transform .45s var(--t-spring),box-shadow .35s}
+.t-person.on{opacity:1;transform:none;box-shadow:0 0 0 2px var(--t-green),0 14px 28px -14px rgba(21,34,25,.4)}
+.t-person b{display:block;font-size:.9rem}
+.t-person small{display:block;font-size:.72rem;color:var(--t-ink3)}
+.t-pav{flex:none;width:34px;height:34px;border-radius:50%;color:#fff;display:flex;align-items:center;justify-content:center;font-size:.72rem;font-weight:800;letter-spacing:.04em}
+.t-sai{left:256px;right:344px;justify-content:center;gap:10px}
+.t-aicard{display:flex;align-items:center;gap:10px;padding:12px 14px}
+.t-aicard b{display:block;font-size:.9rem}
+.t-aicard small{display:block;font-size:.72rem;color:var(--t-ink3)}
+.t-acc{margin-left:auto;font-size:.7rem;font-weight:800;color:var(--t-green);background:var(--t-cream);border-radius:999px;padding:5px 9px;white-space:nowrap}
+.t-sq{display:flex;flex-direction:column;gap:8px;min-height:150px}
+.t-sq .t-b{font-size:.84rem;max-width:100%}
+.t-b.t-denied svg{vertical-align:-2px;color:var(--t-orange)}
+.t-vault{position:absolute;right:22px;top:22px;bottom:22px;width:300px;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:10px}
+.t-vdoc{position:relative;display:flex;flex-direction:column;justify-content:space-between;padding:12px 13px;transition:opacity .3s,filter .3s,transform .45s var(--t-spring)}
+.t-vdoc .di{color:var(--t-green)}
+.t-vdoc b{font-size:.84rem}
+.t-vdoc .vs{position:absolute;right:11px;top:11px;display:flex}
+.t-vdoc.no{opacity:.45;filter:grayscale(1)}
+.t-vdoc.no .vs{color:var(--t-ink3)}
+.t-vdoc .ck{width:18px;height:18px;border-radius:50%;background:var(--t-green);position:relative;animation:tBump .45s var(--t-spring)}
+.t-vdoc .ck::after{content:"";position:absolute;left:6px;top:3px;width:4px;height:8px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.t-vdoc.hit{box-shadow:0 0 0 2px var(--t-green),0 14px 28px -14px rgba(21,34,25,.4);transform:scale(1.05)}
+.t-vdoc.deny{opacity:1;filter:none;box-shadow:0 0 0 2px var(--t-orange);animation:tShake .5s ease}
+.t-vdoc.deny .vs{color:var(--t-orange)}
+@keyframes tShake{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+
+@media (max-width:880px){
+  .t-ppl{left:16px;right:16px;width:auto;top:16px;bottom:auto;flex-direction:row;gap:6px}
+  .t-person{flex:1;flex-direction:column;gap:4px;padding:8px 4px;text-align:center}
+  .t-person small{display:none}
+  .t-person b{font-size:.72rem}
+  .t-pav{width:28px;height:28px;font-size:.62rem}
+  .t-sai{left:16px;right:16px;top:96px;bottom:150px;justify-content:flex-start;gap:8px}
+  .t-sq{min-height:0;overflow:hidden}
+  .t-sq .t-b{font-size:.78rem;padding:8px 11px}
+  .t-acc{font-size:.62rem}
+  .t-vault{left:16px;right:16px;top:auto;bottom:16px;width:auto;height:124px;grid-template-columns:repeat(3,1fr);gap:6px}
+  .t-vdoc{padding:8px 9px}
+  .t-vdoc b{font-size:.7rem}
+  .t-vdoc .vs{right:7px;top:7px}
+}
+
 @media (max-width:880px){
   .tour-sticky{position:static;min-height:0;padding:60px 0 30px}
   .tour-track{flex-direction:column;padding:0 16px}

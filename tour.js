@@ -254,6 +254,50 @@
     });
   };
 
+  /* ---------- 6. security: each role gets its own AI that only opens what that role may see ---------- */
+  var LOCK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+  var DOC = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg>';
+  var VAULT = ["Customers", "Calendar", "Policies", "Claims", "Payroll", "Financials"];
+  var ROLES = [
+    ["FD", "Front desk", "Scheduling", C.amber, [0, 1], "Show me this month's payroll", 4, false, "You don't have access to Payroll. I've let the owner know you asked."],
+    ["SA", "Sales agent", "Sales & service", C.blue, [0, 1, 2, 3], "What was our profit last quarter?", 5, false, "Financials are outside your access, so I can't open them."],
+    ["OW", "Owner", "Full access", C.green, [0, 1, 2, 3, 4, 5], "What did payroll cost last quarter?", 4, true, "Here's the total, read from Payroll. You have full access."]
+  ];
+  demos.secure = function (stage) {
+    return Demo(stage, function (s) {
+      var ppl = el("div", "t-col t-ppl"), mid = el("div", "t-col t-sai"), vault = el("div", "t-vault");
+      ROLES.forEach(function (r) { ppl.appendChild(el("div", "tp t-person", '<span class="t-pav" style="background:' + r[3] + '">' + r[0] + '</span><span><b>' + r[1] + '</b><small>' + r[2] + "</small></span>")); });
+      mid.innerHTML = '<div class="tp t-aicard"><span class="t-av">A</span><span><b>Agentized AI</b><small class="for"></small></span><span class="t-acc"></span></div><div class="t-sq"></div>';
+      VAULT.forEach(function (v) { vault.appendChild(el("div", "tp t-vdoc", '<span class="di">' + DOC + "</span><b>" + v + '</b><span class="vs"></span>')); });
+      s.appendChild(ppl); s.appendChild(mid); s.appendChild(vault);
+      return { people: ppl.children, card: mid.querySelector(".t-aicard"), forEl: mid.querySelector(".for"), acc: mid.querySelector(".t-acc"), sq: mid.querySelector(".t-sq"), docs: vault.children };
+    }, function (c, later) {
+      function role(i) {
+        var r = ROLES[i], t = i * 4600;
+        later(t, function () {
+          [].forEach.call(c.people, function (p, k) { p.classList.toggle("on", k === i); });
+          c.forEl.textContent = "Assigned to " + r[1]; c.acc.textContent = r[4].length + " of 6 folders";
+          c.card.classList.remove("t-pop"); void c.card.offsetWidth; c.card.classList.add("t-pop");
+          c.sq.innerHTML = "";
+          [].forEach.call(c.docs, function (d, k) {
+            later(k * 90, function () {
+              var ok = r[4].indexOf(k) > -1;
+              d.className = "tp t-vdoc " + (ok ? "ok" : "no");
+              d.querySelector(".vs").innerHTML = ok ? '<i class="ck"></i>' : LOCK;
+            });
+          });
+        });
+        later(t + 1300, function () { c.sq.appendChild(el("div", "t-b u t-pop", r[5])); });
+        later(t + 2300, function () {
+          var d = c.docs[r[6]]; d.classList.remove("hit", "deny"); void d.offsetWidth; d.classList.add(r[7] ? "hit" : "deny");
+          c.sq.appendChild(el("div", "t-b a t-pop" + (r[7] ? "" : " t-denied"), (r[7] ? "" : LOCK + " ") + r[8]));
+        });
+      }
+      ROLES.forEach(function (r, i) { role(i); });
+      later(ROLES.length * 4600 + 400, function () { demos._secure.loop(); });
+    });
+  };
+
   /* ---------- wire up cards ---------- */
   cards.forEach(function (card) {
     var k = card.dataset.k, d = demos[k] ? demos[k](card.querySelector(".tour-stage")) : { start: function () {}, stop: function () {} };
