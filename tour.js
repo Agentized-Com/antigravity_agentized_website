@@ -55,6 +55,53 @@
     });
   };
 
+  /* ---------- 1b. give it a task: outreach, calendar, reports ---------- */
+  var IC = {
+    text: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
+    cal: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>',
+    mail: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>'
+  };
+  demos.tasks = function (stage) {
+    return Demo(stage, function (s) {
+      var chat = el("div", "t-col t-chat"), list = el("div", "t-col t-tasks"); chatHead(chat);
+      s.appendChild(chat); s.appendChild(list);
+      return { s: s, chat: chat, list: list };
+    }, function (c, later, every, timers) {
+      function task(icon, title, steps) {
+        var t = el("div", "tp t-task t-pop", '<div class="tt"><span class="ic">' + icon + "</span><b>" + title + '</b><span class="st">Working…</span></div>' + steps.map(function (x) { return '<div class="t-step"><i class="ck"></i><span>' + x + "</span></div>"; }).join(""));
+        c.list.appendChild(t); return t;
+      }
+      function tick(t, i) { var s = t.querySelectorAll(".t-step")[i]; if (s) s.classList.add("done"); }
+      function finish(t, word) { var st = t.querySelector(".st"); st.textContent = word || "Done"; st.classList.add("ok"); }
+      later(300, function () { c.chat.appendChild(el("div", "t-b u t-pop", "Text everyone renewing next week a reminder")); });
+      var A;
+      later(1000, function () { A = task(IC.text, "Renewal reminders", ["Found 30 customers renewing next week", "Drafted: “Hi Maria, your policy renews on the 14th. Reply YES to keep it as is.”", "Approved by you", 'Sending <span class="t-prog"><i></i></span> <em class="n">0</em>/30']); });
+      later(1500, function () { tick(A, 0); });
+      later(2100, function () { tick(A, 1); c.chat.appendChild(el("div", "t-b a t-pop", "30 customers renew next week. The text is drafted. Send it?")); });
+      later(2900, function () { c.chat.appendChild(el("div", "t-b u t-pop", "Yes, send")); tick(A, 2); });
+      later(3300, function () {
+        var bar = A.querySelector(".t-prog i"), n = A.querySelector(".n"), ic = A.querySelector(".ic");
+        tween(2200, function (e) { bar.style.width = (e * 100) + "%"; n.textContent = Math.round(e * 30); }, function () { tick(A, 3); finish(A, "Sent"); }, timers);
+        for (var k = 0; k < 7; k++) (function (k) {
+          later(k * 300, function () {
+            var a = rel(ic, c.s), b = el("div", "t-sms"); c.s.appendChild(b);
+            var an = b.animate([{ transform: "translate(" + (a.x - 10) + "px," + (a.y - 8) + "px) scale(.6)", opacity: 0 }, { transform: "translate(" + (a.x + 40) + "px," + (a.y - 40) + "px) scale(1)", opacity: 1, offset: .3 }, { transform: "translate(" + (a.x + 260 + k * 12) + "px," + (a.y - 90 - k * 6) + "px) scale(.7) rotate(12deg)", opacity: 0 }], { duration: reduced ? 1 : 1100, easing: "cubic-bezier(.3,.6,.3,1)" });
+            an.onfinish = function () { b.remove(); };
+          });
+        })(k);
+      });
+      later(6000, function () { c.chat.appendChild(el("div", "t-b u t-pop", "Book Dale a call Thursday, and email the owner this month's report")); });
+      var B, D;
+      later(6700, function () { B = task(IC.cal, "Call with Dale Hutchins", ["Found an open slot: Thursday 2:30 PM", "Added to the calendar with his bill question attached"]); });
+      later(7200, function () { tick(B, 0); });
+      later(7700, function () { tick(B, 1); finish(B, "Booked"); });
+      later(7900, function () { D = task(IC.mail, "Monthly report to the owner", ["Built the report from this month's numbers", "Emailed it with the PDF attached"]); });
+      later(8400, function () { tick(D, 0); });
+      later(8900, function () { tick(D, 1); finish(D, "Sent"); c.chat.appendChild(el("div", "t-b a t-pop", "Done. Reminders sent, Dale's call is on Thursday, and the report is in the owner's inbox.")); });
+      later(14500, function () { demos._tasks.loop(); });
+    });
+  };
+
   /* ---------- 2. simulator driven by one question ---------- */
   function curve(k) { var p = []; for (var i = 0; i <= 40; i++) { var x = i / 40; p.push([20 + x * 370, 170 - (30 + (95 + 45 * k) * Math.pow(x, .9))]); } return p; }
   function path(pts) { return pts.map(function (p, i) { return (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1); }).join(""); }
@@ -209,7 +256,7 @@
 
   /* ---------- wire up cards ---------- */
   cards.forEach(function (card) {
-    var k = card.dataset.k, d = demos[k](card.querySelector(".tour-stage"));
+    var k = card.dataset.k, d = demos[k] ? demos[k](card.querySelector(".tour-stage")) : { start: function () {}, stop: function () {} };
     demos["_" + k] = d; card._demo = d;
   });
   var current = -1;

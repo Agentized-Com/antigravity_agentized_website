@@ -17,6 +17,10 @@
 .tour-track{display:flex;gap:26px;padding:10px calc((100% - var(--t-cw))/2) 24px;will-change:transform}
 .tour-card{flex:0 0 var(--t-cw);background:var(--t-cream);border-radius:24px;padding:30px 32px 32px;box-shadow:0 1px 0 rgba(21,34,25,.08),0 30px 60px -40px rgba(21,34,25,.45);opacity:.45;transform:scale(.985);transition:opacity .5s ease,transform .5s ease}
 .tour-card.active{opacity:1;transform:none}
+.tour-card:not(.active){filter:blur(8px);opacity:.35}
+.tour-card{transition:opacity .5s ease,transform .5s ease,filter .5s ease}
+.tour-end{display:flex;align-items:center;justify-content:center;min-height:540px;background:var(--t-green)}
+.tour-end h3{font-family:var(--t-serif);font-weight:500;font-size:clamp(2.6rem,5.5vw,4.8rem);line-height:1.05;color:#fff;margin:0;text-align:center}
 .tour-head{display:flex;align-items:baseline;gap:14px;margin-bottom:18px}
 .tour-n{font-family:var(--t-serif);font-size:1rem;color:var(--t-ink3)}
 .tour-head h3{font-family:var(--t-serif);font-weight:500;font-size:clamp(1.5rem,2.4vw,2.1rem);line-height:1.15;margin:0;color:var(--t-ink)}
@@ -67,6 +71,25 @@
 .t-log .tp em{margin-left:auto;font-style:normal;font-weight:700;color:var(--t-green)}
 .t-tok{position:absolute;left:0;top:0;width:26px;height:18px;border-radius:5px;box-shadow:0 4px 8px -3px rgba(21,34,25,.35);z-index:3}
 .t-tok::after{content:"";position:absolute;left:5px;right:5px;top:6px;height:2px;border-radius:2px;background:rgba(255,255,255,.75);box-shadow:0 4px 0 rgba(255,255,255,.75)}
+
+/* 1b. tasks */
+.t-tasks{right:22px;width:56%;gap:8px;justify-content:center}
+.t-task{padding:10px 14px}
+.t-task .tt{display:flex;align-items:center;gap:10px;margin-bottom:2px}
+.t-task .ic{width:32px;height:32px;border-radius:10px;background:var(--t-cream);color:var(--t-green);display:flex;align-items:center;justify-content:center;flex:none}
+.t-task .tt b{font-size:.95rem}
+.t-task .st{margin-left:auto;font-size:.72rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--t-ink3)}
+.t-task .st.ok{color:var(--t-green)}
+.t-step{display:flex;align-items:flex-start;gap:10px;padding:3px 0 3px 42px;font-size:.8rem;color:var(--t-ink3);transition:color .3s}
+.t-step.done{color:var(--t-ink)}
+.t-step .ck{flex:none;width:16px;height:16px;border-radius:50%;border:2px solid rgba(21,34,25,.2);margin-top:2px;position:relative;transition:background .25s,border-color .25s}
+.t-step.done .ck{background:var(--t-green);border-color:var(--t-green);animation:tBump .45s var(--t-spring)}
+.t-step.done .ck::after{content:"";position:absolute;left:4px;top:1px;width:4px;height:8px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.t-step em{font-style:normal;font-weight:700}
+.t-prog{display:inline-block;width:120px;height:6px;border-radius:6px;background:rgba(21,34,25,.12);overflow:hidden;vertical-align:2px;margin:0 6px}
+.t-prog i{display:block;height:100%;width:0;background:var(--t-green)}
+.t-sms{position:absolute;left:0;top:0;z-index:5;width:30px;height:20px;border-radius:10px 10px 10px 3px;background:var(--t-orange);box-shadow:0 4px 8px -3px rgba(21,34,25,.35);pointer-events:none}
+.t-sms::after{content:"";position:absolute;left:7px;right:7px;top:8px;height:3px;border-radius:2px;background:rgba(255,255,255,.8)}
 
 /* 2. simulator */
 .t-simv{right:22px;width:56%;padding:18px 20px;gap:12px}
@@ -146,7 +169,8 @@
   .tour-bar{display:none}
   .tour-stage{height:520px}
   .t-chat{width:auto;right:16px;left:16px;top:auto;height:44%}
-  .t-simv,.t-right{width:auto;left:16px;right:16px;top:16px;height:50%}
+  .t-simv,.t-right,.t-tasks{width:auto;left:16px;right:16px;top:16px;height:52%}
+  .tour-end{min-height:240px}
   .t-srcs{left:12px;width:120px}
   .t-src{font-size:.72rem;padding:6px 8px}
   .t-log{display:none}
