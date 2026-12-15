@@ -254,53 +254,37 @@
     });
   };
 
-  /* ---------- 5b. costly APIs: calls cost money, then we replicate each one and traffic moves to your copy ---------- */
-  var APIS = [["Texting API", "billed per message", "Your texting service"], ["Email API", "billed per send", "Your email sender"], ["Address lookup API", "billed per lookup", "Your address lookup"]];
+  /* ---------- 5b. costly APIs: a yearly balance sheet that falls to $0 as each API becomes an on-prem program ---------- */
+  var SRV = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></svg>';
+  var APIS = [["Pingwave", "SMS API", "Your texting program", 14400, C.violet], ["Mailcrate", "Email API", "Your email program", 6000, C.blue], ["Chartmint", "Reporting API", "Your reporting program", 9600, C.pink], ["Locatr", "Address lookup API", "Your address program", 4800, C.aqua]];
+  function usd(n) { return "$" + Math.round(n).toLocaleString("en-US"); }
   demos.rebuild = function (stage) {
     return Demo(stage, function (s) {
-      var sys = el("div", "tp t-sys", '<span class="t-lbl">Your systems</span><b>CRM · forms · phones</b><div class="t-meter"><span class="t-lbl">Paid API calls</span><em class="pc">0</em></div><div class="t-meter"><span class="t-lbl">Vendors you rely on</span><em class="vd">3</em></div>');
-      var rent = el("div", "t-col t-rent"), own = el("div", "t-col t-own");
-      rent.appendChild(el("span", "t-lbl", "Paid APIs"));
-      own.appendChild(el("span", "t-lbl", "Our replication, on your server"));
-      APIS.forEach(function (a) {
-        rent.appendChild(el("div", "tp t-rtool", "<b>" + a[0] + "</b><small>" + a[1] + '</small><span class="t-rtag">Paid</span>'));
-        own.appendChild(el("div", "t-oslot"));
-      });
-      s.appendChild(sys); s.appendChild(rent); s.appendChild(own);
-      return { s: s, sys: sys, pc: sys.querySelector(".pc"), vd: sys.querySelector(".vd"), tools: rent.querySelectorAll(".t-rtool"), slots: own.querySelectorAll(".t-oslot"), done: [false, false, false], calls: 0 };
-    }, function (c, later, every) {
-      function bump(n) { n.classList.remove("t-bump"); void n.offsetWidth; n.classList.add("t-bump"); }
-      function send() {
-        var k = Math.floor(Math.random() * APIS.length), mine = c.done[k], to = mine ? c.slots[k] : c.tools[k];
-        var a = rel(c.sys, c.s), b = rel(to, c.s), d = el("div", "t-req" + (mine ? " ok" : ""));
-        c.s.appendChild(d);
-        var an = d.animate([{ transform: "translate(" + (a.x - 6) + "px," + (a.y - 6) + "px)" }, { transform: "translate(" + (b.x - 6) + "px," + (b.y - 6) + "px)" }], { duration: reduced ? 1 : 700, easing: "cubic-bezier(.4,0,.3,1)" });
-        an.onfinish = function () {
-          d.remove();
-          if (mine) { bump(to.firstChild); return; }
-          c.calls++; c.pc.textContent = c.calls.toLocaleString("en-US"); bump(c.pc);
-          var coin = el("span", "t-coin", "$"), r = rel(to, c.s); coin.style.left = (r.x + to.offsetWidth / 2 - 22) + "px"; coin.style.top = (r.y - 22) + "px"; c.s.appendChild(coin);
-          setTimeout(function () { coin.remove(); }, 900);
-        };
-      }
-      every(380, send);
-      APIS.forEach(function (x, i) {
-        var t = 2600 + i * 2400;
-        later(t, function () { c.tools[i].classList.add("on"); });
-        later(t + 400, function () {
-          var a = rel(c.tools[i], c.s), b = rel(c.slots[i], c.s), fly = el("div", "t-fly", "Replicating…");
-          c.s.appendChild(fly); var w = fly.offsetWidth / 2, hh = fly.offsetHeight / 2;
-          var an = fly.animate([{ transform: "translate(" + (a.x - w) + "px," + (a.y - hh) + "px)" }, { transform: "translate(" + ((a.x + b.x) / 2 - w) + "px," + (Math.min(a.y, b.y) - 40) + "px) rotate(-5deg)", offset: .5 }, { transform: "translate(" + (b.x - w) + "px," + (b.y - hh) + "px) scale(.6)", opacity: .2 }], { duration: reduced ? 1 : 750, easing: "cubic-bezier(.4,0,.3,1)" });
-          an.onfinish = function () { fly.remove(); };
+      var led = el("div", "tp t-led", '<div class="lh"><span class="t-lbl">Balance sheet · API spend</span><span class="t-lbl">per year</span></div>' +
+        APIS.map(function (a) { return '<div class="lr"><span class="lg" style="background:' + a[4] + '">' + a[0][0] + '</span><span class="nm"><b>' + a[0] + "</b><small>" + a[1] + '</small></span><span class="amt">' + usd(a[3]) + "</span></div>"; }).join("") +
+        '<div class="lt"><b>Total</b><span class="tot"></span></div>');
+      var cv = el("div", "t-cv", '<div class="t-flip"><div class="in"></div></div><div class="t-shelf"><span class="t-lbl">Running on your server</span><div class="sh"></div></div>');
+      s.appendChild(led); s.appendChild(cv);
+      return { rows: led.querySelectorAll(".lr"), tot: led.querySelector(".tot"), lt: led.querySelector(".lt"), flip: cv.querySelector(".t-flip"), inner: cv.querySelector(".in"), shelf: cv.querySelector(".sh"), total: 0 };
+    }, function (c, later, every, timers) {
+      c.total = APIS.reduce(function (t, a) { return t + a[3]; }, 0); c.tot.textContent = usd(c.total);
+      APIS.forEach(function (a, i) {
+        var t = 900 + i * 2700, row = c.rows[i];
+        later(t, function () {
+          row.classList.add("on");
+          c.flip.classList.remove("flip");
+          c.inner.innerHTML = '<div class="fr" style="--bc:' + a[4] + '"><span class="lg" style="background:' + a[4] + '">' + a[0][0] + '</span><b>' + a[0] + "</b><small>" + a[1] + '</small><em>' + usd(a[3]) + ' / yr</em></div><div class="bk">' + SRV + "<b>" + a[2] + '</b><small>on-prem · built by us</small><em>$0 / yr</em></div>';
+          c.flip.classList.remove("t-pop"); void c.flip.offsetWidth; c.flip.classList.add("t-pop");
         });
-        later(t + 1150, function () {
-          c.slots[i].innerHTML = '<div class="tp t-otool t-pop"><b>' + x[2] + '</b><small>no per-call fee</small><i class="ck"></i></div>';
-          c.done[i] = true;
-          c.tools[i].classList.remove("on"); c.tools[i].classList.add("gone"); c.tools[i].querySelector(".t-rtag").textContent = "Cut";
-          c.vd.textContent = APIS.length - 1 - i; bump(c.vd);
+        later(t + 1000, function () { c.flip.classList.add("flip"); });
+        later(t + 1600, function () {
+          var amt = row.querySelector(".amt"), from = c.total;
+          row.classList.remove("on"); row.classList.add("cut");
+          tween(700, function (e) { amt.textContent = usd(a[3] * (1 - e)); c.tot.textContent = usd(from - a[3] * e); }, function () { c.total = from - a[3]; if (c.total <= 0) { c.lt.classList.add("zero"); } }, timers);
+          c.shelf.appendChild(el("span", "tp t-prog2 t-pop", SRV + a[2]));
         });
       });
-      later(2600 + APIS.length * 2400 + 2600, function () { demos._rebuild.loop(); });
+      later(900 + APIS.length * 2700 + 2800, function () { demos._rebuild.loop(); });
     });
   };
 
