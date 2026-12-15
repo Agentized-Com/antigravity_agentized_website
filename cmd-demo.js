@@ -158,12 +158,13 @@
 
   var logEl = q("#cxLog");
   function logWrite(src, type, n) {
-    var li = h("li", null, '<time>' + new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" }) + "</time><span><i class=\"sw\" style=\"background:" + TYPES[type].c + '"></i>' + esc(src) + " &rarr; " + TYPES[type].table + '</span><span class="r">+' + n + "</span>");
+    var li = h("li", null, '<time>' + new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" }) + "</time><span><i class=\"sw\" style=\"background:" + srcColor(src) + '"></i>' + esc(src) + " &rarr; " + TYPES[type].table + '</span><span class="r">+' + n + "</span>");
     logEl.insertBefore(li, logEl.firstChild); while (logEl.children.length > 14) logEl.removeChild(logEl.lastChild);
   }
 
   /* particles */
-  var parts = [], hubPulse = 0;
+  var parts = [], hubPulse = 0, SRC_C = [C.s1, C.s2, C.s3, C.s4, "#EE5F27", "#D13F8F"];
+  function srcColor(nm) { for (var i = 0; i < SOURCES.length; i++) if (SOURCES[i].nm === nm) return SRC_C[i]; return C.ink; }
   function flowGeo(w, H) {
     var sx = Math.min(140, w * .29), hx = w * .55, ox = w - Math.min(118, w * .27), top = 26, gap = (H - top * 2) / (SOURCES.length - 1);
     var ogap = (H - top * 2 - 40) / (OUTS.length - 1);
@@ -175,7 +176,7 @@
     bucket[p.type] += n; today[p.type] += n; today.rows += n; hubPulse = 1;
     DB.write(TYPES[p.type].table, n, p.src === "Email inbox");
     if (active === "live") logWrite(p.src, p.type, n);
-    parts.push({ dir: 1, o: Math.floor(Math.random() * OUTS.length), t: 0, sp: rand(.005, .009), type: p.type });
+    parts.push({ dir: 1, o: Math.floor(Math.random() * OUTS.length), t: 0, sp: rand(.005, .009), type: p.type, s: p.s });
   }
   function stepParticles(dt) {
     var f = dt * 60;
@@ -195,8 +196,8 @@
     var cv = q("#cxFlow"), f = fit(cv), ctx = f.ctx, w = f.w, H = f.h, G = flowGeo(w, H);
     ctx.font = (w < 420 ? "9.5px " : "11px ") + MONO; ctx.textBaseline = "middle"; ctx.lineWidth = 1;
     SOURCES.forEach(function (s, i) {
-      var y = G.sy(i); ctx.strokeStyle = C.line2; ctx.beginPath(); ctx.moveTo(G.sx, y); ctx.bezierCurveTo((G.sx + G.hx) / 2, y, (G.sx + G.hx) / 2, G.hy, G.hx - 30, G.hy); ctx.stroke();
-      ctx.fillStyle = C.ink; ctx.beginPath(); ctx.arc(G.sx, y, 3.5, 0, 7); ctx.fill();
+      var y = G.sy(i); ctx.strokeStyle = SRC_C[i]; ctx.globalAlpha = .35; ctx.beginPath(); ctx.moveTo(G.sx, y); ctx.bezierCurveTo((G.sx + G.hx) / 2, y, (G.sx + G.hx) / 2, G.hy, G.hx - 30, G.hy); ctx.stroke(); ctx.globalAlpha = 1;
+      ctx.fillStyle = SRC_C[i]; ctx.beginPath(); ctx.arc(G.sx, y, 4, 0, 7); ctx.fill();
       ctx.fillStyle = C.ink2; ctx.textAlign = "right"; ctx.fillText(s.nm, G.sx - 9, y);
     });
     OUTS.forEach(function (o, i) {
@@ -209,7 +210,7 @@
       if (p.dir === 0) { var sy = G.sy(p.s), mx = (G.sx + G.hx) / 2; x = bez(G.sx, mx, mx, G.hx - 30, p.t); y = bez(sy, sy, G.hy, G.hy, p.t); }
       else { var oy = G.oy(p.o), m2 = (G.hx + G.ox) / 2; x = bez(G.hx + 30, m2, m2, G.ox, p.t); y = bez(G.hy, G.hy, oy, oy, p.t); }
       ctx.fillStyle = C.panel; ctx.beginPath(); ctx.arc(x, y, 5, 0, 7); ctx.fill();
-      ctx.fillStyle = TYPES[p.type].c; ctx.beginPath(); ctx.arc(x, y, 3.5, 0, 7); ctx.fill();
+      ctx.fillStyle = SRC_C[p.s]; ctx.beginPath(); ctx.arc(x, y, 3.5, 0, 7); ctx.fill();
     });
     var cw = 58 + hubPulse * 6;
     cylinder(ctx, G.hx, G.hy, cw, 54, C.panel, C.ink);
