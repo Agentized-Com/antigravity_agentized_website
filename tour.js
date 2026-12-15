@@ -254,37 +254,53 @@
     });
   };
 
-  /* ---------- 5b. rebuild: rented dashboards and APIs become owned ones ---------- */
-  var RENT = [["Reporting dashboard", "per-seat fee", "Your dashboard"], ["Texting API", "per-message fee", "Your texting service"], ["Form builder", "monthly plan", "Your forms"], ["CRM add-on", "per-seat fee", "Your CRM views"]];
+  /* ---------- 5b. costly APIs: calls cost money, then we replicate each one and traffic moves to your copy ---------- */
+  var APIS = [["Texting API", "billed per message", "Your texting service"], ["Email API", "billed per send", "Your email sender"], ["Address lookup API", "billed per lookup", "Your address lookup"]];
   demos.rebuild = function (stage) {
     return Demo(stage, function (s) {
-      var rent = el("div", "t-col t-rent"), own = el("div", "t-col t-own"), mid = el("div", "t-rmid");
-      rent.appendChild(el("span", "t-lbl", "Rented"));
-      own.appendChild(el("span", "t-lbl", "Owned by you"));
-      RENT.forEach(function (r) {
-        rent.appendChild(el("div", "tp t-rtool", "<b>" + r[0] + '</b><small>' + r[1] + '</small><span class="t-rtag">Rented</span>'));
+      var sys = el("div", "tp t-sys", '<span class="t-lbl">Your systems</span><b>CRM · forms · phones</b><div class="t-meter"><span class="t-lbl">Paid API calls</span><em class="pc">0</em></div><div class="t-meter"><span class="t-lbl">Vendors you rely on</span><em class="vd">3</em></div>');
+      var rent = el("div", "t-col t-rent"), own = el("div", "t-col t-own");
+      rent.appendChild(el("span", "t-lbl", "Paid APIs"));
+      own.appendChild(el("span", "t-lbl", "Our replication, on your server"));
+      APIS.forEach(function (a) {
+        rent.appendChild(el("div", "tp t-rtool", "<b>" + a[0] + "</b><small>" + a[1] + '</small><span class="t-rtag">Paid</span>'));
         own.appendChild(el("div", "t-oslot"));
       });
-      mid.innerHTML = '<div class="tp t-rc"><span class="t-lbl">Vendor dependencies</span><b class="d">4</b></div><div class="tp t-rc"><span class="t-lbl">Monthly vendor bills</span><b class="m">4</b></div>';
-      s.appendChild(rent); s.appendChild(mid); s.appendChild(own);
-      return { s: s, tools: rent.querySelectorAll(".t-rtool"), slots: own.querySelectorAll(".t-oslot"), d: mid.querySelector(".d"), m: mid.querySelector(".m") };
-    }, function (c, later) {
-      RENT.forEach(function (r, i) {
-        var t = 700 + i * 2000;
+      s.appendChild(sys); s.appendChild(rent); s.appendChild(own);
+      return { s: s, sys: sys, pc: sys.querySelector(".pc"), vd: sys.querySelector(".vd"), tools: rent.querySelectorAll(".t-rtool"), slots: own.querySelectorAll(".t-oslot"), done: [false, false, false], calls: 0 };
+    }, function (c, later, every) {
+      function bump(n) { n.classList.remove("t-bump"); void n.offsetWidth; n.classList.add("t-bump"); }
+      function send() {
+        var k = Math.floor(Math.random() * APIS.length), mine = c.done[k], to = mine ? c.slots[k] : c.tools[k];
+        var a = rel(c.sys, c.s), b = rel(to, c.s), d = el("div", "t-req" + (mine ? " ok" : ""));
+        c.s.appendChild(d);
+        var an = d.animate([{ transform: "translate(" + (a.x - 6) + "px," + (a.y - 6) + "px)" }, { transform: "translate(" + (b.x - 6) + "px," + (b.y - 6) + "px)" }], { duration: reduced ? 1 : 700, easing: "cubic-bezier(.4,0,.3,1)" });
+        an.onfinish = function () {
+          d.remove();
+          if (mine) { bump(to.firstChild); return; }
+          c.calls++; c.pc.textContent = c.calls.toLocaleString("en-US"); bump(c.pc);
+          var coin = el("span", "t-coin", "$"), r = rel(to, c.s); coin.style.left = (r.x + to.offsetWidth / 2 - 22) + "px"; coin.style.top = (r.y - 22) + "px"; c.s.appendChild(coin);
+          setTimeout(function () { coin.remove(); }, 900);
+        };
+      }
+      every(380, send);
+      APIS.forEach(function (x, i) {
+        var t = 2600 + i * 2400;
         later(t, function () { c.tools[i].classList.add("on"); });
-        later(t + 500, function () {
-          var a = rel(c.tools[i], c.s), b = rel(c.slots[i], c.s), fly = el("div", "t-fly", "Rebuilding…");
+        later(t + 400, function () {
+          var a = rel(c.tools[i], c.s), b = rel(c.slots[i], c.s), fly = el("div", "t-fly", "Replicating…");
           c.s.appendChild(fly); var w = fly.offsetWidth / 2, hh = fly.offsetHeight / 2;
-          var an = fly.animate([{ transform: "translate(" + (a.x - w) + "px," + (a.y - hh) + "px) scale(.9)" }, { transform: "translate(" + ((a.x + b.x) / 2 - w) + "px," + (Math.min(a.y, b.y) - 50) + "px) rotate(-5deg)", offset: .5 }, { transform: "translate(" + (b.x - w) + "px," + (b.y - hh) + "px) scale(.6)", opacity: .2 }], { duration: reduced ? 1 : 750, easing: "cubic-bezier(.4,0,.3,1)" });
+          var an = fly.animate([{ transform: "translate(" + (a.x - w) + "px," + (a.y - hh) + "px)" }, { transform: "translate(" + ((a.x + b.x) / 2 - w) + "px," + (Math.min(a.y, b.y) - 40) + "px) rotate(-5deg)", offset: .5 }, { transform: "translate(" + (b.x - w) + "px," + (b.y - hh) + "px) scale(.6)", opacity: .2 }], { duration: reduced ? 1 : 750, easing: "cubic-bezier(.4,0,.3,1)" });
           an.onfinish = function () { fly.remove(); };
         });
-        later(t + 1250, function () {
-          c.slots[i].innerHTML = '<div class="tp t-otool t-pop"><b>' + r[2] + '</b><small>runs on your server</small><i class="ck"></i></div>';
-          c.tools[i].classList.remove("on"); c.tools[i].classList.add("gone"); c.tools[i].querySelector(".t-rtag").textContent = "Cancelled";
-          [c.d, c.m].forEach(function (n) { n.textContent = RENT.length - 1 - i; n.classList.remove("t-bump"); void n.offsetWidth; n.classList.add("t-bump"); });
+        later(t + 1150, function () {
+          c.slots[i].innerHTML = '<div class="tp t-otool t-pop"><b>' + x[2] + '</b><small>no per-call fee</small><i class="ck"></i></div>';
+          c.done[i] = true;
+          c.tools[i].classList.remove("on"); c.tools[i].classList.add("gone"); c.tools[i].querySelector(".t-rtag").textContent = "Cut";
+          c.vd.textContent = APIS.length - 1 - i; bump(c.vd);
         });
       });
-      later(700 + RENT.length * 2000 + 2500, function () { demos._rebuild.loop(); });
+      later(2600 + APIS.length * 2400 + 2600, function () { demos._rebuild.loop(); });
     });
   };
 

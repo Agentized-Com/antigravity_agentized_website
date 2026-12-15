@@ -183,6 +183,19 @@
 .t-rc b{display:block;font-family:var(--t-serif);font-size:2rem;font-variant-numeric:tabular-nums;color:var(--t-ink)}
 .t-rc b.t-bump{display:block}
 
+/* 5b. costly APIs: systems -> paid APIs -> our replication */
+.t-sys{position:absolute;left:22px;top:50%;transform:translateY(-50%);width:200px;padding:14px 16px;display:flex;flex-direction:column;gap:4px}
+.t-sys > b{font-size:.86rem;margin-bottom:6px}
+.t-meter{border-top:1px dashed rgba(21,34,25,.14);padding-top:8px;margin-top:4px}
+.t-meter em{display:block;font-style:normal;font-family:var(--t-serif);font-size:1.6rem;font-variant-numeric:tabular-nums}
+.t-meter .pc{color:var(--t-orange)}
+.t-sys + .t-rent{left:calc(50% - 130px);width:270px}
+.t-own{width:270px}
+.t-req{position:absolute;left:0;top:0;width:12px;height:12px;border-radius:50%;background:var(--t-orange);box-shadow:0 3px 6px -2px rgba(21,34,25,.4);z-index:4;pointer-events:none}
+.t-req.ok{background:var(--t-green)}
+.t-coin{position:absolute;z-index:6;width:22px;height:22px;border-radius:50%;background:var(--t-amber);color:var(--t-ink);font-weight:800;font-size:.75rem;display:flex;align-items:center;justify-content:center;pointer-events:none;animation:tCoin .9s ease-out forwards}
+@keyframes tCoin{0%{opacity:0;transform:translateY(6px) scale(.6)}25%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-26px)}}
+
 /* 6. security: role -> its own AI -> only the folders it may open */
 .t-ppl{left:22px;width:210px;justify-content:center;gap:12px}
 .t-person{display:flex;align-items:center;gap:11px;padding:11px 13px;opacity:.55;transform:scale(.96);transition:opacity .35s,transform .45s var(--t-spring),box-shadow .35s}
@@ -234,7 +247,16 @@
   .t-acc{font-size:.62rem}
   .t-rent{left:12px;width:calc(50% - 18px);gap:8px}
   .t-own{right:12px;width:calc(50% - 18px);gap:8px}
-  .t-rmid{display:none}
+  .t-sys{left:12px;right:12px;top:12px;width:auto;transform:none;flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:9px 12px}
+  .t-sys > .t-lbl{display:none}
+  .t-sys > b{width:100%;margin:0;font-size:.76rem}
+  .t-meter{border:0;padding:0;margin:0;display:flex;align-items:baseline;gap:6px}
+  .t-meter em{font-size:1.05rem}
+  .t-sys + .t-rent{left:12px;width:calc(50% - 18px)}
+  .t-rent,.t-own{top:104px}
+  .t-col.t-rent > .t-lbl,.t-col.t-own > .t-lbl{height:3.2em;line-height:1.5;display:flex;align-items:flex-end}
+  .t-own .t-otool b{padding-right:22px}
+  .t-own{width:calc(50% - 18px)}
   .t-rtool,.t-otool,.t-oslot{min-height:62px}
   .t-rtool,.t-otool{padding:9px 10px}
   .t-rtool b,.t-otool b{font-size:.74rem;padding-right:4px}
