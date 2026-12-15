@@ -291,6 +291,7 @@
   /* ---------- 6. security: each role gets its own AI that only opens what that role may see ---------- */
   var LOCK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
   var DOC = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg>';
+  var PERSON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="4.2" fill="#fff"/><path d="M3.5 22c.6-4.6 4.1-7.4 8.5-7.4s7.9 2.8 8.5 7.4z" fill="#fff"/></svg>';
   var VAULT = ["Customers", "Calendar", "Policies", "Claims", "Payroll", "Financials"];
   var ROLES = [
     ["FD", "Front desk", "Scheduling", C.amber, [0, 1], "Show me this month's payroll", 4, false, "You don't have access to Payroll. I've let the owner know you asked."],
@@ -300,7 +301,7 @@
   demos.secure = function (stage) {
     return Demo(stage, function (s) {
       var ppl = el("div", "t-col t-ppl"), mid = el("div", "t-col t-sai"), vault = el("div", "t-vault");
-      ROLES.forEach(function (r) { ppl.appendChild(el("div", "tp t-person", '<span class="t-pav" style="background:' + r[3] + '">' + r[0] + '</span><span><b>' + r[1] + '</b><small>' + r[2] + "</small></span>")); });
+      ROLES.forEach(function (r) { ppl.appendChild(el("div", "tp t-person", '<span class="t-pav" style="background:' + r[3] + '">' + PERSON + '</span><span><b>' + r[1] + '</b><small>' + r[2] + "</small></span>")); });
       mid.innerHTML = '<div class="tp t-aicard"><span class="t-av">A</span><span><b>Agentized AI</b><small class="for"></small></span><span class="t-acc"></span></div><div class="t-sq"></div>';
       VAULT.forEach(function (v) { vault.appendChild(el("div", "t-vdoc", '<span class="fb"></span><span class="pp"></span><span class="ff"><b>' + v + '</b><span class="vs"></span></span>')); });
       s.appendChild(ppl); s.appendChild(mid); s.appendChild(vault);

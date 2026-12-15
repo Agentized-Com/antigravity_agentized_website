@@ -8,8 +8,10 @@
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var css = getComputedStyle(root);
   var C = {};
+  var CDEF = { paper: "#EFEFE6", panel: "#F8F7F1", ink: "#152219", ink2: "#3E4A42", ink3: "#6B7A70", line: "rgba(21,34,25,.12)", line2: "rgba(21,34,25,.22)", s1: "#2E7CD6", s2: "#00b894", s3: "#6a4ce2", s4: "#f2a600", good: "#0aac23", warn: "#fbb315", crit: "#dc3c3d", brand: "#17402C" };
   ["paper", "panel", "ink", "ink2", "ink3", "line", "line2", "s1", "s2", "s3", "s4", "good", "warn", "crit", "brand"].forEach(function (k) {
-    C[k] = css.getPropertyValue("--" + k).trim();
+    /* Safari can return empty values while the console is hidden, and a canvas keeps its last colour when given "" */
+    C[k] = css.getPropertyValue("--" + k).trim() || CDEF[k];
   });
   var SRC4 = [["Voicemail", C.s3], ["Email", C.s1], ["Text", C.s4], ["CRM note", C.s2], ["Policy & cases", C.brand]];
   var MONO = '"Archivo", system-ui, sans-serif';

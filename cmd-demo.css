@@ -341,3 +341,29 @@
 @media (prefers-reduced-motion: reduce){
   .cx *{animation:none!important;transition:none!important}
 }
+
+/* ---------- paper-card look, matching the platform tour ----------
+   greige stage, white cards with soft shadows, springy pops */
+.cx{background:#E6E5DA;background-image:none}
+.cx-top{background:#F8F7F1;color:var(--ink);box-shadow:0 1px 0 rgba(21,34,25,.08)}
+.cx-clock{color:var(--ink2)}
+.cx-tabs{background:#F8F7F1;border-bottom:0;padding:6px 14px 12px;gap:6px}
+.cx-tab{border-radius:999px;border:0;background:#fff;box-shadow:0 1px 0 rgba(21,34,25,.06);transition:transform .35s cubic-bezier(.34,1.56,.64,1),background .2s,color .2s}
+.cx-tab:hover{transform:translateY(-1px)}
+.cx-tab[aria-selected="true"]{background:var(--brand);color:#fff}
+.cx-body{padding:16px}
+.cx-card{background:#fff;border:0;border-radius:14px;box-shadow:0 2px 0 rgba(21,34,25,.05),0 14px 28px -14px rgba(21,34,25,.4)}
+.cx-card::before,.cx-card::after{display:none}
+.cx-pane.on{animation:none}
+.cx-pane.on .cx-card{animation:cxPop .55s cubic-bezier(.34,1.56,.64,1) both}
+.cx-pane.on .cx-card:nth-child(2){animation-delay:.06s}
+.cx-pane.on .cx-card:nth-child(3){animation-delay:.12s}
+.cx-pane.on .cx-card:nth-child(4){animation-delay:.18s}
+@keyframes cxPop{from{opacity:0;transform:translateY(14px) scale(.96) rotate(-.6deg)}}
+.cx-log li{animation:cxPop .45s cubic-bezier(.34,1.56,.64,1) both}
+.cx-m{animation:cxPop .45s cubic-bezier(.34,1.56,.64,1) both}
+.cx-m.a{border:0;background:#F8F7F1}
+.cx-toast{background:#fff;color:var(--ink);box-shadow:0 2px 0 rgba(21,34,25,.05),0 18px 36px -16px rgba(21,34,25,.5);animation:cxPop .5s cubic-bezier(.34,1.56,.64,1) both}
+.cx-out{border:0;background:#F8F7F1}
+.cx-seg{border:0;background:#F8F7F1;border-radius:999px;padding:3px}
+.cx-seg button{border-radius:999px}

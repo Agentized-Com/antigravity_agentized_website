@@ -193,7 +193,8 @@
 .t-person.on{opacity:1;transform:none;box-shadow:0 0 0 2px var(--t-green),0 14px 28px -14px rgba(21,34,25,.4)}
 .t-person b{display:block;font-size:.9rem}
 .t-person small{display:block;font-size:.72rem;color:var(--t-ink3)}
-.t-pav{flex:none;width:34px;height:34px;border-radius:50%;color:#fff;display:flex;align-items:center;justify-content:center;font-size:.72rem;font-weight:800;letter-spacing:.04em}
+.t-pav svg{width:100%;height:100%;display:block}
+.t-pav{overflow:hidden;flex:none;width:34px;height:34px;border-radius:50%;color:#fff;display:flex;align-items:center;justify-content:center;font-size:.72rem;font-weight:800;letter-spacing:.04em}
 .t-sai{left:256px;right:344px;justify-content:center;gap:10px}
 .t-aicard{display:flex;align-items:center;gap:10px;padding:12px 14px}
 .t-aicard b{display:block;font-size:.9rem}
