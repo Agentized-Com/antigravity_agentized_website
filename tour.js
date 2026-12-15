@@ -221,7 +221,7 @@
   /* pinned horizontal scroll, same pattern as the homepage playbook */
   var SLOW = 1.6;
   function desk() { return window.innerWidth > 880 && !reduced; }
-  function overflow() { return Math.max(track.scrollWidth - track.clientWidth, 0); }
+  function overflow() { var last = cards[cards.length - 1]; return Math.max(last.offsetLeft + last.offsetWidth / 2 - track.clientWidth / 2, 0); }
   function layout() {
     if (desk()) pin.style.height = "calc(150vh + " + (overflow() * SLOW) + "px)";
     else { pin.style.height = ""; track.style.transform = ""; cards.forEach(function (c) { c.classList.add("active"); }); }

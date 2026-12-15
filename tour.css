@@ -14,7 +14,7 @@
 .tour-sticky{position:sticky;top:0;min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:96px 0 34px}
 .tour-viewport{overflow:hidden}
 .tour{--t-cw:min(1120px, 88vw)}
-.tour-track{display:flex;gap:26px;padding:10px calc((100vw - var(--t-cw))/2) 24px;will-change:transform}
+.tour-track{display:flex;gap:26px;padding:10px calc((100% - var(--t-cw))/2) 24px;will-change:transform}
 .tour-card{flex:0 0 var(--t-cw);background:var(--t-cream);border-radius:24px;padding:30px 32px 32px;box-shadow:0 1px 0 rgba(21,34,25,.08),0 30px 60px -40px rgba(21,34,25,.45);opacity:.45;transform:scale(.985);transition:opacity .5s ease,transform .5s ease}
 .tour-card.active{opacity:1;transform:none}
 .tour-head{display:flex;align-items:baseline;gap:14px;margin-bottom:18px}
