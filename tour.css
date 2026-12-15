@@ -177,6 +177,8 @@
   .t-simv,.t-right,.t-tasks{width:auto;left:16px;right:16px;top:16px;bottom:16px;height:auto}
   .t-tasks{overflow:hidden}
   .t-tasks .t-task:not(:last-child){display:none}
+  .t-paper{overflow:hidden}
+  .t-paper .t-ln.g,.t-paper .t-ln.g ~ .t-ln{display:none}
   .t-chead{z-index:2;background:#F1F1EB;border-radius:16px 16px 0 0}
   .tour-end{min-height:240px}
   /* live: tidy source list beside the database */
