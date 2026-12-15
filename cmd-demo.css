@@ -280,7 +280,7 @@
   .cx-card.cx-fill{display:flex;flex-direction:column}
   .cx-fill > .cx-grow{flex:1 1 0}
   .cx-ai .cx-chat{height:auto}
-  .cx-msgs,.cx-trans{min-height:0}
+  .cx-msgs,.cx-trans{flex:1 1 0;min-height:0;contain:size}
 }
 @media (max-width:1000px){
   .cx-live-top,.cx-perf,.cx-db,.cx-ai,.cx-rt,.cx-save{grid-template-columns:minmax(0,1fr)}
