@@ -178,16 +178,30 @@
   .t-tasks{overflow:hidden}
   .t-chead{z-index:2;background:#F1F1EB;border-radius:16px 16px 0 0}
   .tour-end{min-height:240px}
-  .t-srcs{left:12px;width:120px}
-  .t-src{font-size:.72rem;padding:6px 8px}
+  /* live: tidy source list beside the database */
+  .t-srcs{left:16px;width:136px;justify-content:center;gap:10px}
+  .t-src{font-size:.76rem;padding:8px 10px}
   .t-log{display:none}
-  .t-db{left:auto;right:18%;transform:translate(0,-56%)}
-  .t-inbox{width:auto;right:16px;top:16px;bottom:auto;height:34%;overflow:hidden}
-  .t-inbox .tp:nth-child(n+3){display:none}
-  .t-reader{left:16px;right:16px;top:44%}
-  .t-bins{width:auto;left:16px;top:auto;height:26%}
-  .t-schema{width:auto;right:16px;bottom:52%}
-  .t-res{width:auto;left:16px;top:52%}
+  .t-db{left:auto;right:12%;transform:translate(0,-56%)}
+  /* simulator: labels on one line */
+  .t-simv{padding:16px}
+  .t-tile .t-lbl{font-size:.56rem;letter-spacing:.06em;white-space:nowrap}
+  .t-tile b{font-size:1.2rem}
+  /* sorting: message being read on top, four buckets below */
+  .t-inbox{display:none}
+  .t-reader{left:16px;right:16px;top:16px;transform:none}
+  .t-reader .tp{font-size:.95rem}
+  .t-bins{width:auto;left:16px;right:16px;top:auto;bottom:16px;grid-auto-rows:auto;gap:8px}
+  .t-bin{flex-direction:row;align-items:center;padding:10px 12px}
+  .t-bin b{font-size:.78rem}
+  .t-bin em{font-size:1.3rem}
+  /* database: question, then the result rows */
+  .t-q{left:16px;right:16px;top:16px;font-size:.9rem}
+  .t-schema{display:none}
+  .t-res{width:auto;left:16px;right:16px;top:auto;bottom:16px;height:calc(100% - 128px);padding:12px 14px}
+  .t-res th:nth-child(2),.t-res td:nth-child(2){display:none}
+  .t-res td{padding:9px 8px 9px 0;font-size:.82rem}
+  .t-res th{padding-right:8px}
 }
 @media (prefers-reduced-motion: reduce){
   .tour *{animation:none!important;transition:none!important}
