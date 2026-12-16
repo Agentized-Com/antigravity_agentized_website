@@ -37,6 +37,10 @@
       "destination": "/api/submissions?op=quote"
     },
     {
+      "source": "/api/lead",
+      "destination": "/api/submissions?op=lead"
+    },
+    {
       "source": "/api/subscribe",
       "destination": "/api/submissions?op=subscribe"
     },

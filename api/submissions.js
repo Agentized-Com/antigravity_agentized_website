@@ -7,6 +7,7 @@ import { QuoteError, submitQuote } from "../lib/quote.js";
 import { SubscribeError, subscribe } from "../lib/subscribe.js";
 import { ScorecardError, scorecardDone } from "../lib/scorecard.js";
 import { QuizError, emailQuizReport, submitQuiz } from "../lib/quiz.js";
+import { LeadError, submitLead } from "../lib/lead.js";
 // POST /api/quote-request (vercel.json rewrites it here with ?op=quote): see lib/quote.js. Kept in this function so the site
 // does not need another serverless function.
 
@@ -77,11 +78,28 @@ async function quizReportOp() {
   }
 }
 
+// POST /api/lead (vercel.json rewrites it here with ?op=lead): the site's lead forms, see lib/lead.js. Browser form posts
+// get a redirect to the thank-you page.
+async function leadOp(request) {
+  const fail = (status, error) => new Response(error, { status, headers: { "content-type": "text/plain; charset=utf-8" } });
+  if (request.method !== "POST") return fail(405, "Use POST.");
+  try {
+    const ip = (request.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "unknown";
+    await submitLead(await request.text(), { ip, store, mailer });
+    return new Response(null, { status: 303, headers: { location: "/thanks.html" } });
+  } catch (err) {
+    if (err instanceof LeadError) return fail(err.status, err.message);
+    console.error(err);
+    return fail(502, "Could not send the form right now. Please email cole@agentized.com.");
+  }
+}
+
 export default {
   async fetch(request) {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
     if (new URL(request.url).searchParams.get("op") === "quote") return quote(request);
     if (new URL(request.url).searchParams.get("op") === "subscribe") return subscribeOp(request);
+    if (new URL(request.url).searchParams.get("op") === "lead") return leadOp(request);
     if (new URL(request.url).searchParams.get("op") === "scorecard") return scorecardOp(request);
     if (new URL(request.url).searchParams.get("op") === "quiz") return quizOp(request);
     if (new URL(request.url).searchParams.get("op") === "quizreport") return quizReportOp();
