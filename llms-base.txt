@@ -25,7 +25,7 @@ Key facts:
 - [Request a quote](https://www.agentized.com/contact#quote): Send a short scope; Mark Fidelman or Jas Dhillon replies with a quote.
 - [Services as JSON](https://www.agentized.com/services.json): The five engagements, durations, fit criteria, the application fields and the quote-request fields, for AI agents.
 - [Agentic Value Assessment](https://www.agentized.com/assessment): The paid 4–6 week diagnostic: stages, fit criteria, application, and an FAQ.
-- [Agentized Command](https://www.agentized.com/platform): The dashboard Agentized clients use to run their agents; tracks cost, owner, approvals and ROI for every agent.
+- [Agentized Command](https://www.agentized.com/solutions): The dashboard Agentized clients use to run their agents; tracks cost, owner, approvals and ROI for every agent.
 - [Governance](https://www.agentized.com/governance): Authority, access, evaluation, human escalation and audit for agentic AI.
 - [Results standard](https://www.agentized.com/consulting#results): How Agentized separates expected value from realized value; no case studies are published yet.
 

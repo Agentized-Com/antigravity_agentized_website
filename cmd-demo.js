@@ -1,4 +1,4 @@
-/* Agentized Command, interactive sample console for /platform.
+/* Agentized Command, interactive sample console for /solutions.
    Everything here is made up and labelled as a sample. One simulated "fountain" of
    sources feeds the Live charts, the database counts, the performance data and the AI. */
 (function () {
