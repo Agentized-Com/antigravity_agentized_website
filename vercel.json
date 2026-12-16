@@ -173,7 +173,12 @@
       "statusCode": 301
     },
     {
-      "source": "/([Pp][Ll][Aa][Tt][Ff][Oo][Rr][Mm](\\.html)?/?)",
+      "source": "/([Pp][Ll][Aa][Tt][Ff][Oo][Rr][Mm]/?)",
+      "destination": "/solutions",
+      "statusCode": 301
+    },
+    {
+      "source": "/platform.html",
       "destination": "/solutions",
       "statusCode": 301
     },
