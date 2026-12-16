@@ -256,7 +256,7 @@
 
   /* ---------- 5b. costly APIs: a yearly balance sheet that falls to $0 as each API becomes an on-prem program ---------- */
   var SRV = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></svg>';
-  var APIS = [["Pingwave", "SMS API", "Your texting program", 14400, C.violet], ["Mailcrate", "Email API", "Your email program", 6000, C.blue], ["Chartmint", "Reporting API", "Your reporting program", 9600, C.pink], ["Locatr", "Address lookup API", "Your address program", 4800, C.aqua]];
+  var APIS = [["Pingwave", "SMS API", "Your texting program", 14400, C.violet], ["Nitrosend", "Email API", "Your email program", 6000, C.blue], ["Chartmint", "Reporting API", "Your reporting program", 9600, C.pink], ["Locatr", "Address lookup API", "Your address program", 4800, C.aqua]];
   function usd(n) { return "$" + Math.round(n).toLocaleString("en-US"); }
   demos.rebuild = function (stage) {
     return Demo(stage, function (s) {
