@@ -10,10 +10,10 @@ header.site-nav {
 .site-nav .nav-in { max-width: 1280px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; gap: 28px; }
 .site-nav .logo { display: inline-flex; align-items: center; text-decoration: none; line-height: 0; flex: none; }
 .site-nav .logo img { height: 32px; width: auto; display: block; max-width: none; }
-.site-nav nav.links { display: flex; gap: 30px; margin-left: auto; align-items: center; }
+.site-nav nav.links { display: flex; gap: 22px; margin-left: auto; align-items: center; }
 .site-nav nav.links a {
     color: inherit; text-decoration: none; font-size: .92rem; font-weight: 600; opacity: .92;
-    display: inline-flex; align-items: center; min-height: 2.25rem; padding: 0; border: 0;
+    display: inline-flex; align-items: center; min-height: 2.25rem; padding: 0; border: 0; white-space: nowrap;
 }
 .site-nav nav.links a:hover { opacity: 1; }
 .site-nav .car { font-size: .65rem; margin-left: 5px; opacity: .7; }

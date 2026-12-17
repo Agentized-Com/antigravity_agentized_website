@@ -8,6 +8,7 @@ import { SubscribeError, subscribe } from "../lib/subscribe.js";
 import { ScorecardError, scorecardDone } from "../lib/scorecard.js";
 import { QuizError, emailQuizReport, submitQuiz } from "../lib/quiz.js";
 import { LeadError, submitLead } from "../lib/lead.js";
+import { ReadinessError, submitReadiness } from "../lib/readiness.js";
 // POST /api/quote-request (vercel.json rewrites it here with ?op=quote): see lib/quote.js. Kept in this function so the site
 // does not need another serverless function.
 
@@ -94,12 +95,26 @@ async function leadOp(request) {
   }
 }
 
+// POST /api/agent-readiness (vercel.json rewrites it here with ?op=readiness): see lib/readiness.js. JSON in, JSON out.
+async function readinessOp(request) {
+  if (request.method !== "POST") return json({ ok: false, message: "Use POST." }, 405);
+  try {
+    const ip = (request.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "unknown";
+    return json(await submitReadiness(await request.text(), { ip, store, mailer }));
+  } catch (err) {
+    if (err instanceof ReadinessError) return json({ ok: false, message: err.message, ...(err.errors ? { errors: err.errors } : {}) }, err.status);
+    console.error(err);
+    return json({ ok: false, message: "Could not send the request." }, 502);
+  }
+}
+
 export default {
   async fetch(request) {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
     if (new URL(request.url).searchParams.get("op") === "quote") return quote(request);
     if (new URL(request.url).searchParams.get("op") === "subscribe") return subscribeOp(request);
     if (new URL(request.url).searchParams.get("op") === "lead") return leadOp(request);
+    if (new URL(request.url).searchParams.get("op") === "readiness") return readinessOp(request);
     if (new URL(request.url).searchParams.get("op") === "scorecard") return scorecardOp(request);
     if (new URL(request.url).searchParams.get("op") === "quiz") return quizOp(request);
     if (new URL(request.url).searchParams.get("op") === "quizreport") return quizReportOp();

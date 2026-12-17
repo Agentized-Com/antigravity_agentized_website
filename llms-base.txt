@@ -26,6 +26,7 @@ Key facts:
 - [Services as JSON](https://www.agentized.com/services.json): The five engagements, durations, fit criteria, the application fields and the quote-request fields, for AI agents.
 - [Agentic Value Assessment](https://www.agentized.com/assessment): The paid 4–6 week diagnostic: stages, fit criteria, application, and an FAQ.
 - [Agentized Command](https://www.agentized.com/solutions): The dashboard Agentized clients use to run their agents; tracks cost, owner, approvals and ROI for every agent.
+- [Agent Readiness Score](https://www.agentized.com/agent-readiness): Free 0–100 score for whether AI agents can find, read and recommend a company: technical readiness (45 points), on-site AEO/GEO content (25) and live visibility in ChatGPT, Claude and Gemini (30).
 - [Governance](https://www.agentized.com/governance): Authority, access, evaluation, human escalation and audit for agentic AI.
 - [Results standard](https://www.agentized.com/consulting#results): How Agentized separates expected value from realized value; no case studies are published yet.
 

@@ -41,6 +41,14 @@
       "destination": "/api/submissions?op=lead"
     },
     {
+      "source": "/api/agent-readiness",
+      "destination": "/api/submissions?op=readiness"
+    },
+    {
+      "source": "/agent-readiness",
+      "destination": "/agent-readiness.html"
+    },
+    {
       "source": "/api/subscribe",
       "destination": "/api/submissions?op=subscribe"
     },
@@ -180,6 +188,16 @@
     {
       "source": "/solutions.html",
       "destination": "/solutions",
+      "statusCode": 301
+    },
+    {
+      "source": "/agent-readiness.html",
+      "destination": "/agent-readiness",
+      "statusCode": 301
+    },
+    {
+      "source": "/agent-readiness/",
+      "destination": "/agent-readiness",
       "statusCode": 301
     },
     {
