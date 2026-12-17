@@ -4,9 +4,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Agentic Solutions | Agentized</title>
+    <title>Agentized Command | AI Agent Governance and Value Management</title>
     <meta name="description"
-        content="Agentic AI is not a department. It is a way to redesign how revenue is generated, how work is delivered and how decisions move through the company.">
+        content="Agentized Command puts your data, your AI agents and the tools you own in one dashboard: live data, agents that do the work, projections, search, sorting and role-based access.">
     <link rel="canonical" href="https://www.agentized.com/solutions">
 
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
@@ -17,12 +17,12 @@
 
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://www.agentized.com/solutions">
-    <meta property="og:title" content="Agentic Solutions | Agentized">
-    <meta property="og:description" content="Agentic AI is not a department. It is a way to redesign how revenue is generated, how work is delivered and how decisions move through the company.">
+    <meta property="og:title" content="Agentized Command | AI Agent Governance and Value Management">
+    <meta property="og:description" content="Agentized Command puts your data, your AI agents and the tools you own in one dashboard: live data, agents that do the work, projections, search, sorting and role-based access.">
     <meta property="og:image" content="https://www.agentized.com/og-image.png">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Agentic Solutions | Agentized">
-    <meta name="twitter:description" content="Agentic AI is not a department. It is a way to redesign how revenue is generated, how work is delivered and how decisions move through the company.">
+    <meta name="twitter:title" content="Agentized Command | AI Agent Governance and Value Management">
+    <meta name="twitter:description" content="Agentized Command puts your data, your AI agents and the tools you own in one dashboard: live data, agents that do the work, projections, search, sorting and role-based access.">
     <meta name="twitter:image" content="https://www.agentized.com/og-image.png">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -30,6 +30,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;1,8..60,400;1,8..60,500&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css?v=71">
     <link rel="stylesheet" href="/chrome.css?v=4">
+    <link rel="stylesheet" href="/cmd-demo.css?v=22">
+    <link rel="stylesheet" href="/tour.css?v=31">
 </head>
 
 <body class="hp">
@@ -63,197 +65,110 @@
       </div>
     </header>
 
-    <header class="page-hero bg-warm">
+    <!-- In use with clients, per Mark's approved claim (Nov 10, 2026) -->
+    <header class="page-hero bg-midnight">
         <div class="container-narrow">
-            <h1 style="font-size: clamp(2.1rem, 3.8vw, 3.2rem);">Start with the result the business needs.</h1>
-            <p class="lead" style="margin-bottom: var(--space-6);">Agentic AI is not a department. It is a way to
-                redesign how revenue is generated, how work is delivered and how decisions move through the
-                company.</p>
+            <h1 style="font-size: clamp(2.1rem, 3.8vw, 3.2rem);">One dashboard for your data, your AI agents and the tools you own.</h1>
+            <p class="lead" style="margin-bottom: var(--space-4);">Agentized Command brings your phone system, inbox, CRM
+                and forms into one database you own. On top of it, AI agents carry out tasks, answer messy questions
+                with their sources, sort what comes in, and run what-if projections.</p>
+            <p class="lead" style="margin-bottom: var(--space-6);">We rebuild the dashboards and APIs you rent so you
+                stop paying for them, and give each person access that matches their role.</p>
             <div class="cta-row">
-                <a href="#outcomes" class="btn btn-primary">Identify Priority Workflows</a>
+                <a href="/contact#partnership" class="btn btn-primary">Discuss a Design Partnership</a>
                 <a href="/quiz" class="btn btn-secondary">Take the Quiz</a>
             </div>
+            <p class="mono" style="margin-top: var(--space-6);">In use with Agentized clients today</p>
         </div>
     </header>
 
-    <section class="section bg-white" id="outcomes" data-reveal>
-        <div class="container-narrow">
-            <div class="oc-grid">
-                <article class="oc dark">
-                    <div class="oc-top"><span class="oc-tag">Grow revenue</span></div>
-                    <h3 class="oc-statement">Put more intelligence, context and personalization into every customer motion.</h3>
-                    <div class="oc-foot"><a class="oc-chip" href="#revenue">See Revenue Workflows &rarr;</a></div>
-                </article>
-                <article class="oc">
-                    <div class="oc-top"><span class="oc-tag">Increase margin and capacity</span></div>
-                    <h3 class="oc-statement">Remove repetitive work, reduce cost per outcome and return capacity to the business.</h3>
-                    <div class="oc-foot"><a class="oc-chip" href="#margin-capacity">See Operations Workflows &rarr;</a></div>
-                </article>
-                <article class="oc">
-                    <div class="oc-top"><span class="oc-tag">Move faster</span></div>
-                    <h3 class="oc-statement">Compress the time between insight, decision and delivery.</h3>
-                    <div class="oc-foot"><a class="oc-chip" href="#speed-delivery">See Execution Workflows &rarr;</a></div>
-                </article>
+
+    <section class="tour" aria-label="Agentized Command, feature by feature">
+        <div class="tour-pin" id="tourPin">
+            <div class="tour-sticky">
+                <div class="tour-viewport">
+                    <div class="tour-track" id="tourTrack">
+                        <article class="tour-card" data-k="live"><div class="tour-head"><h3>See your data stream live</h3></div><div class="tour-stage" role="img" aria-label="Sample animation: records from six sources flow into your own database and appear in a write log."></div></article>
+                        <article class="tour-card" data-k="tasks"><div class="tour-head"><h3>Give the agent any task, and it will execute</h3></div><div class="tour-stage" role="img" aria-label="Sample animation: the agent is asked to text customers renewing next week, drafts and sends 30 reminders after approval, then books a call and emails a monthly report."></div></article>
+                        <article class="tour-card" data-k="sim"><div class="tour-head"><h3>Simulate significant changes with one question</h3></div><div class="tour-stage" role="img" aria-label="Sample animation: asking what happens if four agents are hired moves the simulator and updates the profit forecast."></div></article>
+                        <article class="tour-card" data-k="search"><div class="tour-head"><h3>Find answers to messy questions with full transparency</h3></div><div class="tour-stage" role="img" aria-label="Sample animation: the AI finds related records by meaning, reads each one and the policy guide, then answers with its sources."></div></article>
+                        <article class="tour-card" data-k="sort"><div class="tour-head"><h3>See how your AI organizes documents</h3></div><div class="tour-stage" role="img" aria-label="Sample animation: messy texts, voicemails and scans are read, labelled and filed into the right queue."></div></article>
+                        <article class="tour-card" data-k="db"><div class="tour-head"><h3>Access all of your organized data</h3></div><div class="tour-stage" role="img" aria-label="Sample animation: a plain-English question joins the customers, policies and claims tables and returns matching rows."></div></article>
+                        <article class="tour-card" data-k="rebuild"><div class="tour-head"><h3>Cut reliance on costly APIs</h3></div><div class="tour-stage" role="img" aria-label="Sample animation with made-up figures: a balance sheet lists four paid APIs and their yearly cost. One by one, each API is rebuilt as a program on your own server, its line drops to zero, and the total falls to zero."></div></article>
+                        <article class="tour-card" data-k="secure"><div class="tour-head"><h3>Each person given authentication relevant to their role</h3></div><div class="tour-stage" role="img" aria-label="Sample animation: the front desk, a sales agent and the owner each get their own AI. Each AI opens only the folders that role may see, and refuses requests outside it."></div></article>
+                        <article class="tour-card tour-end" data-k="end"><h3>All in one dashboard</h3><button type="button" class="btn btn-orange tour-see" id="tourSee">See example</button></article>
+                    </div>
+                </div>
+                <div class="tour-bar"><i id="tourBar"></i></div>
             </div>
-            <p class="lead" style="margin-top: var(--space-6);">The strongest opportunity is rarely the task that is
-                easiest to automate. It is the workflow where a better operating design creates meaningful economic
+        </div>
+    </section>
+
+    <section class="section bg-ink cx-sec" id="cxSec">
+        <div class="container" style="max-width: 1560px;">
+            <div class="cx" id="cx"><noscript><p style="padding:24px">The interactive sample of Agentized Command needs JavaScript.</p></noscript></div>
+            <p class="diagram-caption" style="color: rgba(247,245,240,0.5); margin-top: var(--space-3);">Sample view. Not client data. Switch tabs, ask the on-site model a what-if, or play the sample call.</p>
+        </div>
+    </section>
+
+    <section class="section bg-warm" data-reveal>
+        <div class="container-narrow">
+            <h2>As companies deploy more agents, ownership gets harder to see.</h2>
+            <p class="lead">As companies deploy more agents across more systems, leaders need a clear view of what
+                those agents are doing, what they cost, who is accountable and whether they are producing business
                 value.</p>
+            <p class="lead">AGENT SHOCK calls each agent's file its Boat Papers. Agentized Command is where every
+                boat's papers live in one place, instead of scattered across whichever team stood the agent up.</p>
         </div>
     </section>
 
-
-    <section class="section bg-warm" data-reveal>
-        <div class="container">
-            <h2 style="margin-bottom: var(--space-6);">Where agentic systems create value today.</h2>
-            <div style="overflow-x: auto;">
-                <table style="width: 100%; border-collapse: collapse; min-width: 640px;">
-                    <thead>
-                        <tr style="background: var(--agentized-ink); color: var(--white); text-align: left;">
-                            <th style="padding: 14px 18px; font-size: 0.85rem;">Revenue</th>
-                            <th style="padding: 14px 18px; font-size: 0.85rem;">Margin and capacity</th>
-                            <th style="padding: 14px 18px; font-size: 0.85rem;">Speed and delivery</th>
-                        </tr>
-                    </thead>
-                    <tbody style="background: var(--white);">
-                        <tr><td style="padding: 12px 18px; border-bottom: 1px solid rgba(23,32,42,0.08);">Account research</td><td style="padding: 12px 18px; border-bottom: 1px solid rgba(23,32,42,0.08);">Customer support</td><td style="padding: 12px 18px; border-bottom: 1px solid rgba(23,32,42,0.08);">Customer onboarding</td></tr>
-                        <tr><td style="padding: 12px 18px; border-bottom: 1px solid rgba(23,32,42,0.08);">Lead qualification</td><td style="padding: 12px 18px; border-bottom: 1px solid rgba(23,32,42,0.08);">Finance and reporting</td><td style="padding: 12px 18px; border-bottom: 1px solid rgba(23,32,42,0.08);">Research and analysis</td></tr>
-                        <tr><td style="padding: 12px 18px; border-bottom: 1px solid rgba(23,32,42,0.08);">Sales personalization</td><td style="padding: 12px 18px; border-bottom: 1px solid rgba(23,32,42,0.08);">Document processing</td><td style="padding: 12px 18px; border-bottom: 1px solid rgba(23,32,42,0.08);">Product development</td></tr>
-                        <tr><td style="padding: 12px 18px; border-bottom: 1px solid rgba(23,32,42,0.08);">Proposal creation</td><td style="padding: 12px 18px; border-bottom: 1px solid rgba(23,32,42,0.08);">Internal knowledge</td><td style="padding: 12px 18px; border-bottom: 1px solid rgba(23,32,42,0.08);">Campaign production</td></tr>
-                        <tr><td style="padding: 12px 18px; border-bottom: 1px solid rgba(23,32,42,0.08);">Pipeline intelligence</td><td style="padding: 12px 18px; border-bottom: 1px solid rgba(23,32,42,0.08);">Procurement</td><td style="padding: 12px 18px; border-bottom: 1px solid rgba(23,32,42,0.08);">Approvals and routing</td></tr>
-                        <tr><td style="padding: 12px 18px;">Customer expansion</td><td style="padding: 12px 18px;">Quality assurance</td><td style="padding: 12px 18px;">Executive reporting</td></tr>
-                    </tbody>
-                </table>
+    <section class="section bg-white" data-reveal>
+        <div class="container-narrow">
+            <h2>What Agentized Command does.</h2>
+            <div class="layer-list" style="margin-top: var(--space-5);">
+                <div class="layer-item"><span class="layer-num">01</span><div><strong>Agent registry</strong><span>Every agent, what it does, and the tasks it carried out today.</span></div></div>
+                <div class="layer-item"><span class="layer-num">02</span><div><strong>Workflow map</strong><span>Where your data comes from, where it goes, and how each incoming message is sorted.</span></div></div>
+                <div class="layer-item"><span class="layer-num">03</span><div><strong>Human approvals</strong><span>Drafts wait for your OK before anything goes out to a customer.</span></div></div>
+                <div class="layer-item"><span class="layer-num">04</span><div><strong>Governance</strong><span>Each role&#8217;s AI opens only the folders that role may see, with a log of every request.</span></div></div>
+                <div class="layer-item"><span class="layer-num">05</span><div><strong>Value and cost</strong><span>What the AI costs to run, what it saves, and which paid APIs now run on your own server.</span></div></div>
+                <div class="layer-item"><span class="layer-num">06</span><div><strong>Model and vendor visibility</strong><span>The on-site models, the vendors you still rely on, and what each one costs.</span></div></div>
             </div>
-        </div>
-    </section>
-
-    <section class="section bg-warm" id="revenue" data-reveal>
-        <div class="container-narrow">
-            <h2 style="font-size: clamp(2.1rem, 3.8vw, 3.2rem);">More intelligence in every customer motion.</h2>
-            <p class="lead" style="margin-bottom: var(--space-6);">Agentized redesigns revenue workflows so agents
-                can research, qualify, personalize, assemble and monitor at machine speed while people retain
-                control of judgment, relationships, pricing and exceptions.</p>
-            <a href="/quiz" class="btn btn-primary">Take the Quiz</a>
-        </div>
-    </section>
-
-    <section class="section bg-white" data-reveal>
-        <div class="container-narrow">
-            <p class="lead">Account intelligence, lead qualification, sales personalization, proposal production,
-                pipeline intelligence, customer expansion, retention and market monitoring.</p>
-        </div>
-    </section>
-
-    <section class="section bg-cool" data-reveal>
-        <div class="container">
-            <img src="Images/diagram-grow-revenue-workflow-detailed_EXCELLENT.png" alt="Agentic revenue workflow: market intelligence, account research, personas and messaging, sales engagement, proposal and customer success agents, with human approval on strategic review, pricing and final approval." style="width: 100%; border-radius: var(--radius-lg); border: 1px solid rgba(23,32,42,0.08);">
-            <p class="diagram-caption" style="color: var(--slate); margin-top: var(--space-3);">Illustrative workflow, not client data</p>
+            <p class="hint" style="margin-top: var(--space-5);">We set it up for each client as part of our engagement.</p>
         </div>
     </section>
 
     <section class="section bg-warm" data-reveal>
         <div class="container-narrow">
-            <p class="lead" style="margin-bottom: var(--space-6);">A sales representative should not spend hours
-                assembling account context, searching internal knowledge, rebuilding a standard proposal or chasing
-                routine follow-up. Agents can prepare the work. People decide how to use it.</p>
-            <p class="lead">Qualified pipeline, conversion, sales cycle, proposal cycle time, win rate, expansion,
-                retention, representative capacity and cost of acquisition.</p>
-        </div>
-    </section>
-
-    <section class="section bg-white" data-reveal>
-        <div class="container-narrow">
-            <h2 style="margin-bottom: var(--space-5);">Human-agent design.</h2>
-            <div class="layer-list">
-                <div class="layer-item"><span class="layer-num">01</span><div><strong>Objective</strong><span>Revenue leader defines the account segment, offer, commercial boundaries and success measure.</span></div></div>
-                <div class="layer-item"><span class="layer-num">02</span><div><strong>Research</strong><span>Agent gathers approved internal and external account intelligence.</span></div></div>
-                <div class="layer-item"><span class="layer-num">03</span><div><strong>Personalization</strong><span>Agent drafts the narrative, outreach or proposal using approved claims and templates.</span></div></div>
-                <div class="layer-item"><span class="layer-num">04</span><div><strong>Commercial review</strong><span>Human owner reviews pricing, exceptions, brand and relationship context.</span></div></div>
-                <div class="layer-item"><span class="layer-num">05</span><div><strong>Execution</strong><span>Agent routes, records and follows up within policy.</span></div></div>
-                <div class="layer-item"><span class="layer-num">06</span><div><strong>Measurement</strong><span>Revenue operations reviews conversion, cycle time, quality and cost.</span></div></div>
+            <h2>What Command runs on.</h2>
+            <p class="lead">Command is the view. Underneath it is the work we build for each client, on systems they own and tools their team already knows.</p>
+            <div class="layer-list" style="margin-top: var(--space-5);">
+                <div class="layer-item"><span class="layer-num">01</span><div><strong>Your own data</strong><span>Vendor data moved into a database you own, with the CRM cleaned up.</span></div></div>
+                <div class="layer-item"><span class="layer-num">02</span><div><strong>Dashboards and scoreboards</strong><span>Team dashboards and live office leaderboards running on your own numbers.</span></div></div>
+                <div class="layer-item"><span class="layer-num">03</span><div><strong>Measurement</strong><span>A baseline model of what drives your results, with every change tested against it.</span></div></div>
+                <div class="layer-item"><span class="layer-num">04</span><div><strong>On-site AI</strong><span>Right-sized open models on a computer in your office. Client data stays in-house, with no per-call bill.</span></div></div>
+                <div class="layer-item"><span class="layer-num">05</span><div><strong>Live-call reference</strong><span>Your policies and sales playbooks, searchable by AI while staff are on calls.</span></div></div>
+                <div class="layer-item"><span class="layer-num">06</span><div><strong>Owned outreach</strong><span>Texting and social posting on your own systems, queued and approved in Command.</span></div></div>
+                <div class="layer-item"><span class="layer-num">07</span><div><strong>Referral programs</strong><span>Tracked links, verified sign-ups, fraud checks and privacy and texting rules built in.</span></div></div>
             </div>
-        </div>
-    </section>
-
-    <section class="section bg-warm" id="margin-capacity" data-reveal>
-        <div class="container-narrow">
-            <h2 style="font-size: clamp(2.1rem, 3.8vw, 3.2rem);">Increase capacity without adding cost at the same
-                rate.</h2>
-            <p class="lead" style="margin-bottom: var(--space-6);">Agentized redesigns repeatable knowledge work so
-                agents can classify, retrieve, draft, reconcile, route and monitor while people handle judgment,
-                complex exceptions and accountability.</p>
-            <a href="/quiz" class="btn btn-primary">Take the Quiz</a>
-        </div>
-    </section>
-
-    <section class="section bg-white" data-reveal>
-        <div class="container-narrow">
-            <p class="lead">Customer support, finance, reporting, document processing, internal knowledge,
-                procurement, human resources, quality assurance and repetitive service delivery.</p>
-        </div>
-    </section>
-
-    <section class="section bg-cool" data-reveal>
-        <div class="container">
-            <img src="Images/diagram-margin-capacity-workflow-detailed_EXCELLENT.png" alt="Agentic operations workflow: classification, research, processing and QA agents feed a reporting agent, with human exception handling for low-confidence cases." style="width: 100%; border-radius: var(--radius-lg); border: 1px solid rgba(23,32,42,0.08);">
-            <p class="diagram-caption" style="color: var(--slate); margin-top: var(--space-3);">Illustrative workflow, not client data</p>
-        </div>
-    </section>
-
-    <section class="section bg-warm" data-reveal>
-        <div class="container-narrow">
-            <p class="lead" style="margin-bottom: var(--space-6);">Saved hours create value only when the company
-                uses them to serve more customers, improve quality, shorten response time, reduce overtime or
-                complete work that was previously left undone.</p>
-            <p class="lead">Cost per case, throughput, backlog, response time, error rate, rework, overtime, service
-                level, employee time returned and realized financial impact.</p>
-        </div>
-    </section>
-
-    <section class="section bg-warm" id="speed-delivery" data-reveal>
-        <div class="container-narrow">
-            <h2 style="font-size: clamp(2.1rem, 3.8vw, 3.2rem);">Compress the time between decision and delivery.</h2>
-            <p class="lead" style="margin-bottom: var(--space-6);">Agentized redesigns workflows where coordination,
-                research, approvals and handoffs create more delay than the work itself.</p>
-            <a href="/quiz" class="btn btn-primary">Take the Quiz</a>
-        </div>
-    </section>
-
-    <section class="section bg-white" data-reveal>
-        <div class="container-narrow">
-            <p class="lead">Customer onboarding, product development, market research, campaign production,
-                executive reporting, project delivery, approvals, competitive monitoring and decision support.</p>
         </div>
     </section>
 
     <section class="section bg-cool" data-reveal>
         <div class="container-narrow">
-            <p class="lead" style="margin-bottom: var(--space-6);">Agents can maintain context across systems,
-                prepare the next action, identify missing inputs, route approvals and surface exceptions. People set
-                priorities, make consequential decisions and resolve ambiguity.</p>
-            <p class="lead">Cycle time, time to decision, time to launch, time to quote, onboarding duration,
-                approval latency, delivery predictability and right-first-time quality.</p>
-        </div>
-    </section>
-
-    <section class="section bg-warm" data-reveal>
-        <div class="container-narrow">
-            <h2 style="margin-bottom: var(--space-5);">Sequential handoffs become parallel work.</h2>
-            <div class="layer-list">
-                <div class="layer-item"><span class="layer-num">→</span><div><strong>Traditional (sequential)</strong><span>Research, meeting, draft, review, revision, approval, delivery — each step waits on the last.</span></div></div>
-                <div class="layer-item"><span class="layer-num">⇉</span><div><strong>Agentized (parallel)</strong><span>Research, drafting, analysis and preparation agents work in parallel, converge on a human decision, then move directly to delivery.</span></div></div>
-            </div>
+            <h2>It doesn't replace your agent builders, automation platforms or enterprise applications.</h2>
+            <p class="lead">It connects them. One view shows which business workflow each agent serves, who owns the
+                outcome, what authority the agent has, what it costs, and whether the result reached the P&amp;L.</p>
         </div>
     </section>
 
     <section class="section bg-ink text-center" data-reveal>
         <div class="container-narrow">
-            <h2>Not sure where to start?</h2>
-            <p class="lead" style="margin: 0 auto var(--space-6);">An Agentic Value Assessment identifies and
-                prioritizes the workflows with the strongest economic case.</p>
+            <h2>Command is available to Agentized clients.</h2>
+            <p class="lead" style="margin: 0 auto var(--space-6);">Most clients start with a paid Agentic Value
+                Assessment, then a 90-day pilot.</p>
             <div class="cta-row" style="justify-content: center;">
-                <a href="/assessment" class="btn btn-primary">Apply for an Agentic Value Assessment</a>
-                <a href="/quiz" class="btn btn-secondary">Take the Quiz</a>
+                <a href="/contact#partnership" class="btn btn-primary">Discuss a Design Partnership</a>
+                <a href="/consulting" class="btn btn-secondary">Review Our Consulting Approach</a>
             </div>
         </div>
     </section>
@@ -308,6 +223,8 @@
 
     <script defer src="script.js?v=55"></script>
     <script defer src="/site-nav.js?v=3"></script>
+    <script defer src="/cmd-demo.js?v=32"></script>
+    <script defer src="/tour.js?v=20"></script>
     <script defer src="/_vercel/insights/script.js"></script>
 </body>
 

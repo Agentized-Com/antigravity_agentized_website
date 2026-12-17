@@ -58,7 +58,7 @@
     },
     {
       "source": "/solutions",
-      "destination": "/platform.html"
+      "destination": "/solutions.html"
     },
     {
       "source": "/governance",
@@ -170,16 +170,6 @@
     {
       "source": "/((?!faq$)[Ff][Aa][Qq]/?)",
       "destination": "/faq",
-      "statusCode": 301
-    },
-    {
-      "source": "/([Pp][Ll][Aa][Tt][Ff][Oo][Rr][Mm]/?)",
-      "destination": "/solutions",
-      "statusCode": 301
-    },
-    {
-      "source": "/platform.html",
-      "destination": "/solutions",
       "statusCode": 301
     },
     {
