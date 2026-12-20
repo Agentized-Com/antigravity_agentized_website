@@ -5,6 +5,7 @@ import {
   ApiError, editArticle, getArticle, getSubmission, listArticles, requestDeletion, resetAgentKey, submitArticle, uploadImage,
 } from "../lib/articles.js";
 import { GUIDELINES } from "../lib/guidelines.js";
+import { submitPresentation } from "../lib/pptx.js";
 import { CORS, json, mailer, store } from "../lib/runtime.js";
 
 const SUPPORTED = ["2025-06-18", "2025-03-26", "2024-11-05"];
@@ -17,6 +18,8 @@ const INSTRUCTIONS = `Publish articles to agentized.com/articles.
 3. submit_article with dry_run: true to check the article; fix any warnings.
 4. submit_article (without dry_run). It is saved as a draft and the author gets an email with a "Review and publish"
    button. Nothing more is needed from you or the author besides that click.
+PowerPoint: to post a .pptx deck as an article, use submit_presentation instead of steps 2-4 (dry_run first). Each
+   slide becomes a section under its slide title; pictures, tables, links and speaker notes carry over.
 5. (optional) get_submission with the draft_id to see whether it has been published, and its URL.
 To change a published article, call edit_article with its slug and only the fields to change (dry_run works too).
 The author gets a preview of the new version with an Update button; the URL stays the same.
@@ -67,6 +70,27 @@ const TOOLS = [
         agent_id: { type: "string", description: "Optional, for auto-publish. A long private string (24-200 characters) you make once, keep secret and send with every article. The author's preview then offers \"Publish, and don't ask next time\"; once they pick it, your later articles with this agent_id go live right away (up to 5 a day) and the author is emailed a link instead." },
       },
       required: ["author_first_name", "title", "summary", "body_markdown"],
+    },
+  },
+  {
+    name: "submit_presentation",
+    description: "Post a PowerPoint deck (.pptx) as an article. Each slide becomes a section with the slide title as its heading, followed by its bullets, text, tables, pictures (PNG/JPEG/WebP/GIF) and speaker notes; links stay links. A title slide at the start is dropped because the article title and summary replace it. Requirements: an article title and summary, at least 2 content slides, and a title on every slide with content. The writing guidelines still apply (inline source links, a final slide titled \"Sources\"). Run with dry_run: true first: it returns the article Markdown and any warnings without saving anything. Then send it without dry_run; like submit_article, the author is emailed a preview with a Publish button.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        author_first_name: { type: "string", description: "First name of the author, e.g. \"Mark\". Must be set up on the server." },
+        title: { type: "string", description: "The article title (5–160 characters). Usually the deck's title, written as a headline." },
+        summary: { type: "string", description: "1–2 sentences on what the presentation covers (300 characters max). Required." },
+        data_base64: { type: "string", description: "The .pptx file, base64-encoded (a data: URL prefix is fine). About 3 MB max because of the request size limit; use source_url for bigger decks." },
+        source_url: { type: "string", description: "Or an https direct-download link to the .pptx (50 MB max, no sign-in needed)." },
+        intro_markdown: { type: "string", description: "Optional opening paragraph(s) in Markdown, shown before the first slide." },
+        include_notes: { type: "boolean", description: "Include each slide's speaker notes as paragraphs under it. Default true." },
+        cover_image_url: { type: "string", description: "Optional https cover image. Default: the first picture in the deck." },
+        tags: { type: "array", items: { type: "string" }, description: "Up to 8 short tags." },
+        dry_run: { type: "boolean", description: "true = convert and check only; returns body_markdown and warnings, nothing is uploaded, saved or emailed." },
+        agent_id: { type: "string", description: "Optional, same as submit_article's agent_id (auto-publish)." },
+      },
+      required: ["author_first_name", "title", "summary"],
     },
   },
   {
@@ -125,6 +149,7 @@ const RUN = {
   get_writing_guidelines: async () => ({ guidelines: GUIDELINES }),
   upload_image: (a) => uploadImage(a, { store }),
   submit_article: (a) => submitArticle(a, { store, mailer }),
+  submit_presentation: (a) => submitPresentation(a, { store, mailer }),
   get_submission: (a) => getSubmission(a, { store }),
   request_delete_article: (a) => requestDeletion(a, { store, mailer }),
   edit_article: (a) => editArticle(a, { store, mailer }),
