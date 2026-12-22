@@ -2,6 +2,31 @@
 (function () {
   "use strict";
   const $ = (id) => document.getElementById(id);
+  // ---------- password fields: a show/hide eye on each, and a live checklist of the rules for new passwords ----------
+  const EYE = (shown) => `<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 10S4.5 4 10 4s8.5 6 8.5 6-3 6-8.5 6S1.5 10 1.5 10z"/><circle cx="10" cy="10" r="2.6"/>${shown ? "" : '<path d="M3 17L17 3"/>'}</svg>`;
+  function addEyes(root) {
+    root.querySelectorAll('input[type="password"]:not([data-eye])').forEach((inp) => {
+      inp.dataset.eye = "1";
+      const w = document.createElement("span"); w.className = "pw-wrap"; inp.parentNode.insertBefore(w, inp); w.appendChild(inp);
+      const b = document.createElement("button"); b.type = "button"; b.className = "pw-eye"; b.tabIndex = 0;
+      const set = (shown) => { inp.type = shown ? "text" : "password"; b.innerHTML = EYE(shown); b.setAttribute("aria-label", shown ? "Hide password" : "Show password"); b.setAttribute("aria-pressed", String(shown)); b.title = shown ? "Hide password" : "Show password"; };
+      b.onclick = () => { set(inp.type === "password"); inp.focus(); }; set(false); w.appendChild(b);
+    });
+  }
+  // The same rules the server checks (lib/admin.js checkNewPassword). Returns ok() for the form's submit.
+  function pwChecklist(p1, p2, email, min = 10) {
+    const local = String(email || "").split("@")[0].toLowerCase(), ul = document.createElement("ul"); ul.className = "pw-rules";
+    const rules = [
+      [`At least ${min} characters`, (v) => v.length >= min && v.length <= 200],
+      ["Doesn't include your email name", (v) => !!v && (local.length < 3 || !v.toLowerCase().includes(local))],
+      ["Not an easy pattern like 1234567890, password or one letter repeated", (v) => !!v && !/^(.)\1+$/.test(v) && !/^(?:0123456789|1234567890|password|qwertyuiop)/i.test(v)],
+      ["Both passwords match", (v) => !!v && v === p2.value],
+    ];
+    const draw = () => { const v = p1.value; ul.innerHTML = rules.map(([t, f]) => { const ok = f(v); return `<li class="${ok ? "ok" : ""}"><span aria-hidden="true">${ok ? "✓" : "○"}</span>${esc(t)}<span class="sr-only">${ok ? " (done)" : " (not yet)"}</span></li>`; }).join("") + (p1.value.length > 200 ? '<li class="bad"><span aria-hidden="true">×</span>200 characters at most</li>' : ""); };
+    (p2.closest(".pw-wrap") || p2).after(ul); p1.addEventListener("input", draw); p2.addEventListener("input", draw); draw();
+    return () => rules.every(([, f]) => f(p1.value));
+  }
+
   // Light / dark mode: remembered on this device so the page doesn't flash, and saved on your profile.
   document.documentElement.dataset.theme = localStorage.getItem("theme") === "dark" ? "dark" : "light";
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -90,6 +115,7 @@
       else { step("stepNone"); err("errNone"); }
     } catch (x) { err("errEmail", x.message); } finally { btn.disabled = false; }
   });
+  addEyes($("formPassword"));
   $("formPassword").addEventListener("submit", async (e) => {
     e.preventDefault(); err("errPassword"); const btn = e.submitter; btn.disabled = true;
     try {
@@ -166,9 +192,10 @@
       <input class="line-input" type="password" id="suPw1" autocomplete="new-password" placeholder="New password" aria-label="New password" minlength="${info.min_password}" required>
       <input class="line-input" type="password" id="suPw2" autocomplete="new-password" placeholder="Type it again" aria-label="Type the password again" required>
       <div class="signin-actions"><button class="btn btn-primary" type="submit">Next</button></div></form>`);
+    addEyes($("suPw")); const rulesOk = pwChecklist($("suPw1"), $("suPw2"), info.email, info.min_password);
     $("suPw").onsubmit = async (e) => {
       e.preventDefault(); err("errEnroll");
-      if ($("suPw1").value !== $("suPw2").value) { err("errEnroll", "The two passwords don't match."); return; }
+      if (!rulesOk()) { err("errEnroll", "Your password doesn't meet every rule in the list yet."); return; }
       const b = e.submitter; b.disabled = true;
       try { await api("setup-password", { token, password: $("suPw1").value }); showSetup(token); } catch (x) { err("errEnroll", x.message); } finally { b.disabled = false; }
     };
@@ -1082,11 +1109,12 @@
           ${remove ? '<p class="hint">You can still sign in with a passkey, the authenticator app or an emailed code.</p>' : '<label class="field"><span>New password (at least 10 characters)</span><input type="password" name="p1" autocomplete="new-password" minlength="10" required></label><label class="field"><span>Type it again</span><input type="password" name="p2" autocomplete="new-password" required></label>'}
           <div class="actions"><span></span><span style="display:flex;gap:8px"><button type="button" class="btn btn-ghost" data-x>Cancel</button><button class="btn btn-primary">${remove ? "Remove" : "Save"}</button></span></div></form>`);
         const f = bg.querySelector("form"), box = bg.querySelector(".msg");
+        addEyes(f); const rulesOk = remove ? () => true : pwChecklist(f.elements.namedItem("p1"), f.elements.namedItem("p2"), me.email);
         bg.querySelector("[data-x]").onclick = () => bg.remove();
         f.onsubmit = async (e) => {
           e.preventDefault(); box.hidden = true;
           const v = (n) => (f.elements.namedItem(n) || {}).value;
-          if (!remove && v("p1") !== v("p2")) { box.textContent = "The two passwords don't match."; box.hidden = false; return; }
+          if (!rulesOk()) { box.textContent = "Your new password doesn't meet every rule in the list yet."; box.hidden = false; return; }
           try { await api("password-set", remove ? { current: v("cur"), remove: true } : { current: v("cur"), password: v("p1") }); bg.remove(); rerender(); }
           catch (x) { box.textContent = x.message; box.hidden = false; }
         };

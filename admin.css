@@ -555,3 +555,17 @@ html[data-theme="dark"] .app svg [fill="#2F5D45"] { fill: var(--mint); }
 @media (max-width: 800px) { .nf-cols { grid-template-columns: 1fr; } }
 .news-unit { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
 .news-unit i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+/* Password fields: show/hide eye and the rules checklist */
+.pw-wrap { position: relative; display: block; }
+.pw-wrap > input { padding-right: 40px !important; }
+.pw-eye { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); display: inline-grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 4px; background: none; color: var(--faint); cursor: pointer; }
+.pw-eye:hover { color: var(--ink); background: rgba(0,0,0,.05); }
+.pw-eye:focus-visible { outline: 2px solid var(--green); outline-offset: 1px; }
+.signin .pw-wrap + .pw-wrap { margin-top: 12px; }
+.pw-rules { list-style: none; margin: 10px 0 4px; padding: 0; font-size: 13px; color: #616161; display: grid; gap: 4px; }
+.pw-rules li { display: flex; gap: 8px; align-items: baseline; }
+.pw-rules li span[aria-hidden] { width: 14px; flex: none; text-align: center; font-weight: 700; }
+.pw-rules li.ok { color: #107C10; }
+.pw-rules li.bad { color: var(--red); }
+html[data-theme="dark"] .modal .pw-rules { color: var(--faint); }
+html[data-theme="dark"] .modal .pw-rules li.ok { color: #6CCB8E; }
