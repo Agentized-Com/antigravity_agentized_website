@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/admin.css?v=7">
+<link rel="stylesheet" href="/admin.css?v=8">
 </head>
 <body>
 
@@ -32,7 +32,7 @@
         <h1>Use your passkey</h1>
         <p class="signin-note">Confirm it's you with your face, fingerprint, PIN or security key.</p>
         <div class="msg msg-err" id="errPasskey" hidden></div>
-        <p class="signin-links"><button class="link" id="useCode" type="button">Email me a code instead</button></p>
+        <p class="signin-links"><button class="link" id="pkTotp" type="button" hidden>Use my authenticator app instead</button><button class="link" id="useCode" type="button">Email me a code instead</button></p>
         <div class="signin-actions"><button class="btn btn-primary" id="usePasskey" type="button">Next</button></div>
       </div>
       <div id="stepNone" hidden>
@@ -54,7 +54,7 @@
         </form>
       </div>
       <div id="stepEnroll" hidden>
-        <h1>Set up your authenticator</h1>
+        <h1>Set up sign-in</h1>
         <div class="msg msg-err" id="errEnroll" hidden></div>
         <div id="enrollBody"></div>
       </div>
@@ -97,6 +97,6 @@
 </div>
 
 <div class="tip" id="tip" hidden></div>
-<script src="/admin-app.js?v=6"></script>
+<script src="/admin-app.js?v=7"></script>
 </body>
 </html>

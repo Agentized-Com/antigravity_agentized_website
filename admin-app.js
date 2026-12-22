@@ -58,8 +58,9 @@
     try {
       signinEmail = $("email").value.trim().toLowerCase();
       const r = await api("start", { email: signinEmail });
-      if (r.authenticator) { step("stepTotp"); err("errTotp"); $("totpPasskey").hidden = !(r.passkey && canPasskey()); $("totp").value = ""; $("totp").focus(); }
-      else if (r.passkey && canPasskey()) { step("stepPasskey"); err("errPasskey"); }
+      // A passkey comes first when this address has one; the authenticator code is the alternative.
+      if (r.passkey && canPasskey()) { step("stepPasskey"); err("errPasskey"); $("pkTotp").hidden = !r.authenticator; }
+      else if (r.authenticator) { step("stepTotp"); err("errTotp"); $("totpPasskey").hidden = true; $("totp").value = ""; $("totp").focus(); }
       else if (r.self_setup) showEnroll("self", signinEmail);
       else { step("stepNone"); err("errNone"); }
     } catch (x) { err("errEmail", x.message); } finally { btn.disabled = false; }
@@ -79,6 +80,7 @@
     try { await api("totp-login", { email: signinEmail, code: $("totp").value }); boot(); }
     catch (x) { err("errTotp", x.message); $("totp").select(); } finally { btn.disabled = false; }
   });
+  $("pkTotp").addEventListener("click", () => { step("stepTotp"); err("errTotp"); $("totpPasskey").hidden = false; $("totp").value = ""; $("totp").focus(); });
   $("totpPasskey").addEventListener("click", () => { step("stepPasskey"); err("errPasskey"); });
   $("totpEmail").addEventListener("click", () => sendCode().catch((x) => err("errTotp", x.message)));
   $("noneCode").addEventListener("click", () => sendCode().catch((x) => err("errNone", x.message)));
@@ -109,7 +111,20 @@
     let d;
     try { d = await api(mode === "link" ? "setup-totp-start" : "self-totp-start", mode === "link" ? { token: arg } : { email: arg }); }
     catch (x) { err("errEnroll", x.message); return; }
-    $("enrollBody").innerHTML = `<p class="signin-note">For <b>${esc(d.email)}</b>.</p>` + enrollHtml(d);
+    $("enrollBody").innerHTML = `<p class="signin-note">For <b>${esc(d.email)}</b>.</p>`
+      + (canPasskey() ? `<div class="enroll-choice"><button class="btn btn-green" type="button" id="enrollPk">Use a passkey instead</button><span>Face ID, Touch ID, Windows Hello or your phone. No app needed.</span></div><p class="enroll-or">Or use an authenticator app</p>` : "")
+      + enrollHtml(d);
+    if ($("enrollPk")) $("enrollPk").onclick = async () => {
+      err("errEnroll"); $("enrollPk").disabled = true;
+      try {
+        const { options, challenge_id } = await api(mode === "link" ? "setup-options" : "self-passkey-options", mode === "link" ? { token: arg } : { email: arg });
+        const response = await passkeyCreate(options);
+        await api(mode === "link" ? "setup-verify" : "self-passkey-verify", mode === "link" ? { token: arg, challenge_id, response, name: deviceName() } : { email: arg, challenge_id, response, name: deviceName() });
+        if (mode === "link") history.replaceState(null, "", "/admin");
+        boot();
+      } catch (x) { err("errEnroll", x.name === "NotAllowedError" ? "The passkey prompt was closed. Try again." : x.message); }
+      finally { $("enrollPk").disabled = false; }
+    };
     wireEnroll($("enrollBody"), async (code) => {
       await api(mode === "link" ? "setup-totp-finish" : "self-totp-finish", mode === "link" ? { token: arg, code } : { email: arg, code });
       if (mode === "link") history.replaceState(null, "", "/admin");
@@ -495,7 +510,7 @@
       $("signin").hidden = true; $("app").hidden = false;
       $("who").textContent = me.email;
       route();
-      if (!me.authenticator && !sessionStorage.getItem("totpAsked")) { sessionStorage.setItem("totpAsked", "1"); location.hash = "#account"; }
+      if (!me.authenticator && !me.passkeys.length && !sessionStorage.getItem("totpAsked")) { sessionStorage.setItem("totpAsked", "1"); location.hash = "#account"; }
     } catch (x) { if (x.message !== "Sign in first.") showSignin(); }
   }
   const setupToken = (location.hash.match(/^#setup=([A-Za-z0-9_-]+)$/) || [])[1];

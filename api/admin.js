@@ -2,7 +2,7 @@
 // Sign-in ops are open (they only accept @agentized.com addresses); everything else needs the session cookie.
 // POSTs must be JSON from this same site (Origin check), and nothing here sends CORS headers.
 import {
-  selfTotpFinish, selfTotpStart, setupTotpFinish, setupTotpStart, totpConfirm, totpLogin, totpRemove, totpStart, totpStatus,
+  selfPasskeyOptions, selfPasskeyVerify, selfTotpFinish, selfTotpStart, setupTotpFinish, setupTotpStart, totpConfirm, totpLogin, totpRemove, totpStart, totpStatus,
   AdminError, clearCookie, createSetupLink, setupInfo, setupKeyOk, setupOptions, setupVerify, deleteItem, leads, listCollection, passkeyList, passkeyLoginOptions, passkeyLoginVerify,
   passkeyRegisterOptions, passkeyRegisterVerify, passkeyRemove, saveItem, sendCode, sessionCookie, sessionFor, signOut,
   startSignIn, verifyCode,
@@ -34,9 +34,11 @@ const OPEN = {
   "setup-options": (b, ctx) => setupOptions(b, ctx),
   "setup-totp-start": (b, ctx) => setupTotpStart(b, ctx),
   "self-totp-start": (b, ctx) => selfTotpStart(b, ctx),
+  "self-passkey-options": (b, ctx) => selfPasskeyOptions(b, ctx),
 };
 const SIGN_IN = { verify: verifyCode, "passkey-login-verify": passkeyLoginVerify, "setup-verify": setupVerify,
-  "totp-login": totpLogin, "setup-totp-finish": setupTotpFinish, "self-totp-finish": selfTotpFinish };
+  "totp-login": totpLogin, "setup-totp-finish": setupTotpFinish, "self-totp-finish": selfTotpFinish,
+  "self-passkey-verify": selfPasskeyVerify };
 
 const GET = {
   me: async (s, ctx) => ({
