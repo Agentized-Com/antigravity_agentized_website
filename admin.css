@@ -569,3 +569,4 @@ html[data-theme="dark"] .app svg [fill="#2F5D45"] { fill: var(--mint); }
 .pw-rules li.bad { color: var(--red); }
 html[data-theme="dark"] .modal .pw-rules { color: var(--faint); }
 html[data-theme="dark"] .modal .pw-rules li.ok { color: #6CCB8E; }
+.inq-msg { min-width: 280px; max-width: 520px; }

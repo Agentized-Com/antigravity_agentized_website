@@ -603,15 +603,32 @@
       drawNews();
     } },
 
-    leads: { title: "Leads", sub: "Everyone who filled in a form on the site.", async render(el) {
+    leads: { title: "Leads", sub: "Everyone who filled in a form on the site.", async render(el, rerender) {
       const leads = await leadsData(true), sources = [...new Set(leads.map((l) => l.source))].sort();
-      el.innerHTML = `<div class="card"><div class="toolbar"><select id="lf"><option value="">All sources (${leads.length})</option>${sources.map((s) => `<option>${esc(s)}</option>`).join("")}</select>
+      const inq = leads.filter((l) => l.inquiry), tab = PAGES.leads._tab === "inq" ? "inq" : "all";
+      const tabs = `<div class="tabs" role="tablist">${[["all", "All leads", leads.length], ["inq", "Inquiries", inq.length]].map(([k, l, n]) => `<button role="tab" class="tab${k === tab ? " on" : ""}" data-ltab="${k}">${l}<span class="count">${n || ""}</span></button>`).join("")}</div>`;
+      const wireTabs = () => el.querySelectorAll("[data-ltab]").forEach((b) => (b.onclick = () => { PAGES.leads._tab = b.dataset.ltab; rerender(); }));
+      if (tab === "inq") {
+        el.innerHTML = `${tabs}<div class="card"><div class="toolbar"><input id="iq" placeholder="Search name, email, company or message"><span class="muted" id="ic"></span></div><div class="table-wrap" id="it"></div></div>
+          <p class="muted" style="font-size:.82rem;margin-top:12px">Contact and other site forms, with everything the person typed. Reply by email: the address links straight to it.</p>`;
+        const draw = () => { const q = $("iq").value.toLowerCase();
+          const rows = inq.filter((l) => !q || `${l.name} ${l.email} ${l.inquiry.company} ${l.inquiry.message} ${l.inquiry.topic}`.toLowerCase().includes(q));
+          $("ic").textContent = `${rows.length} shown`;
+          $("it").innerHTML = rows.length ? `<table><thead><tr><th>When</th><th>From</th><th>Company</th><th>Topic</th><th>Message</th></tr></thead><tbody>${rows.map((l) => { const i = l.inquiry, extra = Object.entries(i.other);
+            return `<tr><td style="white-space:nowrap">${dateLabel(l.at)}<span class="muted sub2">${new Date(l.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</span></td>
+              <td><b>${esc(l.name)}</b>${l.email ? `<span class="sub2"><a href="mailto:${esc(l.email)}?subject=${encodeURIComponent("Re: your message to Agentized")}">${esc(l.email)}</a></span>` : ""}${i.phone ? `<span class="muted sub2">${esc(i.phone)}</span>` : ""}</td>
+              <td>${esc(i.company)}</td><td>${esc(i.topic)}${i.form ? `<span class="muted sub2">${esc(i.form)}</span>` : ""}</td>
+              <td class="pre inq-msg">${esc(i.message)}${extra.length ? `<span class="muted sub2">${extra.map(([k, v]) => `${esc(k)}: ${esc(v)}`).join(" · ")}</span>` : ""}</td></tr>`; }).join("")}</tbody></table>` : empty("No inquiries yet.");
+        };
+        $("iq").oninput = draw; draw(); wireTabs(); return;
+      }
+      el.innerHTML = `${tabs}<div class="card"><div class="toolbar"><select id="lf"><option value="">All sources (${leads.length})</option>${sources.map((s) => `<option>${esc(s)}</option>`).join("")}</select>
         <input id="lq" placeholder="Search name, email or detail"><span class="muted" id="lc"></span></div><div class="table-wrap" id="lt"></div></div>
         <p class="muted" style="font-size:.82rem;margin-top:12px">Contact, assessment and other site forms, the newsletter and quiz leads are saved from now on; before this they were only emailed. Agent Readiness requests are saved from the start.</p>`;
       const draw = () => { const f = $("lf").value, q = $("lq").value.toLowerCase();
         const rows = leads.filter((l) => (!f || l.source === f) && (!q || `${l.name} ${l.email} ${l.detail}`.toLowerCase().includes(q)));
         $("lc").textContent = `${rows.length} shown`; $("lt").innerHTML = leadTable(rows); };
-      $("lf").onchange = draw; $("lq").oninput = draw; draw();
+      $("lf").onchange = draw; $("lq").oninput = draw; draw(); wireTabs();
     } },
 
     customers: { title: "Customers", sub: "Current and past customers, jobs by month and retention.", actions: () => addBtn("customers", "Add customer"), async render(el, rerender) {
