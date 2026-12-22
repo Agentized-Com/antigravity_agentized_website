@@ -23,6 +23,7 @@ import {
 } from "../lib/roles.js";
 import { describe, forgetLogSettings, quiet, readLog, setActor, traced } from "../lib/master-log.js";
 import { engagement } from "../lib/engagement.js";
+import { webAnalytics } from "../lib/vercel-analytics.js";
 import { DURATIONS, LogSettingsError, cleanup, loadSettings, logStats, logTypes, saveSettings } from "../lib/log-settings.js";
 
 const STAGING = "https://antigravityagentizedwebsite-git-staging-wasin23s-projects.vercel.app";
@@ -90,7 +91,11 @@ export const GET = {
   profiles: async (s, ctx) => ({ profiles: await profiles(ctx) }),
   people: async (s, ctx) => ({ people: await listPeople(ctx) }),
   roles: async (s, ctx) => ({ ...(await listRoles(ctx)), groups: PERMISSION_GROUPS, tiers: TIERS }),
-  engagement: (s, ctx, q) => engagement(ctx, { days: q.get("days") }),
+  engagement: async (s, ctx, q) => {
+    const days = Math.min(Math.max(Number(q.get("days")) || 90, 1), 365);
+    const [e, web] = await Promise.all([engagement(ctx, { days }), webAnalytics(ctx, { days })]);
+    return { ...e, web };
+  },
   "log-settings": async (s, ctx) => {
     const settings = await loadSettings(ctx.store);
     return { settings, types: logTypes(), durations: DURATIONS, stats: await logStats(ctx.store, settings), last_cleanup: await ctx.store.readRecord("admin/log-cleanup-last.json") };

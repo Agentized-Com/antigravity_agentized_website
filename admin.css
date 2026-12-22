@@ -441,3 +441,12 @@ code.path { font-size: 12px; color: var(--faint); background: none; padding: 0; 
 .img-field { display: flex; flex-direction: column; gap: 8px; }
 .img-prev { border: 1px solid var(--line); border-radius: 4px; background: var(--hover); min-height: 90px; display: grid; place-items: center; overflow: hidden; }
 .img-prev img { max-width: 100%; max-height: 260px; display: block; }
+
+/* Meetings: click a day to add */
+.cal .addable { cursor: pointer; }
+@media (hover: hover) { .cal .addable:hover { background: var(--hover); box-shadow: inset 0 0 0 1px var(--green); }
+  .cal .addable:hover::after { content: "+ Add"; display: block; margin-top: 4px; font-size: 12px; color: var(--green); font-weight: 600; } }
+/* Engagement: website visits */
+.grid.three { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.web-tables h3 { font-size: 14px; margin: 18px 0 6px; }
+.web-tables td:first-child { word-break: break-all; }

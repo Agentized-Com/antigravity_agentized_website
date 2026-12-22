@@ -97,14 +97,25 @@ test("existing accounts become Admin; new people get the default role; nobody ca
   // Sales can't delete customers (Edit tier, not Full).
   assert.equal((await call(newbie, "delete", { col: "customers", id: saved.json.id })).status, 403);
 
-  // Lockout guard: the only admin can't demote themself, switch Admin off, or delete the Admin role.
-  assert.equal((await call(admin, "person-update", { email: "cole@agentized.com", role: "viewer" })).status, 400);
+  // Hard rule: nobody changes their own role or access, the role they're in, or anyone with the same role.
+  assert.equal((await call(admin, "person-update", { email: "cole@agentized.com", role: "viewer" })).status, 403);
+  assert.equal((await call(admin, "person-update", { email: "cole@agentized.com", disabled: true })).status, 403);
   const adminRole = (await call(admin, "roles")).json.roles.find((r) => r.id === "admin");
-  assert.equal((await call(admin, "role-save", { role: { ...adminRole, power: false } })).status, 400);
-  assert.equal((await call(admin, "role-save", { role: { ...adminRole, breakers_off: ["settings"] } })).status, 400);
-  assert.equal((await call(admin, "role-delete", { id: "admin", move_to: "viewer" })).status, 400);
-  // But Admin is still editable.
-  assert.equal((await call(admin, "role-save", { role: { ...adminRole, name: "Owner", description: "Runs everything." } })).json.name, "Owner");
+  assert.equal((await call(admin, "role-save", { role: { ...adminRole, power: false } })).status, 403);
+  assert.equal((await call(admin, "role-delete", { id: "admin", move_to: "viewer" })).status, 403);
+  const ops = (await call(admin, "role-save", { role: { name: "Ops lead", perms: ["roles.view", "roles.manage", "people.view", "people.manage"] } })).json;
+  const twin = await signIn("twin@agentized.com"), trip = await signIn("trip@agentized.com"); await call(twin, "me"); await call(trip, "me");
+  await call(admin, "person-update", { email: "twin@agentized.com", role: ops.id });
+  await call(admin, "person-update", { email: "trip@agentized.com", role: ops.id });
+  assert.equal((await call(trip, "person-update", { email: "twin@agentized.com", disabled: true })).status, 403, "same role can't switch each other off");
+  assert.equal((await call(trip, "profile-save", { email: "twin@agentized.com", name: "Nope" })).status, 403, "or edit each other's profile");
+  assert.equal((await call(admin, "profile-save", { name: "Cole" })).status, 200, "your own profile is still yours");
+  // Someone with a different role that can manage roles can still change Admin and its people.
+  const ow = await call(twin, "role-save", { role: { ...adminRole, name: "Owner", description: "Runs everything." } }); assert.equal(ow.json.name, "Owner", JSON.stringify(ow.json));
+  assert.equal((await call(twin, "person-update", { email: "cole@agentized.com", role: "viewer" })).status, 200, "a different role can change Cole");
+  assert.equal((await call(twin, "person-update", { email: "cole@agentized.com", role: "admin" })).status, 200);
+  for (const e of ["twin@agentized.com", "trip@agentized.com"]) await call(admin, "person-update", { email: e, role: "viewer" });
+  assert.equal((await call(admin, "role-delete", { id: ops.id, move_to: "viewer" })).status, 200);
 
   // A custom role, then a breaker on it.
   const custom = await call(admin, "role-save", { role: { name: "Bookkeeper", perms: ["finance.view", "finance.add", "nonsense.perm"] } });
@@ -239,4 +250,25 @@ test("solutions: templates with a GitHub link and a snapshot, all in the master 
   // A role without the edit switch can't upload.
   const viewer = await signIn("look2@agentized.com"); await call(viewer, "me");
   assert.equal((await call(viewer, "item-image-save", { col: "solutions", id: s.id, field: "snapshot", data_url: png })).status, 403);
+});
+
+test("engagement reads Vercel Web Analytics with the saved Vercel key", async () => {
+  const { webAnalytics } = await import("../lib/vercel-analytics.js");
+  const none = await webAnalytics({ store: { readRecord: async () => null } });
+  assert.equal(none.connected, false);
+  const seen = [];
+  const fake = async (url, opts) => {
+    seen.push({ url: new URL(url), auth: opts.headers.Authorization });
+    const u = new URL(url), by = u.searchParams.get("by");
+    const data = u.pathname.endsWith("/count") ? { pageviews: 50, visitors: 20 }
+      : by === "day" ? [{ timestamp: "2026-12-20T00:00:00.000Z", pageviews: 30, visitors: 12 }]
+      : [{ [by]: by === "requestPath" ? "/quiz" : "x", pageviews: 9, visitors: 4 }];
+    return new Response(JSON.stringify({ version: 1, data }), { status: 200 });
+  };
+  const st = { readRecord: async () => ({ values: { api_token: "tok", project_id: "prj_1", team_id: "team_1" } }) };
+  const w = await webAnalytics({ store: st }, { days: 7, fetchImpl: fake });
+  assert.equal(w.total.pageviews, 50); assert.equal(w.over_time[0].pageviews, 30); assert.equal(w.pages[0].key, "/quiz");
+  assert.ok(seen.every((s) => s.auth === "Bearer tok" && s.url.searchParams.get("projectId") === "prj_1" && s.url.searchParams.get("teamId") === "team_1"));
+  const bad = await webAnalytics({ store: st }, { fetchImpl: async () => new Response(JSON.stringify({ error: { message: "Not authorized" } }), { status: 403 }) });
+  assert.equal(bad.error, "Not authorized");
 });
