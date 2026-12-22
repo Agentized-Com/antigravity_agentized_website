@@ -1,5 +1,5 @@
 // End-to-end test of the articles API, the approval page, the MCP server and article pages,
-// with Vercel Blob and Resend faked in memory. Run from the site root:  npm test
+// with Vercel Blob and Nitrosend faked in memory. Run from the site root:  npm test
 import { after, before, mock, test } from "node:test";
 import assert from "node:assert/strict";
 
@@ -28,14 +28,16 @@ mock.module("@vercel/blob", {
 const emails = [], pings = [];
 const realFetch = globalThis.fetch;
 globalThis.fetch = async (url, init = {}) => {
-  if (String(url) === "https://api.resend.com/emails") { emails.push(JSON.parse(init.body)); return new Response(JSON.stringify({ id: "e1" })); }
+  if (String(url) === "https://api.nitrosend.com/v1/my/messages") { const b = JSON.parse(init.body), last = emails.at(-1);
+    // Nitrosend takes one recipient per request; group a multi-recipient send back into one email.
+    if (last && last.subject === b.subject && last.text === b.body && !last.to.includes(b.to)) last.to.push(b.to); else emails.push({ ...b, to: [b.to], text: b.body }); return new Response(JSON.stringify({ id: "e1" })); }
   if (String(url) === "https://api.indexnow.org/indexnow") { pings.push(JSON.parse(init.body)); return new Response(null, { status: 202 }); }
   return new Response("not found", { status: 404 });
 };
 
 Object.assign(process.env, {
   AUTHOR_MARK_EMAIL: "mark@example.com", AUTHOR_MARK_NAME: "Mark Fidelman",
-  RESEND_API_KEY: "re_test", MAIL_FROM: "Agentized <publish@agentized.com>",
+  NITROSEND_API_KEY: "ns_test", MAIL_FROM: "Agentized <publish@agentized.com>",
 });
 
 const SITE = "https://www.agentized.com";
