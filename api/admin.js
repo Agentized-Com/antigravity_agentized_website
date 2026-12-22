@@ -27,6 +27,7 @@ import {
 import { describe, forgetLogSettings, quiet, readLog, setActor, traced } from "../lib/master-log.js";
 import { engagement } from "../lib/engagement.js";
 import { trackStats } from "../lib/track.js";
+import { saveTypeImage, typeImage, typeImages } from "../lib/type-images.js";
 import { webAnalytics } from "../lib/vercel-analytics.js";
 import { DURATIONS, LogSettingsError, cleanup, loadSettings, logStats, logTypes, saveSettings } from "../lib/log-settings.js";
 
@@ -120,6 +121,8 @@ export const GET = {
     return { ...e, web, track };
   },
   news: (s, ctx, q, access) => newsFeed(ctx, access.perms),
+  "type-images": async (s, ctx) => ({ pictures: await typeImages(ctx) }),
+  "type-image": (s, ctx, q) => typeImage(ctx, q.get("unit")),
   "agent-keys": async (s, ctx, q) => ({ keys: await listAgentKeys(s, { everyone: q.get("all") === "1" }, ctx) }),
   "news-settings": async (s, ctx) => ({ ...(await loadNews(ctx.store)), rich: RICH, types: logTypes() }),
   "log-settings": async (s, ctx) => {
@@ -155,6 +158,7 @@ export const POST = {
   },
   "profile-save": (s, ctx, b) => saveProfile(s, b, ctx),
   "news-settings-save": (s, ctx, b) => saveNews(s, b, ctx),
+  "type-image-save": (s, ctx, b) => saveTypeImage(s, b, ctx),
   "agent-key-create": (s, ctx, b) => createAgentKey(s, b, ctx),
   "agent-key-remove": (s, ctx, b, access) => removeAgentKey(s, b, { ...ctx, perms: access.perms }),
   "background-save": (s, ctx, b) => saveBackground(s, b, ctx),
@@ -226,6 +230,7 @@ function activityText(op, b, r, me) {
     case "log-settings-save": return "Changed log settings";
     case "agent-key-create": return `Made an agent key "${r.name}"`;
     case "agent-key-remove": return r.owner === me ? `Removed their agent key "${r.name}"` : `Removed ${r.owner}'s agent key "${r.name}"`;
+    case "type-image-save": return b.remove ? `Went back to the default picture for ${r.name}` : `Set a new picture for ${r.name}`;
     case "news-settings-save": return `Changed what shows in the News feed (${r.units.length} log types)`;
     case "log-cleanup-now": return `Ran the master log cleanup (removed ${r.removed}${r.left ? `, ${r.left} left for the next run` : ""})`;
     case "role-default": return `Made ${b.role} the role new people get`;
@@ -244,7 +249,7 @@ export default traced("Admin dashboard", {
         if (origin && origin !== rp.origin) throw new AdminError(403, "Cross-site request refused.");
         if (!/application\/json/i.test(request.headers.get("content-type") || "")) throw new AdminError(415, "Send JSON.");
         const text = await request.text();
-        if (text.length > (op === "item-image-save" ? 3 * 1024 * 1024 : op === "article-image" || op === "article-pptx" ? 4.4 * 1024 * 1024 : op === "background-save" ? 3 * 1024 * 1024 : op.startsWith("article-") ? 400 * 1024 : 64 * 1024)) throw new AdminError(413, "Too large.");
+        if (text.length > (op === "item-image-save" ? 3 * 1024 * 1024 : op === "article-image" || op === "article-pptx" ? 4.4 * 1024 * 1024 : op === "background-save" || op === "type-image-save" ? 3 * 1024 * 1024 : op.startsWith("article-") ? 400 * 1024 : 64 * 1024)) throw new AdminError(413, "Too large.");
         try { body = JSON.parse(text || "{}"); } catch { throw new AdminError(400, "Send JSON."); }
       } else if (request.method !== "GET") throw new AdminError(405, "Use GET or POST.");
 

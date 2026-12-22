@@ -401,3 +401,15 @@ test("Tracking: clicks and AI crawler visits are counted, and only our middlewar
   assert.equal(t.clicks.find((c) => c.label === "Book a call").count, 3);
   assert.equal(t.bots[0].bot, "GPTBot"); assert.equal(t.bot_pages[0].page, "/consulting"); assert.equal(t.bot_recent.length, 1);
 });
+
+test("Log type pictures: set, read and reset, and only real types", async () => {
+  const cole = await signIn("cole@agentized.com");
+  const png = "data:image/png;base64," + Buffer.from("fakepng").toString("base64");
+  assert.equal((await call(cole, "type-image-save", { unit: "nope", data_url: png })).status, 400);
+  assert.equal((await call(cole, "type-image-save", { unit: "product", data_url: "data:text/html;base64,AAAA" })).status, 400);
+  assert.equal((await call(cole, "type-image-save", { unit: "product", data_url: png })).status, 200);
+  assert.ok((await call(cole, "type-images")).json.pictures.product);
+  assert.equal((await call(cole, "type-image&unit=product")).json.data_url, png);
+  assert.equal((await call(cole, "type-image-save", { unit: "product", remove: true })).status, 200);
+  assert.equal((await call(cole, "type-image&unit=product")).json.data_url, null);
+});

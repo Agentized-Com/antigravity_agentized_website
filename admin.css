@@ -543,11 +543,33 @@ html[data-theme="dark"] .app svg [stroke="#2F5D45"] { stroke: var(--mint); }
 html[data-theme="dark"] .app svg [fill="#2F5D45"] { fill: var(--mint); }
 /* Overview → News */
 .news { list-style: none; margin: 0 0 10px; padding: 0; }
-.news li { display: grid; grid-template-columns: 30px 1fr auto; gap: 12px; align-items: start; padding: 10px 0; border-top: 1px solid var(--line); }
-.news li:first-child { border-top: 0; }
-.news-sub { font-size: 13px; margin-top: 2px; }
-.news-sub .badge { margin-right: 4px; }
-.news-when { font-size: 12px; white-space: nowrap; padding-top: 2px; }
+.news li { display: grid; grid-template-columns: 184px 1fr; gap: 14px; align-items: start; padding: 8px; margin: 0 -8px; border-radius: 8px; }
+.news li:hover { background: var(--hover); }
+.nt-thumb { position: relative; width: 184px; height: 84px; border-radius: 8px; overflow: hidden; background: #EEE; }
+.nt-thumb > img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.nt-type { position: absolute; right: 5px; bottom: 5px; max-width: calc(100% - 10px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: rgba(0,0,0,.72); color: #fff; font-size: 11px; font-weight: 600; line-height: 1; padding: 4px 5px; border-radius: 4px; }
+.nt-body { min-width: 0; padding-top: 2px; }
+.nt-title { font-size: 15px; font-weight: 600; line-height: 20px; color: var(--ink); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.nt-title a { color: inherit; text-decoration: none; } .nt-title a:hover { text-decoration: underline; }
+.nt-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; margin-top: 6px; font-size: 13px; color: var(--faint); }
+.nt-meta b { color: var(--soft); font-weight: 600; } .nt-meta .dot { font-size: 10px; }
+.nt-meta .av, .nt-meta img { flex: none; }
+.nt-sub { font-size: 13px; margin-top: 4px; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+.nt-sub .badge { margin-right: 4px; }
+/* Default picture for a log type: its group's colour with an animated icon. */
+.nt-art { position: relative; display: grid; place-items: center; width: 100%; height: 100%; overflow: hidden;
+  background: radial-gradient(120% 90% at 20% 10%, color-mix(in srgb, var(--c) 18%, #fff), color-mix(in srgb, var(--c) 42%, #fff)); color: color-mix(in srgb, var(--c) 78%, #000); }
+.nt-art svg { position: relative; width: 36px; height: 36px; animation: nt-float 3.2s ease-in-out infinite; }
+.nt-ring { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; background: color-mix(in srgb, var(--c) 30%, transparent); animation: nt-pulse 3.2s ease-out infinite; }
+@keyframes nt-float { 0%, 100% { transform: translateY(2px); } 50% { transform: translateY(-3px); } }
+@keyframes nt-pulse { 0% { transform: scale(.6); opacity: .9; } 70%, 100% { transform: scale(1.7); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .nt-art svg, .nt-ring { animation: none; } }
+@media (max-width: 600px) {
+  .news li { grid-template-columns: 128px 1fr; gap: 10px; }
+  .nt-thumb { width: 128px; height: 64px; }
+  .nt-title { font-size: 14px; line-height: 18px; }
+  .nt-art svg { width: 28px; height: 28px; }
+}
 /* Settings → News feed, and log entries in the Overview News */
 .nf-cols { grid-template-columns: 1fr 1fr; }
 .nf-cols .ltype { align-items: center; }
@@ -573,3 +595,27 @@ html[data-theme="dark"] .modal .pw-rules li.ok { color: #6CCB8E; }
 .ak-key { display: flex; gap: 8px; align-items: center; padding: 10px 12px; border: 1px solid var(--line-2); border-radius: 6px; background: var(--bg); }
 .ak-key code { flex: 1; word-break: break-all; font-size: 13px; }
 .fin-months > summary { cursor: pointer; font-weight: 600; font-size: 14px; padding: 6px 0; }
+
+/* Headers stay put: the page title bar, tab bars and the Overview's number cards stick under the app bar while the
+   rest scrolls. --top-h is the title bar's height (set by admin-app.js). */
+.main > .page-top { position: sticky; top: 48px; z-index: 6; background: rgba(244, 243, 236, .88); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); padding-bottom: 14px; border-bottom: 1px solid transparent; }
+.main > .page-top.stuck { border-bottom-color: var(--line); }
+.content > .tabs { position: sticky; top: calc(48px + var(--top-h, 0px)); z-index: 5; background: rgba(244, 243, 236, .88); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); margin-top: -20px; padding-top: 8px; }
+.content > .sticky-tiles { position: sticky; top: calc(48px + var(--top-h, 0px)); z-index: 5; margin: -20px -8px 16px; padding: 12px 8px; background: rgba(244, 243, 236, .88); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+html[data-theme="dark"] .main > .page-top, html[data-theme="dark"] .content > .tabs, html[data-theme="dark"] .content > .sticky-tiles { background: rgba(22, 24, 22, .88); }
+@media (max-width: 900px) {
+  /* Phones: the number cards become one short row you can swipe sideways, so they don't cover the page. */
+  .content > .sticky-tiles { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; margin-left: -16px; margin-right: -16px; padding: 10px 16px; }
+  .content > .sticky-tiles::-webkit-scrollbar { display: none; }
+  .content > .sticky-tiles .tile { flex: 0 0 auto; min-width: 150px; padding: 10px 12px; }
+  .content > .sticky-tiles .tile .value { font-size: 20px; line-height: 26px; margin-top: 2px; }
+  .content > .sticky-tiles .tile .note { display: none; }
+  .main > .page-top { padding-bottom: 10px; }
+  .page-head .sub { font-size: 13px; }
+}
+.dm-eye { flex: none; width: 30px; height: 30px; margin-left: 4px; color: var(--faint); }
+.dm-eye:hover { color: var(--green); }
+.tp-prev { display: grid; place-items: center; padding: 8px 0; }
+.nt-thumb.tp-big { width: 368px; max-width: 100%; height: 168px; }
+.tp-big .nt-art svg { width: 64px; height: 64px; } .tp-big .nt-ring { width: 100px; height: 100px; margin: -50px 0 0 -50px; }
+.dm-eye:hover { background: var(--hover); }

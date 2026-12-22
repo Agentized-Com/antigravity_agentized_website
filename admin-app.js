@@ -642,32 +642,94 @@
     const on = feed ? new Set(feed.units) : null;
     if (on) for (const k of ["product", "meetings", "customers", "outreach", "solutions", "devnotes", "articles"]) if (!on.has(k)) d[k] = [];
     const VERB = { create: "added", update: "changed", delete: "deleted", action: "" };
+    const initials = (s) => String(s || "?").replace(/@.*/, "").split(/[\s._-]+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
+    // Each post: title (the thing), action ("added to the Product tracker"), who, unit (its log type, for the picture), sub (details).
     for (const e of feed?.entries || []) {
       const t = feed.types[e.unit] || { name: e.unit, color: "#BDBDBD" }, isMail = /^[^\s@]+@[^\s@]+$/.test(e.actor || "");
-      const chip = `<span class="news-unit"><i style="background:${esc(t.color)}"></i>${esc(t.name)}</span>`;
-      const what = e.what ? esc(e.what.charAt(0).toLowerCase() + e.what.slice(1)) : `${VERB[e.action] ?? esc(e.action)} ${e.label ? `<b>${esc(e.label)}</b>` : "an entry"}`;
-      const team = isMail && PEOPLE[e.actor]; // a teammate: "Cole changed …"; a website visitor: "New newsletter signups: fan@example.com"
-      out.push({ at: e.at, who: team ? e.actor : null, initials: String(e.actor || "?").replace(/@.*/, "").split(/[\s._-]+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join("").toUpperCase(),
-        text: team ? what : e.action === "create" ? `New in ${esc(t.name)}: <b>${esc(e.label || e.what || "an entry")}</b>` : `${e.actor ? `<b>${esc(e.actor)}</b> ` : ""}${what}`, sub: chip });
+      const team = isMail && PEOPLE[e.actor]; // a teammate: "Cole changed …"; a website visitor: "New in Newsletter signups"
+      const what = e.what ? esc(e.what.charAt(0).toLowerCase() + e.what.slice(1)) : `${VERB[e.action] ?? esc(e.action)} an entry`;
+      out.push({ at: e.at, unit: e.unit, who: team ? e.actor : null, name: team ? "" : esc(e.actor || ""), initials: initials(e.actor),
+        title: esc(e.label || e.what || t.name), action: team ? what : e.action === "create" ? `new in ${esc(t.name)}` : what });
     }
     const changed = (x) => x.updated_at && x.created_at && new Date(x.updated_at) - new Date(x.created_at) > 60e3;
     for (const p of d.product) {
-      if (p.created_at) out.push({ at: p.created_at, who: p.created_by, text: `added to the ${pg("product", "Product tracker")}: <b>${esc(p.item)}</b>`, sub: `${statusBadge(p.status)} ${esc(clipText(p.notes))}` });
-      if (changed(p)) out.push({ at: p.updated_at, who: p.updated_by, text: `updated <b>${esc(p.item)}</b> in the ${pg("product", "Product tracker")}`, sub: statusBadge(p.status) });
+      if (p.created_at) out.push({ at: p.created_at, unit: "product", who: p.created_by, title: esc(p.item), action: `added to the ${pg("product", "Product tracker")}`, sub: `${statusBadge(p.status)} ${esc(clipText(p.notes))}` });
+      if (changed(p)) out.push({ at: p.updated_at, unit: "product", who: p.updated_by, title: esc(p.item), action: `updated it in the ${pg("product", "Product tracker")}`, sub: statusBadge(p.status) });
     }
-    for (const m of d.meetings) if (m.created_at) out.push({ at: m.created_at, who: m.created_by, text: `logged a ${pg("meetings", "meeting")} with <b>${esc(m.with)}</b>`, sub: `${dateLabel(m.date)}${m.goals ? ` · ${esc(clipText(m.goals))}` : ""}` });
+    for (const m of d.meetings) if (m.created_at) out.push({ at: m.created_at, unit: "meetings", who: m.created_by, title: `Meeting with ${esc(m.with)}`, action: `logged a ${pg("meetings", "meeting")}`, sub: `${dateLabel(m.date)}${m.goals ? ` · ${esc(clipText(m.goals))}` : ""}` });
     for (const c of d.customers) {
-      if (c.created_at) out.push({ at: c.created_at, who: c.created_by, text: `added ${pg("customers", "customer")} <b>${esc(c.name)}</b>`, sub: `${esc(c.offer || "")} ${statusBadge(c.status)}` });
-      if (changed(c)) out.push({ at: c.updated_at, who: c.updated_by, text: `updated ${pg("customers", "customer")} <b>${esc(c.name)}</b>`, sub: statusBadge(c.status) });
+      if (c.created_at) out.push({ at: c.created_at, unit: "customers", who: c.created_by, title: esc(c.name), action: `added a ${pg("customers", "customer")}`, sub: `${esc(c.offer || "")} ${statusBadge(c.status)}` });
+      if (changed(c)) out.push({ at: c.updated_at, unit: "customers", who: c.updated_by, title: esc(c.name), action: `updated a ${pg("customers", "customer")}`, sub: statusBadge(c.status) });
     }
-    for (const o of d.outreach) if (o.created_at) out.push({ at: o.created_at, who: o.created_by, text: `started the ${pg("outreach", "outreach")} campaign <b>${esc(o.campaign)}</b>` });
-    for (const s of d.solutions) if (s.created_at) out.push({ at: s.created_at, who: s.created_by, text: `added the ${pg("solutions", "solution")} <b>${esc(s.name)}</b>`, sub: esc(clipText(s.summary)) });
-    for (const n of d.devnotes) if (n.created_at) out.push({ at: n.created_at, who: n.created_by, text: `wrote a ${pg("developer", "developer note")}: <b>${esc(n.title)}</b>` });
+    for (const o of d.outreach) if (o.created_at) out.push({ at: o.created_at, unit: "outreach", who: o.created_by, title: esc(o.campaign), action: `started an ${pg("outreach", "outreach")} campaign` });
+    for (const s of d.solutions) if (s.created_at) out.push({ at: s.created_at, unit: "solutions", who: s.created_by, title: esc(s.name), action: `added a ${pg("solutions", "solution")}`, sub: esc(clipText(s.summary)) });
+    for (const n of d.devnotes) if (n.created_at) out.push({ at: n.created_at, unit: "devnotes", who: n.created_by, title: esc(n.title), action: `wrote a ${pg("developer", "developer note")}` });
     for (const a of d.articles) if (a.published_at) {
       const name = a.author?.name || "";
-      out.push({ at: a.published_at, initials: name.split(/\s+/).map((w) => w[0]).slice(0, 2).join(""), text: `<b>${esc(name)}</b> published ${pg("articles", "an article")}: <a href="/articles/${esc(a.slug)}" target="_blank" rel="noopener">${esc(a.title)}</a>` });
+      out.push({ at: a.published_at, unit: "articles", name: esc(name), initials: initials(name), img: a.cover_image_url || "", href: `/articles/${a.slug}`,
+        title: `<a href="/articles/${esc(a.slug)}" target="_blank" rel="noopener">${esc(a.title)}</a>`, action: `published ${pg("articles", "an article")}` });
     }
     return out.filter((n) => !isNaN(new Date(n.at))).sort((a, b) => new Date(b.at) - new Date(a.at));
+  }
+
+  // ---------- log type pictures: a custom picture (Settings → Data map) or a colour-coded animated icon ----------
+  const TYPE_PIC = {}; // unit -> data URL, once loaded
+  const GROUP_COLOR = { g_leads: "#257de0", g_articles: "#f47230", g_mcp: "#00b894", g_business: "#f2a600", g_team: "#ee7fac", g_integrations: "#008a17", g_history: "#6a4ce2", g_outside: "#8A8A8A" };
+  const GLYPH = {
+    g_leads: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+    g_articles: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>',
+    g_mcp: '<rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4"/><circle cx="9.5" cy="13.5" r="1"/><circle cx="14.5" cy="13.5" r="1"/>',
+    g_business: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5h6v2M3 12h18"/>',
+    g_team: '<circle cx="9" cy="8" r="3"/><path d="M3 19c0-3 3-5 6-5s6 2 6 5"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14c2.5.3 4.5 2 4.5 5"/>',
+    g_integrations: '<path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/>',
+    g_history: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
+    g_outside: '<path d="M7 18h10a4 4 0 0 0 0-8 6 6 0 0 0-11.5 1.5A3.5 3.5 0 0 0 7 18z"/>',
+    other: '<circle cx="7" cy="7" r="1.5"/><circle cx="17" cy="7" r="1.5"/><circle cx="7" cy="17" r="1.5"/><circle cx="17" cy="17" r="1.5"/><circle cx="12" cy="12" r="1.5"/>',
+    product: '<path d="M10 6h10M10 12h10M10 18h10"/><path d="m3.5 6 1.5 1.5L7.5 5M3.5 12l1.5 1.5 2.5-2.5M3.5 18l1.5 1.5 2.5-2.5"/>',
+    meetings: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    customers: '<circle cx="10" cy="8" r="4"/><path d="M3 21c0-4 3-7 7-7 1.5 0 2.8.4 4 1"/><path d="m15 18 2 2 4-4"/>',
+    outreach: '<path d="M21 3 3 11l7 3 3 7z"/><path d="M10 14 21 3"/>',
+    solutions: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/>',
+    devnotes: '<path d="m8 8-4 4 4 4M16 8l4 4-4 4M14 5l-4 14"/>',
+  };
+  const RICH_GROUP = { product: "g_business", meetings: "g_business", customers: "g_business", outreach: "g_business", solutions: "g_business", devnotes: "g_business", articles: "g_articles" };
+  // The default picture for a log type: its group's colour and an icon (the type's own for the main business types).
+  function typeArt(unit, group, color) {
+    const g = group || RICH_GROUP[unit] || "other", c = color || GROUP_COLOR[g] || "#9E9E9E";
+    return `<span class="nt-art" style="--c:${esc(c)}"><i class="nt-ring"></i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${GLYPH[unit] || GLYPH[g] || GLYPH.other}</svg></span>`;
+  }
+  // Settings → Data map → eye button: see the picture a log type shows in the News feed, and upload your own.
+  async function typePicture(unit, name, group, color) {
+    const edit = can("datamap.pictures");
+    const bg = modal(`<h2>${esc(name)}</h2><p class="hint">This picture shows beside every ${esc(name)} post in the News feed.</p>
+      <div class="msg msg-err" hidden></div><div class="tp-prev" id="tpPrev"><span class="muted">Loading…</span></div><p class="hint" id="tpNote" style="margin-top:8px"></p>
+      <div class="actions"><span style="display:flex;gap:8px;flex-wrap:wrap">${edit ? `<label class="btn btn-ghost btn-sm">Upload picture<input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" id="tpFile" hidden></label><button type="button" class="btn btn-ghost btn-sm" id="tpReset" hidden>Use the default</button>` : ""}</span>
+      <button type="button" class="btn btn-ghost" data-x>Close</button></div>`);
+    const err = bg.querySelector(".msg-err"), prev = bg.querySelector("#tpPrev"), note = bg.querySelector("#tpNote"), reset = bg.querySelector("#tpReset");
+    bg.querySelector("[data-x]").onclick = () => bg.remove();
+    const show = (url) => {
+      prev.innerHTML = `<div class="nt-thumb tp-big">${url ? `<img src="${esc(url)}" alt="">` : typeArt(unit, group, color)}</div>`;
+      note.textContent = url ? "Your own picture." : "The default: an animated icon in its group's colour.";
+      if (reset) reset.hidden = !url;
+    };
+    delete TYPE_PIC[unit]; await loadTypePics([unit]); show(TYPE_PIC[unit]);
+    const save = async (body) => {
+      err.hidden = true;
+      try { await api("type-image-save", { unit, ...body }); delete TYPE_PIC[unit]; await loadTypePics([unit]); show(TYPE_PIC[unit]); }
+      catch (e) { err.textContent = e.message; err.hidden = false; }
+    };
+    if (edit) {
+      bg.querySelector("#tpFile").onchange = async (e) => {
+        const file = e.target.files[0]; if (!file) return;
+        if (file.size > 1024 * 1024) { err.textContent = "The picture must be 1 MB or less."; err.hidden = false; return; }
+        const data = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(new Error("Couldn't read that file.")); r.readAsDataURL(file); });
+        save({ data_url: data });
+      };
+      reset.onclick = () => save({ remove: true });
+    }
+  }
+  async function loadTypePics(units) {
+    await Promise.all(units.filter((u) => !(u in TYPE_PIC)).map(async (u) => { TYPE_PIC[u] = null; TYPE_PIC[u] = (await api(`type-image?unit=${encodeURIComponent(u)}`).catch(() => ({}))).data_url || null; }));
   }
 
   // ---------- pages ----------
@@ -686,7 +748,7 @@
       const perWeek = weeks.map((w) => leads.filter((l) => { const t = new Date(l.at).getTime(); return t <= w.end && t > w.end - 7 * 864e5; }).length);
       const fin = [{ name: "Income", color: "#2F5D45", values: fm.map((x) => x.income) }, { name: "Costs", color: "#EE5F27", values: fm.map((x) => x.costs) }];
       const upcoming = meetings.slice().sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 5);
-      el.innerHTML = `<div class="grid tiles">
+      el.innerHTML = `<div class="grid tiles sticky-tiles">
           ${can("leads.view") ? tile("Leads, last 30 days", d30, "All website forms") : ""}
           ${!can("customers.view") ? "" : tile("Active customers", active.length, `${customers.filter((c) => c.status === "In delivery").length} in delivery · ${customers.filter((c) => c.status === "On retainer").length} on retainer`)}
           ${can("customers.view") ? tile("Retainer revenue a month", money(mrr) || "$0", "Customers on retainer") : ""}
@@ -709,13 +771,19 @@
         const nums = [...new Set([0, pg - 1, pg, pg + 1, pages - 1])].filter((i) => i >= 0 && i < pages).sort((a, b) => a - b);
         let btns = "", prev = -1;
         nums.forEach((i) => { if (i - prev > 1) btns += '<span class="gap">…</span>'; btns += `<button type="button" data-np="${i}"${i === pg ? ' class="on" aria-current="page"' : ""}>${i + 1}</button>`; prev = i; });
-        $("newsList").innerHTML = news.length ? `<ul class="news">${news.slice(pg * PER, (pg + 1) * PER).map((n) => `<li>${n.who ? avatar(n.who, 30) : `<span class="av" style="width:30px;height:30px;font-size:12px">${esc(n.initials || "")}</span>`}
-          <div><div>${n.who ? `<b>${esc(nameOf(n.who))}</b> ` : ""}${n.text}</div>${n.sub ? `<div class="muted news-sub">${n.sub}</div>` : ""}</div>
-          <span class="muted news-when" title="${esc(new Date(n.at).toLocaleString("en-US"))}">${ago(n.at)}</span></li>`).join("")}</ul>
+        const thumb = (n) => {
+          const t = feed?.types?.[n.unit] || {}, pic = n.img || TYPE_PIC[n.unit];
+          return `<div class="nt-thumb">${pic ? `<img src="${esc(pic)}" alt="" loading="lazy">` : typeArt(n.unit, t.group, t.color)}${t.name || n.unit ? `<span class="nt-type">${esc(t.name || ({ product: "Product tracker", meetings: "Meetings", customers: "Customers", outreach: "Outreach", solutions: "Solutions", devnotes: "Developer notes", articles: "Articles" })[n.unit] || n.unit)}</span>` : ""}</div>`;
+        };
+        const byline = (n) => n.who ? `${avatar(n.who, 20)}<b>${esc(nameOf(n.who))}</b>` : n.name ? `<span class="av" style="width:20px;height:20px;font-size:9px">${esc(n.initials || "")}</span><b>${n.name}</b>` : "";
+        $("newsList").innerHTML = news.length ? `<ul class="news">${news.slice(pg * PER, (pg + 1) * PER).map((n) => `<li>${thumb(n)}
+          <div class="nt-body"><div class="nt-title">${n.title}</div><div class="nt-meta">${byline(n)} <span>${n.action}</span><span class="dot">•</span><span title="${esc(new Date(n.at).toLocaleString("en-US"))}">${ago(n.at)}</span></div>${n.sub ? `<div class="nt-sub muted">${n.sub}</div>` : ""}</div></li>`).join("")}</ul>
           ${pages > 1 ? `<div class="pager"><span>${pg * PER + 1}–${Math.min(news.length, (pg + 1) * PER)} of ${news.length}</span><span class="pages"><button type="button" data-np="${pg - 1}" aria-label="Previous page"${pg === 0 ? " disabled" : ""}>‹</button>${btns}<button type="button" data-np="${pg + 1}" aria-label="Next page"${pg === pages - 1 ? " disabled" : ""}>›</button></span></div>` : ""}` : empty("Nothing yet. New product tracker items, meetings, customers, campaigns, solutions and articles show up here.");
         $("newsList").querySelectorAll("[data-np]").forEach((b) => (b.onclick = () => { pg = Number(b.dataset.np); drawNews(); }));
       };
       drawNews();
+      const withPics = [...new Set(news.map((n) => n.unit))].filter((u) => feed?.pictures?.[u]);
+      if (withPics.length) loadTypePics(withPics).then(() => $("newsList") && drawNews());
     } },
 
     leads: { title: "Leads", sub: "Everyone who filled in a form on the site.", async render(el, rerender) {
@@ -916,7 +984,7 @@
           const count = kids ? total(n) : counts[n.id];
           let h = `<div class="dm-row${!kids && open ? " sel" : ""}" style="--c:${colorOf(n.id)}" data-${kids ? "g" : "u"}="${esc(n.id)}" id="dm-${esc(n.id)}">${ind(lines)}
             <span class="tog">${open ? "▾" : "▸"}</span><span class="nm ${depth === 0 ? "root" : kids ? "grp" : ""}">${depth ? sw(n.id, kids) : ""}${esc(n.name)}${(n.tags || []).map((t) => `<span class="tag ${TAGCLS[t] || ""}">${esc(t)}</span>`).join("")}</span>
-            <span class="cnt">${count === null || count === undefined ? (kids ? "" : "Not stored here") : `${count.toLocaleString("en-US")} ${count === 1 ? "record" : "records"}`}</span></div>`;
+            <span class="cnt">${count === null || count === undefined ? (kids ? "" : "Not stored here") : `${count.toLocaleString("en-US")} ${count === 1 ? "record" : "records"}`}</span>${!kids && n.prefixes && n.prefixes.length ? `<button type="button" class="icon-btn dm-eye" data-pic="${esc(n.id)}" title="Picture for ${esc(n.name)}" aria-label="See the picture for ${esc(n.name)}"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1.5 10S4.5 4 10 4s8.5 6 8.5 6-3 6-8.5 6-8.5-6-8.5-6z"/><circle cx="10" cy="10" r="2.5"/></svg></button>` : ""}</div>`;
           const g2 = [...guides, ...(depth ? [last ? "" : "v"] : [])];
           if (!kids && open) {
             const links = (n.links || []).filter((id) => byId[id]);
@@ -990,7 +1058,8 @@
         draw();
         body.onclick = (e) => {
           const go = e.target.closest("[data-go]"), g = e.target.closest("[data-g]"), u = e.target.closest("[data-u]"), all = e.target.closest("[data-dm]");
-          const mode = e.target.closest("[data-mode]"), mlu = e.target.closest("[data-mlunit]");
+          const mode = e.target.closest("[data-mode]"), mlu = e.target.closest("[data-mlunit]"), pic = e.target.closest("[data-pic]");
+          if (pic) { const g = groupOf(pic.dataset.pic); typePicture(pic.dataset.pic, byId[pic.dataset.pic].name, g && g.id, colorOf(pic.dataset.pic)); return; }
           if (mode) { st.mode = mode.dataset.mode; draw(); return; }
           if (mlu) { st.mode = "log"; st.log.unit = mlu.dataset.mlunit; st.log.group = ""; draw(); return; }
           if (go && st.mode === "log") st.mode = "map";
@@ -1751,6 +1820,9 @@
     });
   }
   new MutationObserver(() => { labelCells($("content")); paginate($("content")); }).observe($("content"), { childList: true, subtree: true });
+  // Sticky headers: tab bars and the Overview cards stick just under the title bar, so they need its height.
+  new ResizeObserver(() => document.documentElement.style.setProperty("--top-h", $("pageTop").offsetHeight + "px")).observe($("pageTop"));
+  addEventListener("scroll", () => $("pageTop").classList.toggle("stuck", scrollY > 4), { passive: true });
   // Phone menu: a dimmed backdrop; tapping it closes the menu.
   const scrim = document.createElement("div"); scrim.className = "scrim"; scrim.hidden = true; document.body.appendChild(scrim);
   scrim.onclick = () => $("side").classList.remove("open");
