@@ -2,6 +2,8 @@
 (function () {
   "use strict";
   const $ = (id) => document.getElementById(id);
+  // Light / dark mode: remembered on this device so the page doesn't flash, and saved on your profile.
+  document.documentElement.dataset.theme = localStorage.getItem("theme") === "dark" ? "dark" : "light";
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const money = (n) => (n == null || n === "" ? "" : "$" + Math.round(Number(n)).toLocaleString("en-US"));
   const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -961,8 +963,9 @@
 
     profile: { title: "My profile", sub: "How you appear to the team, next to everything you add or change.", async render(el, rerender) {
       const me = await api("me");
-      el.innerHTML = `<div class="card" style="max-width:820px">${profileForm(me.profile, true)}</div>`;
+      el.innerHTML = `<div class="card" style="max-width:820px">${profileForm(me.profile, true)}</div>${appearanceCard(me.profile)}`;
       wireProfile(el, me.profile, null, async () => { await loadPeople(); drawMe(await api("me")); rerender(); });
+      wireAppearance(el, me.profile, rerender);
     } },
 
     account: { title: "Sign-in & security", sub: "Your password, authenticator app and passkeys.", async render(el, rerender) {
@@ -1479,6 +1482,44 @@
   new MutationObserver(() => (scrim.hidden = !$("side").classList.contains("open"))).observe($("side"), { attributes: true, attributeFilter: ["class"] });
   window.addEventListener("hashchange", () => { const t = (location.hash.match(/^#setup=([A-Za-z0-9_-]+)$/) || [])[1]; if (t) showSetup(t); else route(); });
 
+  // Your look: light or dark mode, and your background picture behind the content area (the sign-in background if none).
+  let bgAt = null;
+  function setTheme(t) { document.documentElement.dataset.theme = t; localStorage.setItem("theme", t); }
+  function setBackground(dataUrl) {
+    const bg = $("mainBg");
+    bg.classList.toggle("photo", !!dataUrl);
+    bg.style.backgroundImage = dataUrl ? `url("${dataUrl}")` : "";
+  }
+  async function applyLook(p) {
+    setTheme(p?.theme === "dark" ? "dark" : "light");
+    const at = p?.background_at || null;
+    if (at === bgAt) return; bgAt = at;
+    if (!at) return setBackground(null);
+    try { setBackground((await api("my-background")).data_url); } catch { setBackground(null); }
+  }
+  function appearanceCard(p) {
+    return `<div class="card" style="max-width:820px;margin-top:18px"><h2>Appearance</h2><p class="hint">Only you see these.</p>
+      <div class="look-row"><b>Mode</b><span class="seg" role="radiogroup" aria-label="Mode">${["light", "dark"].map((t) => `<button type="button" role="radio" aria-checked="${p.theme === t}" class="${p.theme === t ? "on" : ""}" data-theme="${t}">${t === "light" ? "Light" : "Dark"}</button>`).join("")}</span></div>
+      <div class="look-row"><b>Background</b><span class="look-bg"><span class="look-prev${p.background_at ? "" : " default"}" id="lookPrev"></span>
+        <span style="display:flex;gap:8px;flex-wrap:wrap"><label class="btn btn-ghost btn-sm">Upload picture<input type="file" accept="image/jpeg,image/png,image/webp" hidden id="lookFile"></label>${p.background_at ? '<button type="button" class="btn btn-ghost btn-sm" id="lookReset">Use the default</button>' : ""}</span></span></div>
+      <p class="hint" style="margin:6px 0 0">It fills the space behind each page. The default is the sign-in background. JPEG, PNG or WebP, up to 2 MB.</p>
+      <div class="msg" hidden></div></div>`;
+  }
+  function wireAppearance(root, p, rerender) {
+    const msg = root.querySelector(".look-row ~ .msg"), fail = (x) => { msg.className = "msg msg-err"; msg.textContent = x.message; msg.hidden = false; };
+    const prev = $("lookPrev"); if (p.background_at) prev.style.backgroundImage = $("mainBg").style.backgroundImage;
+    root.querySelectorAll("[data-theme]").forEach((b) => (b.onclick = async () => {
+      const t = b.dataset.theme; setTheme(t);
+      root.querySelectorAll("[data-theme]").forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-checked", x === b); });
+      try { await api("profile-save", { theme: t }); } catch (x) { fail(x); }
+    }));
+    $("lookFile").onchange = async (e) => {
+      const file = e.target.files[0]; if (!file) return; msg.hidden = true;
+      try { const data = await readImage(file, 2400); const r = await api("background-save", { data_url: data }); bgAt = r.background.at; setBackground(data); rerender(); } catch (x) { fail(x); }
+    };
+    if ($("lookReset")) $("lookReset").onclick = async () => { try { await api("background-save", { remove: true }); bgAt = null; setBackground(null); rerender(); } catch (x) { fail(x); } };
+  }
+
   async function boot() {
     try {
       const me = await api("me");
@@ -1486,6 +1527,7 @@
       [schema] = await Promise.all([api("schema").then((x) => x.collections), loadPeople()]);
       $("signin").hidden = true; $("app").hidden = false;
       drawMe(me);
+      applyLook(me.profile);
       route();
       if (!me.authenticator && !me.passkeys.length && !sessionStorage.getItem("totpAsked")) { sessionStorage.setItem("totpAsked", "1"); location.hash = "#account"; }
     } catch (x) { showSignin(); }

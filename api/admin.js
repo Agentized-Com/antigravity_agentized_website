@@ -19,7 +19,7 @@ import { blobStore, mailer, store } from "../lib/runtime.js";
 import { PERMISSION_GROUPS, TIERS, allowed, requiredPerm } from "../lib/permissions.js";
 import {
   accessFor, deleteRole, listPeople, listRoles, presetPerson, profiles, publicPerson, rolesConfig, saveProfile, saveRole,
-  setDefaultRole, updatePerson,
+  setDefaultRole, updatePerson, saveBackground, myBackground,
 } from "../lib/roles.js";
 import { describe, forgetLogSettings, quiet, readLog, setActor, traced } from "../lib/master-log.js";
 import { engagement } from "../lib/engagement.js";
@@ -87,6 +87,7 @@ export const GET = {
   draft: (s, ctx, q) => draftDetails(ctx, q.get("author"), q.get("id")),
   // Onboarding: your role and what it lets you do, page by page.
   "my-access": (s, ctx, q, access) => myAccess(access),
+  "my-background": (s, ctx) => myBackground(s, ctx),
   "item-image": (s, ctx, q) => itemImage(ctx, q.get("col"), q.get("id"), q.get("field")),
   integrations: async (s, ctx) => ({ integrations: await integrations(ctx) }),
   general: async () => ({
@@ -146,6 +147,7 @@ export const POST = {
     return link;
   },
   "profile-save": (s, ctx, b) => saveProfile(s, b, ctx),
+  "background-save": (s, ctx, b) => saveBackground(s, b, ctx),
   "person-update": (s, ctx, b) => updatePerson(s, b, ctx),
   "log-settings-save": async (s, ctx, b, access) => { const r = await saveSettings(s, b.settings || {}, { ...ctx, perms: access.perms }); forgetLogSettings(); return r; },
   "log-cleanup-now": (s, ctx) => runCleanup(ctx.store, s.email),
@@ -196,7 +198,8 @@ function activityText(op, b, r, me) {
     case "passkey-remove": return "Removed a passkey";
     case "totp-confirm": return "Set up an authenticator app";
     case "totp-remove": return "Removed their authenticator app";
-    case "profile-save": return r.email === me ? "Updated their profile" : `Edited ${r.email}'s profile`;
+    case "profile-save": return r.email !== me ? `Edited ${r.email}'s profile` : Object.keys(b).every((k) => k === "theme") ? `Switched to ${r.theme} mode` : "Updated their profile";
+    case "background-save": return b.remove ? "Went back to the default background" : "Set a new background picture";
     case "integration-save": return `Saved ${b.id} keys`;
     case "integration-clear": return `Removed ${b.id} keys`;
     case "password-set": return b.remove ? "Removed their password" : "Set a new password";
@@ -226,7 +229,7 @@ export default traced("Admin dashboard", {
         if (origin && origin !== rp.origin) throw new AdminError(403, "Cross-site request refused.");
         if (!/application\/json/i.test(request.headers.get("content-type") || "")) throw new AdminError(415, "Send JSON.");
         const text = await request.text();
-        if (text.length > (op === "item-image-save" ? 3 * 1024 * 1024 : op === "article-image" ? 4.4 * 1024 * 1024 : op.startsWith("article-") ? 400 * 1024 : 64 * 1024)) throw new AdminError(413, "Too large.");
+        if (text.length > (op === "item-image-save" ? 3 * 1024 * 1024 : op === "article-image" ? 4.4 * 1024 * 1024 : op === "background-save" ? 3 * 1024 * 1024 : op.startsWith("article-") ? 400 * 1024 : 64 * 1024)) throw new AdminError(413, "Too large.");
         try { body = JSON.parse(text || "{}"); } catch { throw new AdminError(400, "Send JSON."); }
       } else if (request.method !== "GET") throw new AdminError(405, "Use GET or POST.");
 

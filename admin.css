@@ -481,3 +481,63 @@ table.acc td { padding: 6px 0; } table.acc td:last-child { text-align: right; wh
 .grade.bad { background: #fff4ee; border: 1px solid #f4b48f; }
 .grade.ok { background: #eef8ee; border: 1px solid #9fd49f; }
 @media (max-width: 640px) { .art-form .grid.two { grid-template-columns: 1fr; } }
+
+/* ---------- Content-area background: the sign-in background, or your own picture (My profile → Appearance) ---------- */
+.main { position: relative; }
+.main > .main-bg { position: fixed; top: 48px; left: 240px; right: 0; bottom: 0; inset: 48px 0 0 240px; z-index: 0; background-color: #F4F3EC; background-position: center; background-size: cover; background-repeat: no-repeat; }
+.main > :not(.main-bg) { position: relative; z-index: 1; }
+.main-bg.photo i { display: none; }
+@media (max-width: 900px) { .main > .main-bg { left: 0; inset: 48px 0 0 0; } }
+
+/* Appearance card */
+.look-row { display: flex; align-items: center; gap: 16px; padding: 10px 0; border-top: 1px solid var(--line); }
+.look-row:first-of-type { border-top: 0; }
+.look-row > b { width: 110px; flex: none; }
+.look-bg { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.look-prev { width: 120px; height: 68px; border-radius: 6px; border: 1px solid var(--line-2); background-size: cover; background-position: center; }
+.look-prev.default { background: radial-gradient(circle at 15% 10%, rgba(123,211,166,.55), transparent 55%), radial-gradient(circle at 90% 35%, rgba(238,95,39,.22), transparent 50%), #F4F3EC; }
+
+/* ---------- Dark mode ---------- */
+html[data-theme="dark"] {
+  --bg: #1B1B1B; --card: #262626; --ink: #EDEDED; --soft: #CFCFCF; --faint: #A3A3A3; --line: #3A3A3A; --line-2: #4A4A4A; --hover: #303030;
+  --shadow: 0 0 2px rgba(0,0,0,.5), 0 1px 3px rgba(0,0,0,.5);
+  color-scheme: dark;
+}
+/* The sign-in page keeps its light look */
+html[data-theme="dark"] .signin { --bg: #FAFAFA; --card: #fff; --ink: #242424; --soft: #424242; --faint: #616161; --line: #E0E0E0; --line-2: #D1D1D1; --hover: #F5F5F5; color-scheme: light; }
+html[data-theme="dark"] .app .btn-ghost, html[data-theme="dark"] .modal .btn-ghost { background: var(--card); color: var(--ink); }
+html[data-theme="dark"] .app .btn-ghost:hover, html[data-theme="dark"] .modal .btn-ghost:hover { background: var(--hover); }
+html[data-theme="dark"] .app :is(input, select, textarea), html[data-theme="dark"] .modal :is(input, select, textarea) { background: #1E1E1E; color: var(--ink); border-color: var(--line-2); border-bottom-color: #8A8A8A; }
+html[data-theme="dark"] .field :is(input, textarea, select):disabled { background: #222; }
+html[data-theme="dark"] :is(.me-menu, .tip, .modal, .dm-tree, .chip, .breaker, .seg, .seg button, .bucket, .ltype, select.inline) { background: var(--card); color: var(--ink); }
+html[data-theme="dark"] :is(.breaker header, .bucket header, .bucket.locked header, .dm-row .tag.ext, .dm-detail, .content code) { background: #2E2E2E; }
+html[data-theme="dark"] .side { background: #202020; border-right-color: var(--line); }
+html[data-theme="dark"] .nav a:hover { background: rgba(255,255,255,.06); }
+html[data-theme="dark"] .nav a.on { background: rgba(255,255,255,.09); }
+html[data-theme="dark"] .nav a.on::before { background: var(--mint); }
+html[data-theme="dark"] .cal .ev { background: #23382C; }
+html[data-theme="dark"] .cal .out { color: #6E6E6E; }
+html[data-theme="dark"] :is(.banner, .seg .custom, .icon-lock.on, .grade.bad) { background: #3A2A20; border-color: #6B4430; }
+html[data-theme="dark"] :is(.msg-ok, .saved, .grade.ok, .dl.add) { background: #1F3326; border-color: #2F5D45; color: #BDE5CB; }
+html[data-theme="dark"] .msg-err { background: #3B2022; border-color: #7A3A3F; color: #F2B8BC; }
+html[data-theme="dark"] .dm-row.sel { background: #3A2A20; }
+html[data-theme="dark"] .way:hover, html[data-theme="dark"] .way:focus-visible { background: var(--hover); }
+html[data-theme="dark"] .switch span { background: #1E1E1E; }
+html[data-theme="dark"] .switch span::after { background: #BDBDBD; }
+html[data-theme="dark"] .seg button.on[data-lv$=":0"] { background: #3A3A3A; }
+html[data-theme="dark"] :is(.b-name:hover, .b-name:focus, .icon-lock:hover:not(:disabled), .icon-del:hover) { background: var(--card); }
+html[data-theme="dark"] .bucket.over .b-zone { background: #23382C; }
+html[data-theme="dark"] .copy-path:hover { background: rgba(255,255,255,.08); color: var(--ink); }
+/* Dark version of the default background */
+html[data-theme="dark"] .main > .main-bg { background-color: #161816; }
+html[data-theme="dark"] .main-bg .g1 { background: rgba(123, 211, 166, .14); }
+html[data-theme="dark"] .main-bg .g2 { background: rgba(238, 95, 39, .08); }
+html[data-theme="dark"] .main-bg .g3 { background: rgba(123, 211, 166, .10); }
+html[data-theme="dark"] .main-bg .pane { background: linear-gradient(140deg, rgba(255,255,255,.07), rgba(255,255,255,.01)); }
+html[data-theme="dark"] .main-bg .arc { border-color: rgba(123, 211, 166, .18); }
+html[data-theme="dark"] .look-prev.default { background: radial-gradient(circle at 15% 10%, rgba(123,211,166,.25), transparent 55%), radial-gradient(circle at 90% 35%, rgba(238,95,39,.12), transparent 50%), #161816; }
+html[data-theme="dark"] .seg button.on { background: var(--green-2); color: #fff; }
+html[data-theme="dark"] .main-bg .pane { border-color: rgba(255,255,255,.06); box-shadow: none; }
+html[data-theme="dark"] :is(.app a:not(.btn), .btn-link, .link-btn, .chip.link, .b-def, .nav a.on svg, .modal a:not(.btn)) { color: var(--mint); }
+html[data-theme="dark"] .app svg [stroke="#2F5D45"] { stroke: var(--mint); }
+html[data-theme="dark"] .app svg [fill="#2F5D45"] { fill: var(--mint); }
