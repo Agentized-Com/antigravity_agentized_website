@@ -158,23 +158,25 @@
 
   // ---------- charts (SVG bars, hover tooltips) ----------
   const tip = $("tip");
-  function bars(series, labels, { fmt = (v) => v, height = 200 } = {}) {
-    const W = 560, H = height, L = 46, B = 22, T = 8, n = labels.length, g = series.length;
+  // Line chart: 2px lines with point markers; hovering a column shows a guide line and every series' value.
+  function lineChart(series, labels, { fmt = (v) => v, height = 200 } = {}) {
+    const W = 560, H = height, L = 46, B = 22, T = 10, R = 8, n = labels.length;
     const max = Math.max(1, ...series.flatMap((s) => s.values.map((v) => v || 0)));
-    const step = (W - L) / n, bw = Math.min(26, (step * 0.7) / g), ints = series.every((s) => s.values.every((v) => Number.isInteger(v || 0))), nice = ints ? Math.max(4, Math.ceil(niceMax(max) / 4) * 4) : niceMax(max);
+    const ints = series.every((s) => s.values.every((v) => Number.isInteger(v || 0))), nice = ints ? Math.max(4, Math.ceil(niceMax(max) / 4) * 4) : niceMax(max);
+    const step = (W - L - R) / n, x = (i) => L + i * step + step / 2, y = (v) => T + (H - T - B) * (1 - (v || 0) / nice);
     let svg = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img">`;
     for (let i = 0; i <= 4; i++) {
-      const y = T + (H - T - B) * (1 - i / 4);
-      svg += `<line class="grid-line" x1="${L}" x2="${W}" y1="${y}" y2="${y}"/><text x="${L - 6}" y="${y + 4}" text-anchor="end">${esc(fmt((nice * i) / 4, true))}</text>`;
+      const gy = T + (H - T - B) * (1 - i / 4);
+      svg += `<line class="grid-line" x1="${L}" x2="${W - R}" y1="${gy}" y2="${gy}"/><text x="${L - 6}" y="${gy + 4}" text-anchor="end">${esc(fmt((nice * i) / 4, true))}</text>`;
     }
+    labels.forEach((lab, i) => (svg += `<text x="${x(i)}" y="${H - 6}" text-anchor="middle">${esc(lab)}</text>`));
+    series.forEach((s) => {
+      svg += `<polyline points="${s.values.map((v, i) => `${x(i)},${y(v)}`).join(" ")}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+      s.values.forEach((v, i) => (svg += `<circle cx="${x(i)}" cy="${y(v)}" r="4" fill="${s.color}" stroke="#fff" stroke-width="2"/>`));
+    });
     labels.forEach((lab, i) => {
-      const x0 = L + i * step + (step - bw * g - 2 * (g - 1)) / 2;
-      series.forEach((s, j) => {
-        const v = s.values[i] || 0, h = ((H - T - B) * v) / nice, x = x0 + j * (bw + 2), y = H - B - h;
-        if (h > 0) svg += `<path d="M${x},${H - B} V${y + Math.min(4, h)} q0,-${Math.min(4, h)} ${Math.min(4, bw / 2)},-${Math.min(4, h)} H${x + bw - Math.min(4, bw / 2)} q${Math.min(4, bw / 2)},0 ${Math.min(4, bw / 2)},${Math.min(4, h)} V${H - B} Z" fill="${s.color}"/>`;
-        svg += `<rect x="${x - 1}" y="${T}" width="${bw + 2}" height="${H - T - B}" fill="transparent" data-tip="${esc(`${lab} · ${s.name}: ${fmt(v)}`)}"/>`;
-      });
-      svg += `<text x="${L + i * step + step / 2}" y="${H - 6}" text-anchor="middle">${esc(lab)}</text>`;
+      const t = `${lab} · ` + series.map((s) => `${s.name}: ${fmt(s.values[i] || 0)}`).join(" · ");
+      svg += `<g class="col"><line class="cross" x1="${x(i)}" x2="${x(i)}" y1="${T}" y2="${H - B}"/><rect x="${L + i * step}" y="${T}" width="${step}" height="${H - T - B}" fill="transparent" data-tip="${esc(t)}"/></g>`;
     });
     return svg + "</svg>";
   }
@@ -259,8 +261,8 @@
           ${tile("Articles live", articles.length, "agentized.com/articles")}
         </div>
         <div class="grid two">
-          <div class="card"><h2>Leads by week</h2><p class="hint">Last 12 weeks, all sources.</p>${bars([{ name: "Leads", color: "#2F5D45", values: perWeek }], weeks.map((w) => w.label))}</div>
-          <div class="card"><h2>Income and costs</h2><p class="hint">Last 6 months, from Income &amp; costs.</p>${legend(fin)}${finance.length ? bars(fin, months.map(monthLabel), { fmt: shortMoney }) : empty('No entries yet. <a href="#money">Add income and costs</a>.')}</div>
+          <div class="card"><h2>Leads by week</h2><p class="hint">Last 12 weeks, all sources.</p>${lineChart([{ name: "Leads", color: "#2F5D45", values: perWeek }], weeks.map((w) => w.label))}</div>
+          <div class="card"><h2>Income and costs</h2><p class="hint">Last 6 months, from Income &amp; costs.</p>${legend(fin)}${finance.length ? lineChart(fin, months.map(monthLabel), { fmt: shortMoney }) : empty('No entries yet. <a href="#money">Add income and costs</a>.')}</div>
         </div>
         <div class="grid two">
           <div class="card"><div class="card-head"><div><h2>Newest leads</h2></div><a class="btn btn-ghost btn-sm" href="#leads">All leads</a></div><div class="table-wrap">${leadTable(leads.slice(0, 6))}</div></div>
@@ -324,7 +326,7 @@
       const es = (await col("finance")).slice().sort((a, b) => String(b.date).localeCompare(String(a.date)));
       const months = lastMonths(12), fm = financeByMonth(es, months).filter((x, i, a) => x.income || x.costs || i >= a.length - 6);
       const series = [{ name: "Income", color: "#2F5D45", values: fm.map((x) => x.income) }, { name: "Fixed costs", color: "#8A9A8F", values: fm.map((x) => x.fixed) }, { name: "Variable costs", color: "#EE5F27", values: fm.map((x) => x.variable) }];
-      el.innerHTML = `<div class="card"><h2>By month</h2>${legend(series)}${es.length ? bars(series, fm.map((x) => monthLabel(x.k)), { fmt: shortMoney, height: 220 }) : ""}
+      el.innerHTML = `<div class="card"><h2>By month</h2>${legend(series)}${es.length ? lineChart(series, fm.map((x) => monthLabel(x.k)), { fmt: shortMoney, height: 220 }) : ""}
           <div class="table-wrap" style="margin-top:10px">${es.length ? `<table class="keep"><thead><tr><th>Month</th><th class="num">Income</th><th class="num">Fixed</th><th class="num">Variable</th><th class="num">Total costs</th><th class="num">Margin</th></tr></thead><tbody>
           ${fm.map((x) => `<tr><td>${monthLabel(x.k)}</td><td class="num">${money(x.income)}</td><td class="num">${money(x.fixed)}</td><td class="num">${money(x.variable)}</td><td class="num">${money(x.costs)}</td><td class="num"><b style="color:${x.margin < 0 ? "var(--red)" : "inherit"}">${money(x.margin)}</b></td></tr>`).join("")}</tbody></table>` : empty("No entries yet. Add each payment received and each cost; fixed costs are the ones that repeat every month.")}</div></div>
         <div class="card" style="margin-top:18px"><h2>Entries</h2><div class="table-wrap">${es.length ? `<table><thead><tr><th>Date</th><th>Type</th><th class="num">Amount</th><th>Category</th><th>Customer</th><th>Note</th><th></th></tr></thead><tbody>
@@ -341,7 +343,7 @@
         + `<div class="grid tiles">${tile("Articles live", as.length, authors.join(", "))}${tile("Waiting for approval", waiting.length, "Emailed to the author")}
           ${tile("Words published", words.toLocaleString("en-US"), as.length ? `About ${Math.round(words / as.length).toLocaleString("en-US")} per article` : "")}
           ${tile("Sources cited", as.reduce((n, a) => n + a.sources, 0), "In the Sources sections")}</div>
-        <div class="card" style="margin-bottom:18px"><h2>Published by month</h2><p class="hint">Last 6 months.</p><div style="max-width:640px">${bars([{ name: "Articles", color: "#2F5D45", values: per }], months.map(monthLabel))}</div></div>
+        <div class="card" style="margin-bottom:18px"><h2>Published by month</h2><p class="hint">Last 6 months.</p><div style="max-width:640px">${lineChart([{ name: "Articles", color: "#2F5D45", values: per }], months.map(monthLabel))}</div></div>
         <div class="card" style="margin-bottom:18px"><h2>Articles</h2><p class="hint">Click a title for its summary and details.</p><div class="table-wrap">${as.length ? `<table><thead><tr><th>Title</th><th>Author</th><th>Published</th><th>Updated</th><th class="num">Words</th><th class="num">Read</th><th class="num">Sections</th><th class="num">Sources</th><th class="num">Links</th><th class="num">Images</th></tr></thead><tbody>
           ${as.map((a, i) => `<tr><td><button class="link-btn" data-art="${i}">${esc(a.title)}</button></td><td>${esc(a.author)}</td><td style="white-space:nowrap">${dateLabel(a.published_at)}</td><td class="muted" style="white-space:nowrap">${a.updated_at ? dateLabel(a.updated_at) : ""}</td>
             <td class="num">${a.words.toLocaleString("en-US")}</td><td class="num">${a.minutes} min</td><td class="num">${a.sections}</td><td class="num">${a.sources}</td><td class="num">${a.links}</td><td class="num">${a.images}</td></tr>`).join("")}</tbody></table>` : empty("No articles yet.")}</div></div>
@@ -657,7 +659,7 @@
     $("pageActions").querySelectorAll("[data-add]").forEach((b) => (b.onclick = () => editForm(b.dataset.add, null, rerender)));
     const el = $("content"), seq = ++routeSeq; el.innerHTML = `<div class="muted">Loading…</div>`;
     // If another page was opened while this one loaded, drop this one's result.
-    try { await page.render(el, rerender); if (seq === routeSeq) labelCells(el); }
+    try { await page.render(el, rerender); if (seq === routeSeq) { labelCells(el); paginate(el); } }
     catch (x) { if (seq === routeSeq && x.message !== "Sign in first.") el.innerHTML = `<div class="msg msg-err">${esc(x.message)}</div>`; }
   }
   // Copy each column heading onto its cells so phone layouts can show "Label  value" per row.
@@ -667,7 +669,33 @@
       if (heads.length) t.querySelectorAll("tbody tr").forEach((tr) => [...tr.children].forEach((td, i) => { if (heads[i]) td.dataset.label = heads[i]; }));
     });
   }
-  new MutationObserver(() => labelCells($("content"))).observe($("content"), { childList: true, subtree: true });
+  // Pagination for every table: 25 rows a page, with a pager under the table. A closing "Total" row stays on every page.
+  const PAGE_SIZE = 25;
+  function paginate(root) {
+    root.querySelectorAll("table").forEach((t) => {
+      const tb = t.tBodies[0];
+      if (!tb || t.dataset.paged) return;
+      const all = [...tb.rows], last = all[all.length - 1];
+      const pinned = last && last.cells[0] && last.cells[0].textContent.trim() === "Total" ? last : null;
+      const rows = pinned ? all.slice(0, -1) : all;
+      if (rows.length <= PAGE_SIZE) return;
+      t.dataset.paged = "1";
+      const pages = Math.ceil(rows.length / PAGE_SIZE), pager = document.createElement("div");
+      pager.className = "pager";
+      (t.parentElement.classList.contains("table-wrap") ? t.parentElement : t).after(pager);
+      const show = (n) => {
+        rows.forEach((r, i) => (r.hidden = Math.floor(i / PAGE_SIZE) !== n));
+        const nums = [...new Set([0, n - 1, n, n + 1, pages - 1])].filter((i) => i >= 0 && i < pages).sort((a, b) => a - b);
+        let btns = "", prev = -1;
+        nums.forEach((i) => { if (i - prev > 1) btns += '<span class="gap">…</span>'; btns += `<button type="button" data-p="${i}"${i === n ? ' class="on" aria-current="page"' : ""}>${i + 1}</button>`; prev = i; });
+        pager.innerHTML = `<span>${n * PAGE_SIZE + 1}–${Math.min(rows.length, (n + 1) * PAGE_SIZE)} of ${rows.length}</span>
+          <span class="pages"><button type="button" data-p="${n - 1}" aria-label="Previous page"${n === 0 ? " disabled" : ""}>‹</button>${btns}<button type="button" data-p="${n + 1}" aria-label="Next page"${n === pages - 1 ? " disabled" : ""}>›</button></span>`;
+        pager.querySelectorAll("[data-p]").forEach((b) => (b.onclick = () => show(Number(b.dataset.p))));
+      };
+      show(0);
+    });
+  }
+  new MutationObserver(() => { labelCells($("content")); paginate($("content")); }).observe($("content"), { childList: true, subtree: true });
   // Phone menu: a dimmed backdrop; tapping it closes the menu.
   const scrim = document.createElement("div"); scrim.className = "scrim"; scrim.hidden = true; document.body.appendChild(scrim);
   scrim.onclick = () => $("side").classList.remove("open");

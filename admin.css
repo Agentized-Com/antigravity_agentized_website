@@ -106,11 +106,13 @@ td .muted, .muted { color: var(--faint); }
 .pre { white-space: pre-wrap; }
 
 /* charts */
-.chart { width: 100%; height: auto; display: block; overflow: visible; }
+.chart { width: 100%; max-width: 760px; height: auto; display: block; overflow: visible; }
 .chart text { font-family: var(--sans); font-size: 11px; fill: var(--faint); }
 .chart .grid-line { stroke: #EBEBEB; }
+.chart .cross { stroke: #9E9E9E; stroke-width: 1; stroke-dasharray: 3 3; opacity: 0; pointer-events: none; }
+.chart .col:hover .cross { opacity: 1; }
 .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--soft); margin: 2px 0 8px; }
-.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.legend i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: 3px; }
 .tip { position: fixed; pointer-events: none; background: #fff; color: var(--ink); font-size: 13px; padding: 6px 10px; border-radius: 4px; box-shadow: 0 0 2px rgba(0,0,0,.12), 0 4px 8px rgba(0,0,0,.14); z-index: 50; white-space: nowrap; }
 
 /* calendar */
@@ -278,3 +280,11 @@ h3.topic:first-child { margin-top: 0; }
 @media (hover: none) and (pointer: coarse) { .enroll-open { display: inline-flex; } .enroll-qr { width: 150px; height: 150px; } }
 .scrim { position: fixed; inset: 48px 0 0 0; background: rgba(0, 0, 0, .4); z-index: 29; }
 @media (max-width: 600px) { .signin { background: #fff; } .signin-bg { display: none; } .signin-main { padding-top: 24px; } .signin-card { box-shadow: none; padding: 24px; } }
+/* Table pager */
+.pager { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 0 0; margin-top: 4px; border-top: 1px solid var(--line); font-size: 13px; color: var(--faint); }
+.pager .pages { display: flex; align-items: center; gap: 2px; }
+.pager button { min-width: 32px; height: 32px; padding: 0 6px; border: 0; border-radius: 4px; background: none; color: var(--ink); font-size: 14px; cursor: pointer; }
+.pager button:hover:not([disabled]) { background: var(--hover); }
+.pager button.on { background: rgba(0,0,0,.06); font-weight: 600; }
+.pager button[disabled] { color: #BDBDBD; cursor: default; }
+.pager .gap { padding: 0 4px; }
