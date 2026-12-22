@@ -2,6 +2,41 @@
 (function () {
   "use strict";
   const $ = (id) => document.getElementById(id);
+  // ---------- Agent keys: let an AI agent use the MCP tools as you (Sign-in & security), or everyone's (MCP monitor) ----------
+  async function agentKeysCard(box, everyone) {
+    let keys = [];
+    try { keys = (await api(`agent-keys${everyone ? "?all=1" : ""}`)).keys; } catch (x) { box.innerHTML = `<div class="msg msg-err">${esc(x.message)}</div>`; return; }
+    box.innerHTML = `<div class="card-head"><div><h2>${everyone ? "Everyone's agent keys" : "Agent keys"}</h2><p class="hint" style="margin:0">${everyone
+        ? "Keys people made so an AI agent can use the MCP tools as them. Removing one stops it at once."
+        : "Give an AI agent (Claude, ChatGPT, your own script) a key so it can use the MCP tools as you, for example to add to the Product tracker. It can do exactly what your role allows, nothing more, and everything it does shows as you in the master log."}</p></div>
+      ${everyone ? "" : '<button class="btn btn-primary btn-sm" id="akNew">Make a key</button>'}</div>
+      ${keys.length ? `<table><thead><tr>${everyone ? "<th>Whose</th>" : ""}<th>Name</th><th>Made</th><th>Last used</th><th></th></tr></thead><tbody>${keys.map((k) => `<tr>${everyone ? `<td>${who(k.owner)}</td>` : ""}<td><b>${esc(k.name)}</b></td><td>${dateLabel(k.created_at)}</td>
+        <td class="muted">${k.last_used ? `${dateLabel(k.last_used)}${k.last_tool ? `<span class="sub2"><code>${esc(k.last_tool)}</code></span>` : ""}` : "Never"}</td><td class="row-actions"><button class="btn btn-ghost btn-sm" data-akrm="${esc(k.id)}">Remove</button></td></tr>`).join("")}</tbody></table>`
+        : empty(everyone ? "Nobody has made an agent key yet." : "No keys yet.")}`;
+    box.querySelectorAll("[data-akrm]").forEach((b) => (b.onclick = async () => {
+      if (!confirm("Remove this key? Any agent using it stops working at once.")) return;
+      try { await api("agent-key-remove", { id: b.dataset.akrm }); agentKeysCard(box, everyone); } catch (x) { alert(x.message); }
+    }));
+    if ($("akNew")) $("akNew").onclick = () => {
+      const bg = modal(`<h2>Make an agent key</h2><div class="msg msg-err" hidden></div><form><label class="field"><span>Name it after where you'll use it</span><input name="name" maxlength="60" required placeholder="Claude on my laptop"></label>
+        <div class="actions"><span></span><span style="display:flex;gap:8px"><button type="button" class="btn btn-ghost" data-x>Cancel</button><button class="btn btn-primary">Make key</button></span></div></form>`);
+      const f = bg.querySelector("form"), err = bg.querySelector(".msg-err");
+      bg.querySelector("[data-x]").onclick = () => bg.remove();
+      f.onsubmit = async (e) => {
+        e.preventDefault(); err.hidden = true;
+        try {
+          const r = await api("agent-key-create", { name: f.elements.namedItem("name").value });
+          bg.querySelector(".modal").innerHTML = `<h2>Your new key</h2><p>Copy it now. It won't be shown again.</p>
+            <div class="ak-key"><code id="akVal">${esc(r.key)}</code><button type="button" class="btn btn-ghost btn-sm" id="akCopy">Copy</button></div>
+            <p class="hint" style="margin-top:14px">Give it to your agent with the Agentized MCP server (<code>https://www.agentized.com/api/mcp</code>). The agent sends it as <code>account_key</code>, or as an <code>Authorization: Bearer</code> header. Treat it like a password.</p>
+            <div class="actions"><span></span><button class="btn btn-primary" data-x>Done</button></div>`;
+          bg.querySelector("#akCopy").onclick = (ev) => navigator.clipboard.writeText(r.key).then(() => (ev.target.textContent = "Copied"));
+          bg.querySelector("[data-x]").onclick = () => { bg.remove(); agentKeysCard(box, everyone); };
+        } catch (x) { err.textContent = x.message; err.hidden = false; }
+      };
+    };
+  }
+
   // ---------- password fields: a show/hide eye on each, and a live checklist of the rules for new passwords ----------
   const EYE = (shown) => `<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 10S4.5 4 10 4s8.5 6 8.5 6-3 6-8.5 6S1.5 10 1.5 10z"/><circle cx="10" cy="10" r="2.6"/>${shown ? "" : '<path d="M3 17L17 3"/>'}</svg>`;
   function addEyes(root) {
@@ -731,7 +766,9 @@
           ? `<p class="hint">Agents an author allowed to publish, edit and delete without asking, by the author they represent. Removing one sends its future requests back to approval by email.</p><div class="table-wrap">${d.agents.length ? `<table><thead><tr><th>Representing</th><th>Agent</th><th>Allowed since</th><th class="num">Posts</th><th class="num">Edits</th><th class="num">Deletes</th><th>Last action</th><th></th></tr></thead><tbody>
             ${d.agents.map((a) => `<tr><td><b>${esc(a.author)}</b></td><td><code>${esc(a.agent.slice(0, 10))}</code></td><td>${a.granted_at ? dateLabel(a.granted_at) : ""}</td><td class="num">${a.posts}</td><td class="num">${a.edits}</td><td class="num">${a.deletes}</td><td class="muted">${a.last_action ? dateLabel(new Date(a.last_action).toISOString()) : ""}</td><td class="row-actions"><button class="btn btn-ghost btn-sm" data-rmagent="${esc(a.id)}">Remove</button></td></tr>`).join("")}</tbody></table>` : empty("No agent has been allowed to act without asking. Every request goes to the author by email.")}</div>`
           : `<p class="hint" style="margin:0">This tool doesn't use an agent token. Any connected agent can call it.</p>`}</div>
-        <div class="card"><div class="card-head"><div><h2>Logs</h2><p class="hint" style="margin:0">The last 100 calls to <code>${esc(cur.name)}</code>. Agent IDs, files and article text are never logged.</p></div></div><div class="table-wrap" id="mcpLogs"><div class="muted">Loading…</div></div></div>`;
+        <div class="card"><div class="card-head"><div><h2>Logs</h2><p class="hint" style="margin:0">The last 100 calls to <code>${esc(cur.name)}</code>. Agent IDs, account keys, files and article text are never logged.</p></div></div><div class="table-wrap" id="mcpLogs"><div class="muted">Loading…</div></div></div>
+        ${can("agentkeys.manage") ? '<div class="card" style="margin-top:18px" id="akAll"></div>' : ""}`;
+      if ($("akAll")) agentKeysCard($("akAll"), true);
       el.querySelectorAll("[data-tool]").forEach((b) => (b.onclick = () => { PAGES.mcp._tool = b.dataset.tool; rerender(); }));
       if (!can("mcp.toggle")) $("mcpOn").disabled = true;
       if (!can("mcp.revoke")) el.querySelectorAll("[data-rmagent]").forEach((b) => b.remove());
@@ -750,7 +787,7 @@
       const detail = (o) => Object.entries(o || {}).map(([k, v]) => `${esc(k.replace(/_/g, " "))}: ${esc(Array.isArray(v) ? v.join(", ") : v)}`).join(" · ");
       $("mcpLogs").innerHTML = logs.length ? `<table><thead><tr><th>Time</th><th>Result</th><th>Representing</th><th>Agent</th><th>Sent</th><th>Outcome</th><th class="num">ms</th><th>Client</th></tr></thead><tbody>
         ${logs.map((l) => `<tr><td style="white-space:nowrap">${dateLabel(l.at)} ${new Date(l.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", second: "2-digit" })}</td>
-          <td>${l.ok ? '<span class="badge good">OK</span>' : '<span class="badge bad">Error</span>'}</td><td>${esc(l.author || "")}</td><td>${l.agent ? `<code>${esc(l.agent.slice(0, 10))}</code>` : ""}</td>
+          <td>${l.ok ? '<span class="badge good">OK</span>' : '<span class="badge bad">Error</span>'}</td><td>${l.account ? `${esc(nameOf(l.account))}<span class="muted sub2">agent key</span>` : esc(l.author || "")}</td><td>${l.agent ? `<code>${esc(l.agent.slice(0, 10))}</code>` : ""}</td>
           <td class="muted">${detail(l.args)}</td><td>${l.ok ? detail(l.result) : `<span style="color:var(--red)">${esc(l.error)}</span>`}</td><td class="num">${l.ms ?? ""}</td><td class="muted">${esc(l.client || "")}</td></tr>`).join("")}</tbody></table>`
         : empty("No calls logged yet. Calls are logged from this update on.");
       labelCells($("mcpLogs"));
@@ -1111,7 +1148,9 @@
         <div class="card"><div class="card-head"><div><h2>Your passkeys</h2><p class="hint">Signed in as ${esc(me.email)} with ${me.method === "passkey" ? "a passkey" : "an emailed code"}. Passkeys work only on the site where they were added, so staging and the live site each need their own.</p></div>
         ${canPasskey() ? '<button class="btn btn-primary btn-sm" id="addPk">Add a passkey</button>' : ""}</div><div class="msg" id="pkMsg" hidden></div>
         ${me.passkeys.length ? `<table><thead><tr><th>Name</th><th>Added</th><th>Last used</th><th></th></tr></thead><tbody>${me.passkeys.map((p) => `<tr><td>${esc(p.name)} <span class="muted">${p.device === "multiDevice" ? "(synced)" : ""}</span></td><td>${dateLabel(p.created)}</td><td class="muted">${p.last_used ? dateLabel(p.last_used) : "Never"}</td><td class="row-actions"><button class="btn btn-ghost btn-sm" data-rm="${esc(p.id)}">Remove</button></td></tr>`).join("")}</tbody></table>`
-        : empty("No passkeys yet. Add one so you can sign in without waiting for a code.")}</div>`;
+        : empty("No passkeys yet. Add one so you can sign in without waiting for a code.")}</div>
+        ${can("agentkeys.view") ? '<div class="card" style="margin-top:18px" id="akCard"></div>' : ""}`;
+      if ($("akCard")) agentKeysCard($("akCard"), false);
       $("totpSet").onclick = async () => {
         let d; try { d = await api("totp-start", {}); } catch (x) { alert(x.message); return; }
         const bg = modal(`<h2>${a ? "Replace" : "Set up"} your authenticator</h2><div class="msg msg-err" hidden></div>${enrollHtml(d)}<div class="actions"><span></span><button class="btn btn-ghost" data-x>Cancel</button></div>`);

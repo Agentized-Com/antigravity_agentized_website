@@ -14,6 +14,7 @@ import { ApiError, listArticles, listAuthors, submitArticle, uploadImage } from 
 import { copyBlobPage } from "../lib/migrate.js";
 import { presentationDraft } from "../lib/pptx.js";
 import { loadNews, newsFeed, saveNews, RICH } from "../lib/news.js";
+import { createAgentKey, listAgentKeys, removeAgentKey } from "../lib/agent-keys.js";
 import { AGENT_TOOLS, logCounts, mcpSettings, removeTrustedAgent, setToolEnabled, toolLogs, trustedAgents } from "../lib/mcp-admin.js";
 import { TOOLS } from "./mcp.js";
 import { DATA_MAP, dataMapCounts } from "../lib/data-map.js";
@@ -118,6 +119,7 @@ export const GET = {
     return { ...e, web };
   },
   news: (s, ctx, q, access) => newsFeed(ctx, access.perms),
+  "agent-keys": async (s, ctx, q) => ({ keys: await listAgentKeys(s, { everyone: q.get("all") === "1" }, ctx) }),
   "news-settings": async (s, ctx) => ({ ...(await loadNews(ctx.store)), rich: RICH, types: logTypes() }),
   "log-settings": async (s, ctx) => {
     const settings = await loadSettings(ctx.store);
@@ -152,6 +154,8 @@ export const POST = {
   },
   "profile-save": (s, ctx, b) => saveProfile(s, b, ctx),
   "news-settings-save": (s, ctx, b) => saveNews(s, b, ctx),
+  "agent-key-create": (s, ctx, b) => createAgentKey(s, b, ctx),
+  "agent-key-remove": (s, ctx, b, access) => removeAgentKey(s, b, { ...ctx, perms: access.perms }),
   "background-save": (s, ctx, b) => saveBackground(s, b, ctx),
   "person-update": (s, ctx, b) => updatePerson(s, b, ctx),
   "log-settings-save": async (s, ctx, b, access) => { const r = await saveSettings(s, b.settings || {}, { ...ctx, perms: access.perms }); forgetLogSettings(); return r; },
@@ -219,6 +223,8 @@ function activityText(op, b, r, me) {
     case "role-save": return `${b.role?.id ? "Edited" : "Created"} role ${r.name}`;
     case "role-delete": return `Deleted role ${b.id}${r.moved ? ` (moved ${r.moved} ${r.moved === 1 ? "person" : "people"} to ${b.move_to})` : ""}`;
     case "log-settings-save": return "Changed log settings";
+    case "agent-key-create": return `Made an agent key "${r.name}"`;
+    case "agent-key-remove": return r.owner === me ? `Removed their agent key "${r.name}"` : `Removed ${r.owner}'s agent key "${r.name}"`;
     case "news-settings-save": return `Changed what shows in the News feed (${r.units.length} log types)`;
     case "log-cleanup-now": return `Ran the master log cleanup (removed ${r.removed}${r.left ? `, ${r.left} left for the next run` : ""})`;
     case "role-default": return `Made ${b.role} the role new people get`;

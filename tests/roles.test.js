@@ -346,3 +346,36 @@ test("News feed: only chosen log types, and only from areas the person can see",
   assert.ok(admin.entries.some((e) => e.what === "Edited role Sales") && admin.entries.every((e) => ["newsletter", "roles"].includes(e.unit)));
   assert.ok(admin.units.includes("product") && !admin.entries.some((e) => e.unit === "product")); // drawn from its own records
 });
+
+test("Agent keys: an agent acts as the key's person, with that person's permissions", async () => {
+  const mcp = (await import("../api/mcp.js")).default;
+  const tool = async (name, args, headers = {}) => {
+    const res = await mcp.fetch(new Request(`${SITE}/api/mcp`, { method: "POST", headers: { "Content-Type": "application/json", ...headers },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } }) }));
+    return (await res.json()).result;
+  };
+  const cole = await signIn("cole@agentized.com");
+  const made = await call(cole, "agent-key-create", { name: "Claude on my laptop" });
+  assert.equal(made.status, 200); assert.match(made.json.key, /^agz_/);
+  // No key: the tracker tools refuse.
+  assert.equal((await tool("add_product_tracker_item", { item: "Nope" })).isError, true);
+  const added = await tool("add_product_tracker_item", { item: "Added by an agent", notes: "Through MCP", account_key: made.json.key });
+  assert.equal(added.isError, undefined, added.content?.[0]?.text);
+  assert.equal(added.structuredContent.item.created_by, "cole@agentized.com");
+  // The key also works as a Bearer header, and the update keeps the other fields.
+  const id = added.structuredContent.item.id;
+  const upd = await tool("update_product_tracker_item", { id, status: "Live" }, { Authorization: `Bearer ${made.json.key}` });
+  assert.equal(upd.structuredContent.item.status, "Live"); assert.equal(upd.structuredContent.item.notes, "Through MCP");
+  // The key is never written to the call logs.
+  for (const b of await store.list("mcp/logs/")) assert.ok(!JSON.stringify(await store.readRecord(b.pathname)).includes(made.json.key));
+  // Removed: it stops working.
+  const list = await call(cole, "agent-keys");
+  assert.ok(list.json.keys.some((k) => k.id === made.json.id && k.last_tool === "update_product_tracker_item"));
+  await call(cole, "agent-key-remove", { id: made.json.id });
+  assert.match((await tool("list_product_tracker", { account_key: made.json.key })).content[0].text, /removed/);
+  // Someone whose role can't add tracker items gets a clear no.
+  const viewer = await signIn("viewer-keys@agentized.com");
+  const vkey = await call(viewer, "agent-key-create", { name: "x" });
+  if (vkey.status === 200) assert.match((await tool("add_product_tracker_item", { item: "x", account_key: vkey.json.key })).content[0].text, /doesn't allow/);
+  else assert.equal(vkey.status, 403);
+});

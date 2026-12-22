@@ -8,7 +8,10 @@ import { GUIDELINES } from "../lib/guidelines.js";
 import { submitPresentation } from "../lib/pptx.js";
 import { logCall, mcpSettings } from "../lib/mcp-admin.js";
 import { CORS, json, mailer, store } from "../lib/runtime.js";
-import { setActor, traced } from "../lib/master-log.js";
+import { describe, setActor, traced } from "../lib/master-log.js";
+import { AdminError, listCollection, saveItem } from "../lib/admin.js";
+import { COLLECTIONS } from "../lib/admin-schema.js";
+import { agentKeyAccess } from "../lib/agent-keys.js";
 
 const SUPPORTED = ["2025-06-18", "2025-03-26", "2024-11-05"];
 
@@ -34,7 +37,11 @@ If the author picks "Publish, and don't ask next time" on one preview, your late
 somewhere you will find it again; a new one means asking again. The same agent_id also lets you edit (10 a day) and
 delete (5 a day) that author's articles right away.
 If the user asks to go back to approving everything by email (manual approval), call reset_agent_key. Only call it
-when the user asks.`
+when the user asks.
+Account keys: a teammate can make an account key (starts with agz_) on agentized.com/admin → Sign-in & security →
+Agent keys. Send it as account_key with any tool (or as an "Authorization: Bearer" header) and you act as that person,
+with exactly their permissions in the dashboard. The Product tracker tools need one: list_product_tracker,
+add_product_tracker_item and update_product_tracker_item. Keep the key private and never show it in a reply.`
 
 export const TOOLS = [
   {
@@ -147,7 +154,54 @@ export const TOOLS = [
   },
 ];
 
+// Product tracker: the same list as the dashboard's Product tracker page. Needs an account key.
+const PRODUCT = COLLECTIONS.product, STATUSES = PRODUCT.fields.find((f) => f.name === "status").options;
+const productProps = {
+  item: { type: "string", description: "What was decided or done, as a short title (300 characters max)." },
+  status: { type: "string", enum: STATUSES, description: "Where it stands." },
+  owner: { type: "string", description: "Who owns it, e.g. a full name." },
+  decided: { type: "string", description: "Date decided, YYYY-MM-DD. Defaults to today when adding." },
+  notes: { type: "string", description: "What was done, in plain words. Line breaks are kept." },
+};
+const accountKey = { type: "string", description: "Account key (agz_…) from agentized.com/admin → Sign-in & security → Agent keys. You act as that person, with their permissions. Keep it private." };
+TOOLS.push(
+  { name: "list_product_tracker", description: "List the Product tracker: everything decided to be done and where it stands, newest first. Needs an account_key whose person can see the Product tracker.",
+    inputSchema: { type: "object", properties: { status: { type: "string", enum: STATUSES, description: "Only items with this status." }, limit: { type: "number", description: "Most items to return (default 50)." } } } },
+  { name: "add_product_tracker_item", description: "Add an item to the Product tracker. It shows as added by the account key's person, appears in the dashboard and News feed, and is recorded in the master log. Needs an account_key whose person can add tracker items.",
+    inputSchema: { type: "object", properties: { ...productProps, status: { ...productProps.status, description: "Where it stands. Defaults to Decided." } }, required: ["item"] } },
+  { name: "update_product_tracker_item", description: "Change a Product tracker item: send its id and only the fields to change. Needs an account_key whose person can edit tracker items.",
+    inputSchema: { type: "object", properties: { id: { type: "string", description: "The item's id, from list_product_tracker." }, ...productProps }, required: ["id"] } },
+);
+for (const t of TOOLS) t.inputSchema.properties.account_key = accountKey;
+
+// What a person's role must allow for an agent acting as them. Tools not listed are open to everyone.
+const TOOL_PERM = {
+  submit_article: "articles.submit", submit_presentation: "articles.submit", edit_article: "articles.submit", request_delete_article: "articles.submit",
+  upload_image: "articles.submit", list_product_tracker: "product.view", add_product_tracker_item: "product.add", update_product_tracker_item: "product.edit",
+};
+const NEEDS_ACCOUNT = ["list_product_tracker", "add_product_tracker_item", "update_product_tracker_item"];
+const pick = (a) => Object.fromEntries(Object.keys(productProps).filter((k) => a[k] !== undefined).map((k) => [k, a[k]]));
+
 const RUN = {
+  list_product_tracker: async (a) => {
+    const items = (await listCollection("product", { store })).filter((p) => !a.status || p.status === a.status)
+      .sort((x, y) => String(y.created_at || y.decided || "").localeCompare(String(x.created_at || x.decided || "")));
+    return { items: items.slice(0, Math.min(Math.max(Number(a.limit) || 50, 1), 200)), total: items.length };
+  },
+  add_product_tracker_item: async (a, acct) => {
+    const item = { status: "Decided", decided: new Date().toISOString().slice(0, 10), ...pick(a) };
+    const r = await saveItem({ email: acct.email }, { col: "product", item }, { store });
+    await describe(store, `Added tracker item (AI agent, key "${acct.key_name}"): ${r.item}`);
+    return { item: r };
+  },
+  update_product_tracker_item: async (a, acct) => {
+    const prev = (await listCollection("product", { store })).find((p) => p.id === String(a.id || ""));
+    if (!prev) throw new ApiError(404, "No Product tracker item with that id. Use list_product_tracker to find it.");
+    const { id, created_by, created_at, updated_by, updated_at, ...fields } = prev;
+    const r = await saveItem({ email: acct.email }, { col: "product", id, item: { ...fields, ...pick(a) } }, { store });
+    await describe(store, `Edited tracker item (AI agent, key "${acct.key_name}"): ${r.item}`);
+    return { item: r };
+  },
   get_writing_guidelines: async () => ({ guidelines: GUIDELINES }),
   upload_image: (a) => uploadImage(a, { store }),
   submit_article: (a) => submitArticle(a, { store, mailer }),
@@ -163,7 +217,7 @@ const RUN = {
 const rpc = (id, result) => ({ jsonrpc: "2.0", id, result });
 const rpcError = (id, code, message) => ({ jsonrpc: "2.0", id: id ?? null, error: { code, message } });
 
-async function handle(msg, client) {
+async function handle(msg, client, bearer) {
   const { id, method, params = {} } = msg || {};
   if (id === undefined) return null; // notifications (e.g. notifications/initialized) need no reply
   switch (method) {
@@ -184,22 +238,28 @@ async function handle(msg, client) {
     case "tools/call": {
       const run = RUN[params.name];
       if (!run) return rpcError(id, -32602, `Unknown tool: ${params.name}`);
-      const args = params.arguments || {}, started = Date.now();
+      const { account_key, ...args } = params.arguments || {}, started = Date.now(), key = account_key || bearer;
       setActor(`AI agent${args.author_first_name ? ` for ${String(args.author_first_name).slice(0, 40)}` : ""} (${params.name})`);
-      const log = (entry) => logCall(store, { tool: params.name, args, client, ms: Date.now() - started, ...entry })
+      let acct = null; // the person an account key acts for
+      const log = (entry) => logCall(store, { tool: params.name, args, client, account: acct?.email, ms: Date.now() - started, ...entry })
         .catch((e) => console.error("MCP log failed", e));
       if ((await mcpSettings(store)).disabled.includes(params.name)) {
         await log({ ok: false, error: "Tool is turned off." });
         return rpc(id, { content: [{ type: "text", text: "This tool is turned off right now." }], isError: true });
       }
       try {
-        const result = await run(args);
+        if (key) {
+          acct = await agentKeyAccess(key, params.name, { store });
+          setActor(acct.email);
+          if (TOOL_PERM[params.name] && !acct.perms.has(TOOL_PERM[params.name])) throw new ApiError(403, `${acct.email}'s role doesn't allow this (it needs "${TOOL_PERM[params.name]}" in Roles & permissions).`);
+        } else if (NEEDS_ACCOUNT.includes(params.name)) throw new ApiError(401, "This tool needs an account_key. A teammate makes one on agentized.com/admin → Sign-in & security → Agent keys.");
+        const result = await run(args, acct);
         await log({ ok: true, result });
         return rpc(id, { content: [{ type: "text", text: JSON.stringify(result, null, 2) }], structuredContent: result });
       } catch (err) {
-        const message = err instanceof ApiError ? err.message : "Server error.";
-        if (!(err instanceof ApiError)) console.error(err);
-        await log({ ok: false, error: err instanceof ApiError ? err.message : `Server error: ${err.message}` });
+        const known = err instanceof ApiError || err instanceof AdminError, message = known ? err.message : "Server error.";
+        if (!known) console.error(err);
+        await log({ ok: false, error: known ? err.message : `Server error: ${err.message}` });
         return rpc(id, { content: [{ type: "text", text: message }], isError: true });
       }
     }
@@ -215,7 +275,8 @@ export default traced("MCP server", {
     let msg;
     try { msg = await request.json(); } catch { return json(rpcError(null, -32700, "Parse error"), 400); }
     if (Array.isArray(msg)) return json(rpcError(null, -32600, "Batch requests are not supported."), 400);
-    const reply = await handle(msg, request.headers.get("user-agent"));
+    const auth = request.headers.get("authorization") || "", bearer = /^Bearer\s+(agz_\S+)$/i.exec(auth)?.[1] || null;
+    const reply = await handle(msg, request.headers.get("user-agent"), bearer);
     return reply ? json(reply) : new Response(null, { status: 202, headers: CORS });
   },
 });
