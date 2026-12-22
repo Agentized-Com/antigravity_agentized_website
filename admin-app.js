@@ -346,7 +346,8 @@
       <div class="field"><span>Cover image *</span><div class="img-field"><div class="img-prev" id="artCoverPrev"><span class="muted">No image yet</span></div>
         <span style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input name="alt" placeholder="Describe the image" style="min-width:220px"><label class="btn btn-ghost btn-sm">Choose image<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" id="artCover" hidden></label></span></div></div>
       <label class="field"><span>Article, in Markdown * <i class="muted" data-count="body"></i></span><textarea name="body" rows="16" class="mono" required placeholder="Start with a paragraph that answers the title. Use ## headings, link every number to its source, and end with ## Sources."></textarea></label>
-      <label class="btn btn-ghost btn-sm" style="align-self:flex-start">Load a .md file<input type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" id="artMd" hidden></label>
+      <span style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><label class="btn btn-ghost btn-sm">Load a .md file<input type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" id="artMd" hidden></label>
+        <label class="btn btn-ghost btn-sm">Load presentation<input type="file" accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation" id="artPptx" hidden></label><span class="muted" id="artPptxMsg" style="font-size:13px"></span></span>
       <div id="artGrade"></div>
       <div class="actions"><button type="button" class="btn btn-ghost" data-check>Check</button><span style="display:flex;gap:8px"><button type="button" class="btn btn-ghost" data-cancel>Cancel</button><button class="btn btn-primary" data-go>Submit for approval</button></span></div></form>`);
     bg.querySelector(".modal").classList.add("modal-wide");
@@ -373,6 +374,22 @@
     bg.querySelector("#artMd").onchange = async (e) => { const file = e.target.files[0]; if (!file) return; const t = await file.text();
       const h = t.match(/^#\s+(.+)$/m); f.elements.namedItem("body").value = h ? t.replace(h[0], "").trim() : t;
       if (h && !f.elements.namedItem("title").value) f.elements.namedItem("title").value = h[1].trim(); count(); reset(); };
+    // A PowerPoint deck: each slide becomes a section (slide title as the heading), pictures are uploaded,
+    // the title slide fills the title and the first picture the cover, if those are still empty.
+    bg.querySelector("#artPptx").onchange = async (e) => {
+      const file = e.target.files[0], note = bg.querySelector("#artPptxMsg"); e.target.value = ""; if (!file) return; err.hidden = true;
+      if (file.size > 3.2e6) return fail(new Error("That deck is over about 3 MB. Shrink its pictures (PowerPoint: File → Compress Pictures) and try again."));
+      note.textContent = "Reading the slides…";
+      try {
+        const data = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(new Error("Couldn't read that file.")); r.readAsDataURL(file); });
+        const d = await api("article-pptx", { author_first_name: f.elements.namedItem("author").value, data_base64: data });
+        f.elements.namedItem("body").value = d.body_markdown;
+        if (d.title && !f.elements.namedItem("title").value) f.elements.namedItem("title").value = d.title;
+        if (d.cover_image_url && !cover) { cover = { url: d.cover_image_url }; bg.querySelector("#artCoverPrev").innerHTML = `<img src="${esc(d.cover_image_url)}" alt="">`; }
+        note.textContent = `Loaded ${d.slides_used} slides and ${d.pictures} ${d.pictures === 1 ? "picture" : "pictures"}.${d.picture_warnings?.length ? " " + d.picture_warnings.join(" ") : ""}`;
+        count(); reset();
+      } catch (x) { note.textContent = ""; fail(x); }
+    };
     bg.querySelector("#artCover").onchange = async (e) => {
       const file = e.target.files[0]; if (!file) return; const prev = bg.querySelector("#artCoverPrev"); err.hidden = true;
       prev.innerHTML = '<span class="muted">Uploading…</span>';
@@ -771,7 +788,7 @@
             $("mlSum").textContent = `${total.toLocaleString("en-US")} ${total === 1 ? "entry" : "entries"} ${f.days === 1 ? "today" : `in the last ${f.days} days`}; ${rows.length.toLocaleString("en-US")} loaded${q || f.who ? `, ${shown.length} match` : ""}.`;
             $("mlT").innerHTML = shown.length ? `<table><thead><tr><th>When</th><th>Unit</th><th>Action</th><th>What</th><th>Who</th><th>Via</th><th>Path</th></tr></thead><tbody>${shown.map((e) => `<tr style="--c:${colorOf(e.unit)}">
                 <td style="white-space:nowrap">${when(e.at)}</td><td>${unitChip(e.unit)}</td><td><span class="badge ${ACT[e.action] ? ACT[e.action][0] : ""}">${ACT[e.action] ? ACT[e.action][1] : esc(e.action)}</span></td>
-                <td>${e.what ? `${esc(e.what)}${e.label && !e.what.includes(e.label) ? `<span class="sub2">${esc(e.label)}</span>` : ""}` : esc(e.label || "")}</td><td>${actorHtml(e.actor)}</td><td class="muted">${esc(e.via)}${e.op ? `<span class="sub2">${esc(e.op)}</span>` : ""}</td><td>${e.path ? `<span class="path-cell"><code class="path" title="${esc(e.path)}">${esc(e.path.split("/").pop())}</code><button type="button" class="copy-path" data-copy="${esc(e.path)}" title="Copy full path" aria-label="Copy full path"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5a1.5 1.5 0 0 0-1.5-1.5H4A1.5 1.5 0 0 0 2.5 3v5A1.5 1.5 0 0 0 4 9.5h.5"/></svg></button></span>` : ""}</td></tr>`).join("")}</tbody></table>`
+                <td>${e.what ? `${esc(e.what)}${e.label && !e.what.includes(e.label) ? `<span class="sub2">${esc(e.label)}</span>` : ""}` : esc(e.label || "")}</td><td>${actorHtml(e.actor)}</td><td class="muted">${esc(e.via)}${e.op ? `<span class="sub2">${esc(e.op)}</span>` : ""}</td><td>${e.path ? `<span class="path-cell"><button type="button" class="copy-path" data-copy="${esc(e.path)}" title="Copy full path" aria-label="Copy full path"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5a1.5 1.5 0 0 0-1.5-1.5H4A1.5 1.5 0 0 0 2.5 3v5A1.5 1.5 0 0 0 4 9.5h.5"/></svg></button><code class="path" title="${esc(e.path)}">${esc(e.path.split("/").pop())}</code></span>` : ""}</td></tr>`).join("")}</tbody></table>`
               : empty("Nothing logged for this filter yet. Every create, change and delete from now on shows up here.");
             $("mlT").querySelectorAll(".copy-path").forEach((b) => (b.onclick = () => navigator.clipboard.writeText(b.dataset.copy).then(() => { b.classList.add("done"); b.title = "Copied"; setTimeout(() => { b.classList.remove("done"); b.title = "Copy full path"; }, 1500); })));
             $("mlMoreBox").innerHTML = more ? '<p style="margin:12px 0 0"><button type="button" class="btn btn-ghost btn-sm" id="mlMore">Load older entries</button></p>' : "";

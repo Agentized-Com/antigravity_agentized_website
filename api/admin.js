@@ -12,6 +12,7 @@ import {
 import { COLLECTIONS } from "../lib/admin-schema.js";
 import { ApiError, listArticles, listAuthors, submitArticle, uploadImage } from "../lib/articles.js";
 import { copyBlobPage } from "../lib/migrate.js";
+import { presentationDraft } from "../lib/pptx.js";
 import { AGENT_TOOLS, logCounts, mcpSettings, removeTrustedAgent, setToolEnabled, toolLogs, trustedAgents } from "../lib/mcp-admin.js";
 import { TOOLS } from "./mcp.js";
 import { DATA_MAP, dataMapCounts } from "../lib/data-map.js";
@@ -156,6 +157,7 @@ export const POST = {
   // No agent_id, so it never auto-publishes: the author always gets the "Review and publish" email.
   "article-check": (s, ctx, b) => submitArticle({ ...articleInput(b), dry_run: true }, ctx),
   "article-submit": (s, ctx, b) => submitArticle({ ...articleInput(b), submitted_by: s.email }, ctx),
+  "article-pptx": (s, ctx, b) => presentationDraft({ author_first_name: b.author_first_name, data_base64: b.data_base64, include_notes: b.include_notes !== false }, ctx),
   "article-image": (s, ctx, b) => uploadImage({ author_first_name: b.author_first_name, data_base64: b.data_base64, alt: b.alt }, ctx),
   "password-set": (s, ctx, b) => passwordSet(s, b, ctx),
   "role-save": (s, ctx, b) => saveRole(s, b, ctx),
@@ -194,6 +196,7 @@ function activityText(op, b, r, me) {
     case "item-image-save": return `${b.remove ? "Removed the" : "Uploaded a"} ${(col?.fields.find((f) => f.name === b.field)?.label || "image").replace(/\s*\(.*\)$/, "").toLowerCase()} ${b.remove ? "from" : "for"} ${one}: ${label(r)}`;
     case "article-submit": return `Submitted an article for ${b.author_first_name}'s approval: ${b.title}`;
     case "article-image": return `Uploaded an article image for ${b.author_first_name}`;
+    case "article-pptx": return `Loaded a presentation into an article for ${b.author_first_name} (${r.slides_used} slides, ${r.pictures} pictures)`;
     case "passkey-register-verify": return "Added a passkey";
     case "passkey-remove": return "Removed a passkey";
     case "totp-confirm": return "Set up an authenticator app";
@@ -229,7 +232,7 @@ export default traced("Admin dashboard", {
         if (origin && origin !== rp.origin) throw new AdminError(403, "Cross-site request refused.");
         if (!/application\/json/i.test(request.headers.get("content-type") || "")) throw new AdminError(415, "Send JSON.");
         const text = await request.text();
-        if (text.length > (op === "item-image-save" ? 3 * 1024 * 1024 : op === "article-image" ? 4.4 * 1024 * 1024 : op === "background-save" ? 3 * 1024 * 1024 : op.startsWith("article-") ? 400 * 1024 : 64 * 1024)) throw new AdminError(413, "Too large.");
+        if (text.length > (op === "item-image-save" ? 3 * 1024 * 1024 : op === "article-image" || op === "article-pptx" ? 4.4 * 1024 * 1024 : op === "background-save" ? 3 * 1024 * 1024 : op.startsWith("article-") ? 400 * 1024 : 64 * 1024)) throw new AdminError(413, "Too large.");
         try { body = JSON.parse(text || "{}"); } catch { throw new AdminError(400, "Send JSON."); }
       } else if (request.method !== "GET") throw new AdminError(405, "Use GET or POST.");
 
