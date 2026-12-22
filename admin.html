@@ -2,6 +2,14 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>
+  // Passkeys only work on the exact address they were made on. Vercel gives every deploy its own one-off address,
+  // so send those to the fixed staging address, where your passkey lives.
+  (function () {
+    var STAGING = "antigravityagentizedwebsite-git-staging-wasin23s-projects.vercel.app", h = location.hostname;
+    if (/^antigravityagentizedwebsite-[a-z0-9-]+-wasin23s-projects\.vercel\.app$/.test(h) && h !== STAGING) location.replace("https://" + STAGING + location.pathname + location.search + location.hash);
+  })();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Admin | Agentized</title>
