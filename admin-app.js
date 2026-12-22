@@ -293,7 +293,7 @@
     if (del) del.onclick = async () => { if (!confirm("Delete this entry?")) return; await api("delete", { col: name, id: item.id }); bg.remove(); cache[name] = null; onSaved(); };
     form.onsubmit = async (e) => {
       e.preventDefault(); box.hidden = true;
-      const data = {}; def.fields.forEach((f) => { if (f.type === "image") return; const v = form.elements[f.name].value; if (v !== "") data[f.name] = f.type === "number" ? Number(v) : v; });
+      const data = {}; def.fields.forEach((f) => { if (f.type === "image") return; const v = form.elements.namedItem(f.name).value; if (v !== "") data[f.name] = f.type === "number" ? Number(v) : v; });
       try {
         const rec = await api("save", { col: name, id: item && item.id, item: data });
         for (const [field, v] of Object.entries(pick)) await api("item-image-save", v === "remove" ? { col: name, id: rec.id, field, remove: true } : { col: name, id: rec.id, field, data_url: v });
