@@ -1232,7 +1232,7 @@
       const ps = await col("product"), order = ["In progress", "Decided", "On staging", "Live", "Dropped"];
       el.innerHTML = `<div class="card"><div class="toolbar"><select id="pf"><option value="">All (${ps.length})</option>${order.map((s) => `<option>${s}</option>`).join("")}</select></div><div class="table-wrap" id="pt"></div></div>`;
       const draw = () => { const f = $("pf").value, rows = ps.filter((p) => !f || p.status === f).sort((a, b) => String(b.created_at || b.decided || "").localeCompare(String(a.created_at || a.decided || ""))); // newest first
-        $("pt").innerHTML = rows.length ? `<table><thead><tr><th>Item</th><th>Status</th><th>Owner</th><th>Decided</th><th>Notes</th><th>Added by</th><th></th></tr></thead><tbody>${rows.map((p) => `<tr><td><b>${esc(p.item)}</b></td><td>${statusBadge(p.status)}</td><td>${esc(p.owner)}</td><td>${dateLabel(p.decided)}</td><td class="muted pre">${esc(p.notes)}</td><td>${whoCell(p)}${p.created_at ? `<span class="muted sub2" style="white-space:nowrap">${dateLabel(p.created_at)}, ${new Date(p.created_at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</span>` : ""}</td><td class="row-actions">${editBtn("product", p.id)}</td></tr>`).join("")}</tbody></table>` : empty("Nothing here yet.");
+        $("pt").innerHTML = rows.length ? `<table data-page-size="15"><thead><tr><th>Item</th><th>Status</th><th>Owner</th><th>Decided</th><th>Notes</th><th>Added by</th><th></th></tr></thead><tbody>${rows.map((p) => `<tr><td><b>${esc(p.item)}</b></td><td>${statusBadge(p.status)}</td><td>${esc(p.owner)}</td><td>${dateLabel(p.decided)}</td><td class="muted pre">${esc(p.notes)}</td><td>${whoCell(p)}${p.created_at ? `<span class="muted sub2" style="white-space:nowrap">${dateLabel(p.created_at)}, ${new Date(p.created_at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</span>` : ""}</td><td class="row-actions">${editBtn("product", p.id)}</td></tr>`).join("")}</tbody></table>` : empty("Nothing here yet.");
         wire($("pt"), rerender); };
       $("pf").onchange = draw; draw(); wire(el, rerender);
     } },
@@ -1835,17 +1835,18 @@
       const all = [...tb.rows], last = all[all.length - 1];
       const pinned = last && last.cells[0] && last.cells[0].textContent.trim() === "Total" ? last : null;
       const rows = pinned ? all.slice(0, -1) : all;
-      if (rows.length <= PAGE_SIZE) return;
+      const size = Number(t.dataset.pageSize) || PAGE_SIZE; // a table can ask for its own page size: <table data-page-size="15">
+      if (rows.length <= size) return;
       t.dataset.paged = "1";
-      const pages = Math.ceil(rows.length / PAGE_SIZE), pager = document.createElement("div");
+      const pages = Math.ceil(rows.length / size), pager = document.createElement("div");
       pager.className = "pager";
       (t.parentElement.classList.contains("table-wrap") ? t.parentElement : t).after(pager);
       const show = (n) => {
-        rows.forEach((r, i) => (r.hidden = Math.floor(i / PAGE_SIZE) !== n));
+        rows.forEach((r, i) => (r.hidden = Math.floor(i / size) !== n));
         const nums = [...new Set([0, n - 1, n, n + 1, pages - 1])].filter((i) => i >= 0 && i < pages).sort((a, b) => a - b);
         let btns = "", prev = -1;
         nums.forEach((i) => { if (i - prev > 1) btns += '<span class="gap">…</span>'; btns += `<button type="button" data-p="${i}"${i === n ? ' class="on" aria-current="page"' : ""}>${i + 1}</button>`; prev = i; });
-        pager.innerHTML = `<span>${n * PAGE_SIZE + 1}–${Math.min(rows.length, (n + 1) * PAGE_SIZE)} of ${rows.length}</span>
+        pager.innerHTML = `<span>${n * size + 1}–${Math.min(rows.length, (n + 1) * size)} of ${rows.length}</span>
           <span class="pages"><button type="button" data-p="${n - 1}" aria-label="Previous page"${n === 0 ? " disabled" : ""}>‹</button>${btns}<button type="button" data-p="${n + 1}" aria-label="Next page"${n === pages - 1 ? " disabled" : ""}>›</button></span>`;
         pager.querySelectorAll("[data-p]").forEach((b) => (b.onclick = () => show(Number(b.dataset.p))));
       };
