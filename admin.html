@@ -9,21 +9,21 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/admin.css?v=4">
+<link rel="stylesheet" href="/admin.css?v=5">
 </head>
 <body>
 
 <!-- Sign-in -->
 <div class="signin" id="signin" hidden>
+  <div class="signin-bg" aria-hidden="true"><i class="glow g1"></i><i class="glow g2"></i><i class="glow g3"></i><i class="pane p1"></i><i class="pane p2"></i><i class="pane p3"></i><i class="pane p4"></i><i class="arc"></i></div>
   <main class="signin-main">
     <div class="signin-card">
       <img src="/agentized-logo.webp" alt="Agentized" width="1138" height="168">
       <div id="stepEmail">
         <h1>Sign in</h1>
-        <p class="signin-note">Admin access for @agentized.com accounts.</p>
         <div class="msg msg-err" id="errEmail" hidden></div>
         <form id="formEmail">
-          <input class="line-input" type="email" id="email" autocomplete="username webauthn" placeholder="Email" aria-label="Email" required>
+          <input class="line-input" type="email" id="email" autocomplete="username webauthn" placeholder="@agentized.com" aria-label="Email" required>
           <div class="signin-actions"><button class="btn btn-primary" type="submit">Next</button></div>
         </form>
       </div>

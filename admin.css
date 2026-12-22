@@ -127,7 +127,23 @@ td .muted, .muted { color: var(--faint); }
 }
 
 /* Sign-in: Microsoft-style layout in the site's colours */
-.signin { min-height: 100vh; display: flex; flex-direction: column; background: #F2F1EA; }
+.signin { min-height: 100vh; display: flex; flex-direction: column; background: #F4F3EC; position: relative; overflow: hidden; }
+.signin-main, .signin-foot { position: relative; z-index: 1; }
+/* Abstract background: soft light glows behind large translucent rounded panes */
+.signin-bg { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+.signin-bg i { position: absolute; display: block; }
+.signin-bg .glow { border-radius: 50%; filter: blur(80px); }
+.signin-bg .g1 { width: 60vw; height: 60vw; left: -18vw; top: -22vw; background: rgba(123, 211, 166, .38); }
+.signin-bg .g2 { width: 50vw; height: 50vw; right: -14vw; top: 8vh; background: rgba(238, 95, 39, .14); }
+.signin-bg .g3 { width: 55vw; height: 45vw; left: 22vw; bottom: -26vw; background: rgba(123, 211, 166, .26); }
+.signin-bg .pane { border-radius: 48px; background: linear-gradient(140deg, rgba(255,255,255,.62), rgba(255,255,255,.12));
+  border: 1px solid rgba(255,255,255,.85); box-shadow: 0 30px 80px -40px rgba(14, 42, 29, .18), inset 0 1px 0 rgba(255,255,255,.9); backdrop-filter: blur(6px); }
+.signin-bg .p1 { width: 46vw; height: 38vw; left: -10vw; bottom: -14vw; transform: rotate(38deg); }
+.signin-bg .p2 { width: 34vw; height: 52vw; right: -8vw; top: -16vw; transform: rotate(-24deg); }
+.signin-bg .p3 { width: 26vw; height: 26vw; left: 30vw; top: -12vw; transform: rotate(18deg); border-radius: 36px; opacity: .8; }
+.signin-bg .p4 { width: 38vw; height: 22vw; right: 6vw; bottom: -6vw; transform: rotate(-12deg); opacity: .75; }
+.signin-bg .arc { width: 120vw; height: 120vw; left: -40vw; top: -70vw; border-radius: 50%; border: 1.5px solid rgba(123, 211, 166, .45); transform: rotate(-8deg); }
+.signin-card { position: relative; }
 .signin[hidden] { display: none; }
 .signin-main { flex: 1; display: flex; align-items: flex-start; justify-content: center; padding: 12vh 16px 24px; }
 .signin-card { width: 100%; max-width: 440px; background: #fff; padding: 44px; box-shadow: 0 2px 6px rgba(0,0,0,.2); }
@@ -150,4 +166,4 @@ td .muted, .muted { color: var(--faint); }
 .signin-foot { display: flex; justify-content: flex-end; gap: 18px; padding: 10px 16px; font-size: .75rem; color: #616161; }
 .signin-foot a { color: #616161; text-decoration: none; }
 .signin-foot a:hover { text-decoration: underline; }
-@media (max-width: 600px) { .signin { background: #fff; } .signin-main { padding-top: 24px; } .signin-card { box-shadow: none; padding: 24px; } }
+@media (max-width: 600px) { .signin { background: #fff; } .signin-bg { display: none; } .signin-main { padding-top: 24px; } .signin-card { box-shadow: none; padding: 24px; } }
