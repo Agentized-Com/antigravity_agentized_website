@@ -342,3 +342,22 @@ select.inline:disabled { opacity: .7; }
 .switch:has(input:disabled) { cursor: default; }
 .role-foot { position: sticky; bottom: 0; display: flex; justify-content: space-between; gap: 8px; padding: 12px 0; margin-top: 16px; background: var(--bg); border-top: 1px solid var(--line); }
 @media (max-width: 700px) { .panel { columns: 1; } .c-row .seg { width: 100%; } .seg button { flex: 1; } .mains .hint { margin-left: 0; } }
+/* Data map colour coding: one colour per group, worn by its units, links and master-log entries (always next to a name) */
+.sw { display: inline-block; flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--c); margin-right: 6px; vertical-align: 0; }
+.sw.sq { border-radius: 2px; }
+.dm-row .nm .sw { margin-right: 2px; }
+.dm-row.sel { background: color-mix(in srgb, var(--c) 9%, #fff); box-shadow: inset 3px 0 0 var(--c); }
+.dm-detail { background: color-mix(in srgb, var(--c) 4%, #fff); box-shadow: inset 3px 0 0 var(--c); }
+.chip .sw { width: 8px; height: 8px; margin-right: 5px; }
+.dm-top { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin: 0 0 14px; }
+.dm-top .seg button { padding: 5px 14px; font-size: 14px; }
+.dm-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.dm-legend button { display: inline-flex; align-items: center; border: 0; background: none; padding: 2px 0; font-size: 13px; color: var(--soft); cursor: pointer; }
+.dm-legend button:hover { color: var(--ink); text-decoration: underline; }
+.dm-latest { margin-bottom: 6px; }
+.ml-mini { padding: 3px 0; font-size: 13px; }
+.ml-mini .badge { font-size: 13px; }
+code.path { font-size: 12px; color: var(--faint); background: none; padding: 0; word-break: break-all; }
+#mlT td:first-child { box-shadow: inset 3px 0 0 var(--c); }
+.seg button.on:hover:not(:disabled) { background: var(--green); }
+.seg button.on[data-lv$=":0"]:hover:not(:disabled) { background: #E0E0E0; }

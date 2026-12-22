@@ -9,6 +9,7 @@ import { ScorecardError, scorecardDone } from "../lib/scorecard.js";
 import { QuizError, emailQuizReport, submitQuiz } from "../lib/quiz.js";
 import { LeadError, submitLead } from "../lib/lead.js";
 import { ReadinessError, submitReadiness } from "../lib/readiness.js";
+import { traced } from "../lib/master-log.js";
 // POST /api/quote-request (vercel.json rewrites it here with ?op=quote): see lib/quote.js. Kept in this function so the site
 // does not need another serverless function.
 
@@ -108,7 +109,7 @@ async function readinessOp(request) {
   }
 }
 
-export default {
+export default traced("Website forms & submissions API", {
   async fetch(request) {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
     if (new URL(request.url).searchParams.get("op") === "quote") return quote(request);
@@ -130,4 +131,4 @@ export default {
       return errorResponse(err);
     }
   },
-};
+});

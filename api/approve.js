@@ -8,6 +8,7 @@ import { ApiError, approveDraft, checkRevokeLink, findAuthor, previewDraft, reje
 import { store } from "../lib/runtime.js";
 import { notifySearchEngines } from "../lib/indexnow.js";
 import { approvalPage, messagePage, revokePage } from "../lib/render.js";
+import { traced } from "../lib/master-log.js";
 
 const HTML = { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" };
 const page = (html, status = 200) => new Response(html, { status, headers: HTML });
@@ -20,7 +21,7 @@ function failure(err) {
   return page(messagePage("Can't open this approval", msg, { href: "/articles", label: "See all articles" }), err.status || 500);
 }
 
-export default {
+export default traced("Approval page (email link)", {
   async fetch(request) {
     try {
       if (request.method === "GET") {
@@ -64,4 +65,4 @@ export default {
       return failure(err);
     }
   },
-};
+});

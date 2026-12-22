@@ -4,8 +4,9 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { SITE, listArticles } from "../lib/articles.js";
 import { store } from "../lib/runtime.js";
+import { traced } from "../lib/master-log.js";
 
-export default {
+export default traced("llms.txt", {
   async fetch() {
     const base = readFileSync(join(process.cwd(), "llms-base.txt"), "utf8").trimEnd();
     const articles = await listArticles({ store }).catch(() => []);
@@ -17,4 +18,4 @@ export default {
       headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, s-maxage=15, stale-while-revalidate=15" },
     });
   },
-};
+});

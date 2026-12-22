@@ -8,6 +8,7 @@ import { GUIDELINES } from "../lib/guidelines.js";
 import { submitPresentation } from "../lib/pptx.js";
 import { logCall, mcpSettings } from "../lib/mcp-admin.js";
 import { CORS, json, mailer, store } from "../lib/runtime.js";
+import { setActor, traced } from "../lib/master-log.js";
 
 const SUPPORTED = ["2025-06-18", "2025-03-26", "2024-11-05"];
 
@@ -184,6 +185,7 @@ async function handle(msg, client) {
       const run = RUN[params.name];
       if (!run) return rpcError(id, -32602, `Unknown tool: ${params.name}`);
       const args = params.arguments || {}, started = Date.now();
+      setActor(`AI agent${args.author_first_name ? ` for ${String(args.author_first_name).slice(0, 40)}` : ""} (${params.name})`);
       const log = (entry) => logCall(store, { tool: params.name, args, client, ms: Date.now() - started, ...entry })
         .catch((e) => console.error("MCP log failed", e));
       if ((await mcpSettings(store)).disabled.includes(params.name)) {
@@ -206,7 +208,7 @@ async function handle(msg, client) {
   }
 }
 
-export default {
+export default traced("MCP server", {
   async fetch(request) {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
     if (request.method !== "POST") return new Response(null, { status: 405, headers: { Allow: "POST", ...CORS } });
@@ -216,4 +218,4 @@ export default {
     const reply = await handle(msg, request.headers.get("user-agent"));
     return reply ? json(reply) : new Response(null, { status: 202, headers: CORS });
   },
-};
+});

@@ -2,10 +2,11 @@
 import { getArticle } from "../lib/articles.js";
 import { store } from "../lib/runtime.js";
 import { articleMarkdown, articlePage, notFoundPage } from "../lib/render.js";
+import { traced } from "../lib/master-log.js";
 
 const HTML = { "Content-Type": "text/html; charset=utf-8" };
 
-export default {
+export default traced("Article pages", {
   async fetch(request) {
     const raw = new URL(request.url).searchParams.get("slug") || "";
     const markdown = raw.endsWith(".md");
@@ -28,4 +29,4 @@ export default {
       return new Response(notFoundPage(), { status: 500, headers: HTML });
     }
   },
-};
+});

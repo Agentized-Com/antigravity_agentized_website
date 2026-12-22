@@ -471,9 +471,15 @@
               <p class="hint" style="margin:14px 0 0">The Nitrosend key and sender are set in Vercel (Settings → Environment Variables: <code>NITROSEND_API_KEY</code>, <code>MAIL_FROM</code>), and changes apply to the next deploy. If an address hard-bounces, Nitrosend stops all mail to it until their support lifts it.</p></div>`;
       } else if (cur === "map") {
         const { map, counts } = await api("data-map");
-        const st = PAGES.settings._map || (PAGES.settings._map = { closed: new Set(), open: new Set() });
+        const st = PAGES.settings._map || (PAGES.settings._map = { closed: new Set(), open: new Set(), mode: "map", latest: {}, log: { days: 7, group: "", unit: "", action: "", q: "" } });
         const parent = {}, byId = {};
         (function index(n) { byId[n.id] = n; (n.children || []).forEach((c) => { parent[c.id] = n.id; index(c); }); })(map);
+        // Colour coding: each group has a colour (lib/data-map.js); its units, links and log entries wear it.
+        const groupOf = (id) => { let g = id; while (parent[g] && parent[g] !== "root") g = parent[g]; return byId[g] && parent[g] === "root" ? byId[g] : null; };
+        const colorOf = (id) => (groupOf(id) || {}).color || "#BDBDBD";
+        const sw = (id, sq) => `<i class="sw${sq ? " sq" : ""}" style="--c:${colorOf(id)}"></i>`;
+        const unitChip = (id, attr = "data-go") => `<button type="button" class="chip link" ${attr}="${esc(id)}">${sw(id)}${esc(byId[id] ? byId[id].name : "Other")}</button>`;
+        const canLog = can("masterlog.view");
         // A group's count is the sum of its units; null when none of them is stored on the site.
         const total = (n) => { if (!n.children) return counts[n.id] ?? null; const v = n.children.map(total).filter((x) => x !== null); return v.length ? v.reduce((a, b) => a + b, 0) : null; };
         const ind = (levels) => `<span class="ind">${levels.map((k) => `<i class="${k}"></i>`).join("")}</span>`;
@@ -482,29 +488,82 @@
           const kids = n.children, lines = [...guides, ...(depth ? [last ? "t" : "l"] : [])];
           const open = kids ? !st.closed.has(n.id) : st.open.has(n.id);
           const count = kids ? total(n) : counts[n.id];
-          let h = `<div class="dm-row${!kids && open ? " sel" : ""}" data-${kids ? "g" : "u"}="${esc(n.id)}" id="dm-${esc(n.id)}">${ind(lines)}
-            <span class="tog">${open ? "▾" : "▸"}</span><span class="nm ${depth === 0 ? "root" : kids ? "grp" : ""}">${esc(n.name)}${(n.tags || []).map((t) => `<span class="tag ${TAGCLS[t] || ""}">${esc(t)}</span>`).join("")}</span>
+          let h = `<div class="dm-row${!kids && open ? " sel" : ""}" style="--c:${colorOf(n.id)}" data-${kids ? "g" : "u"}="${esc(n.id)}" id="dm-${esc(n.id)}">${ind(lines)}
+            <span class="tog">${open ? "▾" : "▸"}</span><span class="nm ${depth === 0 ? "root" : kids ? "grp" : ""}">${depth ? sw(n.id, kids) : ""}${esc(n.name)}${(n.tags || []).map((t) => `<span class="tag ${TAGCLS[t] || ""}">${esc(t)}</span>`).join("")}</span>
             <span class="cnt">${count === null || count === undefined ? (kids ? "" : "Not stored here") : `${count.toLocaleString("en-US")} ${count === 1 ? "record" : "records"}`}</span></div>`;
           const g2 = [...guides, ...(depth ? [last ? "" : "v"] : [])];
           if (!kids && open) {
             const links = (n.links || []).filter((id) => byId[id]);
-            h += `<div class="dm-detail">${ind(g2)}<div class="dm-body">
+            h += `<div class="dm-detail" style="--c:${colorOf(n.id)}">${ind(g2)}<div class="dm-body">
               <p>${esc(n.about)}</p>
               <dl><dt>Stored at</dt><dd>${n.prefixes.length ? n.prefixes.map((x) => `<code>${esc(x)}</code>`).join(" ") : "Not stored on the site"}</dd>
               <dt>Fields</dt><dd>${n.fields.map((f) => `<span class="chip">${esc(f)}</span>`).join("")}</dd>
               <dt>Comes from</dt><dd>${esc(n.from)}</dd><dt>Used by</dt><dd>${esc(n.uses)}</dd>
-              ${links.length ? `<dt>Connected to</dt><dd>${links.map((id) => `<button type="button" class="chip link" data-go="${esc(id)}">${esc(byId[id].name)} →</button>`).join("")}</dd>` : ""}</dl></div></div>`;
+              ${links.length ? `<dt>Connected to</dt><dd>${links.map((id) => `<button type="button" class="chip link" data-go="${esc(id)}">${sw(id)}${esc(byId[id].name)}<span class="muted"> · ${esc(groupOf(id) ? groupOf(id).name : "")}</span> →</button>`).join("")}</dd>` : ""}
+              ${canLog && n.prefixes.length ? `<dt>Latest changes</dt><dd><div class="dm-latest" data-latest="${esc(n.id)}">${latestHtml(n.id)}</div><button type="button" class="link-btn" data-mlunit="${esc(n.id)}">Open in master log →</button></dd>` : ""}</dl></div></div>`;
           }
           if (kids && open) kids.forEach((c, i) => { h += walk(c, depth + 1, g2, i === kids.length - 1); });
           return h;
         };
+        const ACT = { create: ["good", "Created"], update: ["warn", "Changed"], delete: ["bad", "Deleted"] };
+        const actorHtml = (a) => (!a ? '<span class="muted">—</span>' : /@/.test(a) && !/\s/.test(a) ? who(a) : esc(a));
+        const when = (at) => `${dateLabel(at)} <span class="muted">${new Date(at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", second: "2-digit" })}</span>`;
+        function latestHtml(id) {
+          const l = st.latest[id];
+          if (!l) return '<span class="muted">Loading…</span>';
+          if (!l.length) return '<span class="muted">No changes in the last 30 days.</span>';
+          return l.map((e) => `<div class="ml-mini"><span class="badge ${ACT[e.action][0]}">${ACT[e.action][1]}</span> ${esc(e.label || e.path.split("/").pop())} <span class="muted">· ${actorHtml(e.actor)} · ${when(e.at)}</span></div>`).join("");
+        }
+        // Fetch the latest changes for units that are open and not loaded yet.
+        const loadLatest = () => { if (!canLog) return;
+          body.querySelectorAll("[data-latest]").forEach((el) => { const id = el.dataset.latest; if (st.latest[id]) return; st.latest[id] = null;
+            api(`master-log?days=30&limit=5&unit=${encodeURIComponent(id)}`).then((r) => { st.latest[id] = r.entries; const box = body.querySelector(`[data-latest="${id}"]`); if (box) box.innerHTML = latestHtml(id); }).catch(() => {}); }); };
+        const head = () => `<div class="dm-top">${canLog ? `<span class="seg" role="tablist"><button type="button" data-mode="map" class="${st.mode === "map" ? "on" : ""}">Map</button><button type="button" data-mode="log" class="${st.mode === "log" ? "on" : ""}">Master log</button></span>` : ""}
+          <span class="dm-legend">${map.children.map((g) => `<button type="button" data-go="${esc(g.id)}">${sw(g.id, true)}${esc(g.name)}</button>`).join("")}</span></div>`;
+        // The master log: every create, change and delete across the site, newest first.
+        async function drawLog() {
+          const f = st.log, units = Object.values(byId).filter((n) => !n.children && n.prefixes && n.prefixes.length && (!f.group || parent[n.id] === f.group));
+          body.innerHTML = head() + `<div class="card"><div class="toolbar">
+              <select class="inline" data-f="days">${[[1, "Today"], [7, "Last 7 days"], [30, "Last 30 days"], [90, "Last 90 days"]].map(([v, l]) => `<option value="${v}"${f.days === v ? " selected" : ""}>${l}</option>`).join("")}</select>
+              <select class="inline" data-f="group"><option value="">All groups</option>${map.children.map((g) => `<option value="${esc(g.id)}"${f.group === g.id ? " selected" : ""}>${esc(g.name)}</option>`).join("")}</select>
+              <select class="inline" data-f="unit"><option value="">All units</option>${units.map((n) => `<option value="${esc(n.id)}"${f.unit === n.id ? " selected" : ""}>${esc(n.name)}</option>`).join("")}</select>
+              <select class="inline" data-f="action"><option value="">Created, changed and deleted</option>${Object.entries(ACT).map(([k, [, l]]) => `<option value="${k}"${f.action === k ? " selected" : ""}>${l} only</option>`).join("")}</select>
+              <input data-f="q" placeholder="Search label, person, path" value="${esc(f.q)}">
+              <button type="button" class="btn btn-ghost btn-sm" id="mlRefresh">Refresh</button></div>
+            <p class="hint" id="mlSum">Loading…</p><div class="table-wrap" id="mlT"></div><div id="mlMoreBox"></div></div>`;
+          const qs = (extra = "") => `master-log?days=${f.days}&limit=300${f.group ? `&group=${f.group}` : ""}${f.unit ? `&unit=${encodeURIComponent(f.unit)}` : ""}${f.action ? `&action=${f.action}` : ""}${extra}`;
+          let rows = [], total = 0, more = null;
+          const table = () => {
+            const q = f.q.toLowerCase(), shown = rows.filter((e) => !q || `${e.label} ${e.actor} ${e.via} ${e.path} ${e.op}`.toLowerCase().includes(q));
+            $("mlSum").textContent = `${total.toLocaleString("en-US")} ${total === 1 ? "entry" : "entries"} ${f.days === 1 ? "today" : `in the last ${f.days} days`}; ${rows.length.toLocaleString("en-US")} loaded${q ? `, ${shown.length} match the search` : ""}.`;
+            $("mlT").innerHTML = shown.length ? `<table><thead><tr><th>When</th><th>Unit</th><th>Action</th><th>What</th><th>Who</th><th>Via</th><th>Path</th></tr></thead><tbody>${shown.map((e) => `<tr style="--c:${colorOf(e.unit)}">
+                <td style="white-space:nowrap">${when(e.at)}</td><td>${unitChip(e.unit)}</td><td><span class="badge ${ACT[e.action] ? ACT[e.action][0] : ""}">${ACT[e.action] ? ACT[e.action][1] : esc(e.action)}</span></td>
+                <td>${esc(e.label || "")}</td><td>${actorHtml(e.actor)}</td><td class="muted">${esc(e.via)}${e.op ? `<span class="sub2">${esc(e.op)}</span>` : ""}</td><td><code class="path">${esc(e.path)}</code></td></tr>`).join("")}</tbody></table>`
+              : empty("Nothing logged for this filter yet. Every create, change and delete from now on shows up here.");
+            $("mlMoreBox").innerHTML = more ? '<p style="margin:12px 0 0"><button type="button" class="btn btn-ghost btn-sm" id="mlMore">Load older entries</button></p>' : "";
+            if ($("mlMore")) $("mlMore").onclick = async () => { const r = await api(qs(`&before=${encodeURIComponent(more)}`)); rows = rows.concat(r.entries); more = r.more; table(); };
+          };
+          body.querySelectorAll("[data-f]").forEach((el) => (el[el.tagName === "INPUT" ? "oninput" : "onchange"] = () => {
+            const k = el.dataset.f; f[k] = k === "days" ? Number(el.value) : el.value;
+            if (k === "group") f.unit = "";
+            if (k === "q") table(); else drawLog();
+          }));
+          $("mlRefresh").onclick = () => drawLog();
+          try { const r = await api(qs()); rows = r.entries; total = r.total; more = r.more; table(); } catch (x) { $("mlSum").textContent = x.message; }
+        }
         const draw = () => {
-          body.innerHTML = `<div class="card-head" style="margin:4px 0 10px"><p class="hint" style="margin:0">Everything the site stores, by area. Click a group to fold it, or a unit to see what it holds and what it's connected to.</p>
+          if (canLog && st.mode === "log") return drawLog();
+          body.innerHTML = head() + `<div class="card-head" style="margin:4px 0 10px"><p class="hint" style="margin:0">Everything the site stores, by area. Click a group to fold it, or a unit to see what it holds and what it's connected to.</p>
             <span style="display:flex;gap:6px"><button class="btn btn-ghost btn-sm" data-dm="open">Open all</button><button class="btn btn-ghost btn-sm" data-dm="close">Close all</button></span></div><div class="dm-tree">${walk(map, 0, [], true)}</div>`;
+          loadLatest();
         };
         draw();
         body.onclick = (e) => {
           const go = e.target.closest("[data-go]"), g = e.target.closest("[data-g]"), u = e.target.closest("[data-u]"), all = e.target.closest("[data-dm]");
+          const mode = e.target.closest("[data-mode]"), mlu = e.target.closest("[data-mlunit]");
+          if (mode) { st.mode = mode.dataset.mode; draw(); return; }
+          if (mlu) { st.mode = "log"; st.log.unit = mlu.dataset.mlunit; st.log.group = ""; draw(); return; }
+          if (go && st.mode === "log") st.mode = "map";
           if (all) { const units = Object.values(byId).filter((n) => !n.children).map((n) => n.id);
             if (all.dataset.dm === "open") { st.closed.clear(); units.forEach((id) => st.open.add(id)); } else { st.open.clear(); } draw(); return; }
           if (go) { const id = go.dataset.go; st.open.add(id); for (let p = parent[id]; p; p = parent[p]) st.closed.delete(p); draw();

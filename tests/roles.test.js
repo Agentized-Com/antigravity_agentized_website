@@ -124,3 +124,25 @@ test("existing accounts become Admin; new people get the default role; nobody ca
   assert.ok(log.some((a) => a.by === "new@agentized.com" && a.text === "Edited customer: Sample Co"));
   assert.ok(log.some((a) => a.text.startsWith("Created role Bookkeeper")));
 });
+
+test("the master log records every create, change and delete, with who and how", async () => {
+  const admin = await signIn("cole@agentized.com");
+  const r = await call(admin, "master-log&days=1&limit=500");
+  assert.equal(r.status, 200);
+  const e = r.json.entries;
+  const has = (f, why) => assert.ok(e.some(f), why);
+  has((x) => x.unit === "customers" && x.action === "create" && x.label === "Sample Co" && x.actor === "cole@agentized.com" && x.via === "Admin dashboard", "customer created by Cole");
+  has((x) => x.unit === "customers" && x.action === "update" && x.actor === "new@agentized.com", "customer edited by the new person");
+  has((x) => x.unit === "people" && x.action === "create" && x.label === "new@agentized.com", "first sign-in creates a person");
+  has((x) => x.unit === "roles" && x.action === "create" && x.label === "Bookkeeper", "role created");
+  has((x) => x.unit === "sessions" && x.action === "delete", "sessions ended when access was turned off");
+  has((x) => x.unit === "activity" && x.action === "create", "activity log writes are logged too");
+  // No record contents in the log, only a label.
+  assert.ok(e.every((x) => !("item" in x) && !("perms" in x)));
+  // Filters by unit and action work without reading everything.
+  const only = (await call(admin, "master-log&days=1&unit=customers&action=create")).json;
+  assert.ok(only.entries.length >= 1 && only.entries.every((x) => x.unit === "customers" && x.action === "create"));
+  // A Viewer can't read it.
+  const viewer = await signIn("viewer@agentized.com");
+  assert.equal((await call(viewer, "master-log")).status, 403);
+});

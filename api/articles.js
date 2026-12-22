@@ -6,8 +6,9 @@
 // POST /api/edit                 { slug, agent_id?, dry_run?, and any of: title, summary, body_markdown, cover_image_url, tags }
 import { ApiError, editArticle, getArticle, listArticles, submitArticle } from "../lib/articles.js";
 import { CORS, errorResponse, json, mailer, readJson, store } from "../lib/runtime.js";
+import { traced } from "../lib/master-log.js";
 
-export default {
+export default traced("Articles API", {
   async fetch(request) {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
     try {
@@ -32,4 +33,4 @@ export default {
       return errorResponse(err);
     }
   },
-};
+});

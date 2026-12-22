@@ -21,6 +21,7 @@ import {
   accessFor, deleteRole, listActivity, listPeople, listRoles, logActivity, presetPerson, profiles, publicPerson, rolesConfig, saveProfile, saveRole,
   setDefaultRole, updatePerson,
 } from "../lib/roles.js";
+import { quiet, readLog, setActor, traced } from "../lib/master-log.js";
 
 const STAGING = "https://antigravityagentizedwebsite-git-staging-wasin23s-projects.vercel.app";
 
@@ -83,6 +84,8 @@ export const GET = {
   people: async (s, ctx) => ({ people: await listPeople(ctx) }),
   roles: async (s, ctx) => ({ ...(await listRoles(ctx)), groups: PERMISSION_GROUPS, tiers: TIERS }),
   activity: async (s, ctx) => ({ activity: await listActivity(ctx) }),
+  "master-log": (s, ctx, q) => readLog(ctx, { days: Number(q.get("days")) || 7, unit: q.get("unit") || undefined, group: q.get("group") || undefined,
+    action: q.get("action") || undefined, before: q.get("before") || undefined, limit: Number(q.get("limit")) || 200 }),
 };
 export const POST = {
   save: (s, ctx, b) => saveItem(s, b, ctx),
@@ -142,7 +145,7 @@ function activityText(op, b, r, me) {
   }
 }
 
-export default {
+export default traced("Admin dashboard", {
   async fetch(request) {
     const url = new URL(request.url), op = url.searchParams.get("op") || "", { rp, secure } = siteOf(request);
     const ctx = { store, mailer, rp, ip: (request.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "unknown" };
@@ -162,6 +165,7 @@ export default {
         if (!setupKeyOk(request.headers.get("x-admin-setup-key"))) throw new AdminError(403, "Wrong setup key.");
         return reply(await createSetupLink(body, { ...ctx, by: "setup-key" }));
       }
+      if (OPEN[op] || SIGN_IN[op]) setActor(typeof body.email === "string" ? body.email.trim().toLowerCase() : null);
       if (request.method === "POST" && OPEN[op]) return reply(await OPEN[op](body, ctx));
       if (request.method === "POST" && SIGN_IN[op]) {
         const { token, email } = await SIGN_IN[op](body, ctx);
@@ -173,6 +177,8 @@ export default {
       }
       const session = await sessionFor(request, ctx);
       if (!session) return reply({ error: "Sign in first." }, 401);
+      setActor(session.email);
+      if (op === "copy") quiet(); // the bulk copy would flood the master log
       const table = request.method === "GET" ? GET : POST;
       if (!table[op]) throw new AdminError(404, "Unknown request.");
       const input = request.method === "GET" ? url.searchParams : body;
@@ -190,4 +196,4 @@ export default {
       return reply({ error: err.message ? `Server error: ${err.message}` : "Server error." }, 500);
     }
   },
-};
+});

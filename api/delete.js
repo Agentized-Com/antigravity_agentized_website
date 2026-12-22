@@ -3,8 +3,9 @@
 // If the author already allowed this agent_id to act without asking, it is deleted right away (200).
 import { requestDeletion } from "../lib/articles.js";
 import { CORS, errorResponse, json, mailer, readJson, store } from "../lib/runtime.js";
+import { traced } from "../lib/master-log.js";
 
-export default {
+export default traced("Delete approval page", {
   async fetch(request) {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
     if (request.method !== "POST") return json({ error: "Use POST." }, 405);
@@ -15,4 +16,4 @@ export default {
       return errorResponse(err);
     }
   },
-};
+});

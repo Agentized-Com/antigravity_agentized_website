@@ -2,10 +2,11 @@
 // Streams an uploaded image from the site's store (DynamoDB when connected, else the private Blob store).
 // Image names are random and never reused, so the CDN can cache them for a year.
 import { store } from "../lib/runtime.js";
+import { traced } from "../lib/master-log.js";
 
 const TYPES = { png: "image/png", jpg: "image/jpeg", webp: "image/webp", gif: "image/gif" };
 
-export default {
+export default traced("Media", {
   async fetch(request) {
     const path = new URL(request.url).searchParams.get("path") || "";
     if (!/^images\/([a-z]+\/)?[a-f0-9-]+\.(png|jpg|webp|gif)$/.test(path)) return new Response("Not found", { status: 404 });
@@ -24,4 +25,4 @@ export default {
       return new Response("Not found", { status: 404 });
     }
   },
-};
+});
