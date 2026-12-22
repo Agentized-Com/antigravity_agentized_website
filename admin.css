@@ -598,11 +598,10 @@ html[data-theme="dark"] .modal .pw-rules li.ok { color: #6CCB8E; }
 
 /* Headers stay put: the page title bar, tab bars and the Overview's number cards stick under the app bar while the
    rest scrolls. --top-h is the title bar's height (set by admin-app.js). */
-.main > .page-top { position: sticky; top: 48px; z-index: 6; background: rgba(244, 243, 236, .88); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); padding-bottom: 14px; border-bottom: 1px solid transparent; }
+.main > .page-top { position: sticky; top: 48px; z-index: 6; background: transparent; padding-bottom: 14px; border-bottom: 1px solid transparent; }
 .main > .page-top.stuck { border-bottom-color: var(--line); }
-.content > .tabs { position: sticky; top: calc(48px + var(--top-h, 0px)); z-index: 5; background: rgba(244, 243, 236, .88); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); margin-top: -20px; padding-top: 8px; }
-.content > .sticky-tiles { position: sticky; top: calc(48px + var(--top-h, 0px)); z-index: 5; margin: -20px -8px 16px; padding: 12px 8px; background: rgba(244, 243, 236, .88); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
-html[data-theme="dark"] .main > .page-top, html[data-theme="dark"] .content > .tabs, html[data-theme="dark"] .content > .sticky-tiles { background: rgba(22, 24, 22, .88); }
+.content > .tabs { position: sticky; top: calc(48px + var(--top-h, 0px)); z-index: 5; background: transparent; margin-top: -20px; padding-top: 8px; }
+.content > .sticky-tiles { position: sticky; top: calc(48px + var(--top-h, 0px)); z-index: 5; margin: -20px -8px 16px; padding: 12px 8px; background: transparent; }
 @media (max-width: 900px) {
   /* Phones: the number cards become one short row you can swipe sideways, so they don't cover the page. */
   .content > .sticky-tiles { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; margin-left: -16px; margin-right: -16px; padding: 10px 16px; }

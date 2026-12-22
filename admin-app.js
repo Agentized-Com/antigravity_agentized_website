@@ -1884,6 +1884,26 @@
   // Sticky headers: tab bars and the Overview cards stick just under the title bar, so they need its height.
   new ResizeObserver(() => document.documentElement.style.setProperty("--top-h", $("pageTop").offsetHeight + "px")).observe($("pageTop"));
   addEventListener("scroll", () => $("pageTop").classList.toggle("stuck", scrollY > 4), { passive: true });
+  // The sticky headers are see-through so the page background shows in them; content that scrolls up under
+  // them is cut off at their bottom edge instead, so nothing shows through.
+  let clipQueued = false;
+  const clipUnderHeaders = () => {
+    clipQueued = false;
+    const content = $("content");
+    let edge = $("pageTop").getBoundingClientRect().bottom;
+    for (const el of content.children) {
+      if (el.matches(".tabs, .sticky-tiles")) { const r = el.getBoundingClientRect(); if (r.height) edge = Math.max(edge, r.bottom); }
+    }
+    for (const el of content.children) {
+      if (el.matches(".tabs, .sticky-tiles")) continue;
+      const cut = Math.max(0, edge - el.getBoundingClientRect().top);
+      el.style.clipPath = cut ? `inset(${cut}px -60px -60px -60px)` : "";
+    }
+  };
+  const queueClip = () => { if (!clipQueued) { clipQueued = true; requestAnimationFrame(clipUnderHeaders); } };
+  addEventListener("scroll", queueClip, { passive: true });
+  addEventListener("resize", queueClip);
+  new MutationObserver(queueClip).observe($("content"), { childList: true });
   // Phone menu: a dimmed backdrop; tapping it closes the menu.
   const scrim = document.createElement("div"); scrim.className = "scrim"; scrim.hidden = true; document.body.appendChild(scrim);
   scrim.onclick = () => $("side").classList.remove("open");
