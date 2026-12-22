@@ -1,0 +1,90 @@
+// /api/admin?op=... (vercel.json rewrites /api/admin/:op here). The admin dashboard's API; see lib/admin.js.
+// Sign-in ops are open (they only accept @agentized.com addresses); everything else needs the session cookie.
+// POSTs must be JSON from this same site (Origin check), and nothing here sends CORS headers.
+import {
+  AdminError, clearCookie, deleteItem, leads, listCollection, passkeyList, passkeyLoginOptions, passkeyLoginVerify,
+  passkeyRegisterOptions, passkeyRegisterVerify, passkeyRemove, saveItem, sendCode, sessionCookie, sessionFor, signOut,
+  startSignIn, verifyCode,
+} from "../lib/admin.js";
+import { COLLECTIONS } from "../lib/admin-schema.js";
+import { listArticles } from "../lib/articles.js";
+import { copyBlobPage } from "../lib/migrate.js";
+import { blobStore, mailer, store } from "../lib/runtime.js";
+
+const STAGING = "https://antigravityagentizedwebsite-git-staging-wasin23s-projects.vercel.app";
+
+function reply(data, status = 200, headers = {}) {
+  return new Response(JSON.stringify(data), {
+    status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex", ...headers },
+  });
+}
+function siteOf(request) {
+  const url = new URL(request.url);
+  const host = request.headers.get("x-forwarded-host") || url.host;
+  const proto = (request.headers.get("x-forwarded-proto") || url.protocol.replace(":", "")).split(",")[0];
+  return { rp: { id: host.split(":")[0], origin: `${proto}://${host}` }, secure: proto === "https" };
+}
+
+const OPEN = {
+  start: (b, ctx) => startSignIn(b, ctx),
+  code: (b, ctx) => sendCode(b, ctx),
+  "passkey-login-options": (b, ctx) => passkeyLoginOptions(b, ctx),
+};
+const SIGN_IN = { verify: verifyCode, "passkey-login-verify": passkeyLoginVerify };
+
+const GET = {
+  me: async (s, ctx) => ({
+    email: s.email, method: s.method, passkeys: await passkeyList(s, ctx), storage: store.backend, table: store.table || null,
+    staging_url: STAGING, live_url: "https://www.agentized.com",
+  }),
+  schema: async () => ({ collections: COLLECTIONS }),
+  leads: async (s, ctx) => ({ leads: await leads(ctx) }),
+  articles: async (s, ctx) => ({ articles: await listArticles(ctx) }),
+  list: async (s, ctx, q) => ({ items: await listCollection(q.get("col"), ctx) }),
+};
+const POST = {
+  save: (s, ctx, b) => saveItem(s, b, ctx),
+  delete: (s, ctx, b) => deleteItem(b, ctx),
+  "passkey-register-options": (s, ctx) => passkeyRegisterOptions(s, ctx),
+  "passkey-register-verify": (s, ctx, b) => passkeyRegisterVerify(s, b, ctx),
+  "passkey-remove": (s, ctx, b) => passkeyRemove(s, b, ctx),
+  // One page of the Blob -> DynamoDB copy. The page calls it again with `next` until it is null.
+  copy: (s, ctx, b) => copyBlobPage({ to: store, from: blobStore, cursor: b.cursor || undefined }),
+};
+
+export default {
+  async fetch(request) {
+    const url = new URL(request.url), op = url.searchParams.get("op") || "", { rp, secure } = siteOf(request);
+    const ctx = { store, mailer, rp, ip: (request.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "unknown" };
+    try {
+      let body = {};
+      if (request.method === "POST") {
+        const origin = request.headers.get("origin");
+        if (origin && origin !== rp.origin) throw new AdminError(403, "Cross-site request refused.");
+        if (!/application\/json/i.test(request.headers.get("content-type") || "")) throw new AdminError(415, "Send JSON.");
+        const text = await request.text();
+        if (text.length > 64 * 1024) throw new AdminError(413, "Too large.");
+        try { body = JSON.parse(text || "{}"); } catch { throw new AdminError(400, "Send JSON."); }
+      } else if (request.method !== "GET") throw new AdminError(405, "Use GET or POST.");
+
+      if (request.method === "POST" && OPEN[op]) return reply(await OPEN[op](body, ctx));
+      if (request.method === "POST" && SIGN_IN[op]) {
+        const { token, email } = await SIGN_IN[op](body, ctx);
+        return reply({ ok: true, email }, 200, { "Set-Cookie": sessionCookie(token, secure) });
+      }
+      if (request.method === "POST" && op === "signout") {
+        await signOut(request, ctx);
+        return reply({ ok: true }, 200, { "Set-Cookie": clearCookie(secure) });
+      }
+      const session = await sessionFor(request, ctx);
+      if (!session) return reply({ error: "Sign in first." }, 401);
+      const table = request.method === "GET" ? GET : POST;
+      if (!table[op]) throw new AdminError(404, "Unknown request.");
+      return reply(await table[op](session, ctx, request.method === "GET" ? url.searchParams : body));
+    } catch (err) {
+      if (err instanceof AdminError) return reply({ error: err.message }, err.status);
+      console.error(err);
+      return reply({ error: err.message ? `Server error: ${err.message}` : "Server error." }, 500);
+    }
+  },
+};

@@ -49,6 +49,14 @@
       "destination": "/agent-readiness.html"
     },
     {
+      "source": "/api/admin/:op",
+      "destination": "/api/admin?op=:op"
+    },
+    {
+      "source": "/admin",
+      "destination": "/admin.html"
+    },
+    {
       "source": "/api/subscribe",
       "destination": "/api/submissions?op=subscribe"
     },
@@ -384,6 +392,11 @@
       "source": "/best-ai-consulting-firms-mid-size-companies.html",
       "destination": "/articles/best-ai-consulting-firms-for-mid-size-companies-2026",
       "permanent": true
+    },
+    {
+      "source": "/admin.html",
+      "destination": "/admin",
+      "permanent": true
     }
   ],
   "functions": {
@@ -403,8 +416,18 @@
   "headers": [
     {
       "source": "/(.*)",
-      "missing": [{ "type": "host", "value": "www.agentized.com" }],
-      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
+      "missing": [
+        {
+          "type": "host",
+          "value": "www.agentized.com"
+        }
+      ],
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
     },
     {
       "source": "/(.*)",
@@ -428,6 +451,23 @@
         {
           "key": "Permissions-Policy",
           "value": "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+        }
+      ]
+    },
+    {
+      "source": "/admin(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
         }
       ]
     }
