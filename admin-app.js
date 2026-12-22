@@ -45,7 +45,7 @@
 
   // ---------- sign-in ----------
   let signinEmail = "";
-  function step(name) { ["stepEmail", "stepPasskey", "stepCode"].forEach((s) => ($(s).hidden = s !== name)); }
+  function step(name) { ["stepEmail", "stepPasskey", "stepCode"].forEach((s) => ($(s).hidden = s !== name)); document.querySelectorAll(".ident-email").forEach((e) => (e.textContent = signinEmail)); }
   function err(id, m) { $(id).textContent = m || ""; $(id).hidden = !m; }
   function showSignin() { $("app").hidden = true; $("signin").hidden = false; step("stepEmail"); setTimeout(() => $("email").focus(), 50); }
   async function sendCode() {
@@ -72,7 +72,7 @@
   });
   $("useCode").addEventListener("click", () => sendCode().catch((x) => err("errPasskey", x.message)));
   $("resend").addEventListener("click", () => sendCode().catch((x) => err("errCode", x.message)));
-  $("back").addEventListener("click", () => step("stepEmail"));
+  document.querySelectorAll(".js-back").forEach((b) => b.addEventListener("click", () => { step("stepEmail"); $("email").focus(); }));
   $("formCode").addEventListener("submit", async (e) => {
     e.preventDefault(); err("errCode");
     const btn = e.submitter; btn.disabled = true;

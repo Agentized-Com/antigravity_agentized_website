@@ -26,19 +26,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .btn-sm { padding: 6px 11px; font-size: .82rem; border-radius: 9px; }
 
 /* sign-in */
-.signin { min-height: 100%; display: grid; place-items: center; background: var(--deep); padding: 24px; }
-.signin-card { width: 100%; max-width: 420px; background: #fff; border-radius: 22px; padding: 34px; box-shadow: 0 30px 70px -30px rgba(0,0,0,.6); }
-.signin-card img { height: 28px; width: auto; display: block; margin-bottom: 22px; }
-.signin-card h1 { font-size: 1.7rem; margin-bottom: 6px; }
-.signin-card p { color: var(--soft); margin: 0 0 20px; font-size: .95rem; }
 .field { display: block; margin-bottom: 14px; }
 .field span { display: block; font-size: .82rem; font-weight: 700; color: var(--deep); margin-bottom: 6px; }
 .field input, .field select, .field textarea { width: 100%; padding: 10px 12px; border: 1px solid rgba(21,34,25,.22); border-radius: 11px; background: #fff; }
 .field textarea { min-height: 96px; resize: vertical; }
 .field input:focus, .field select:focus, .field textarea:focus { outline: 3px solid var(--mint); outline-offset: 0; border-color: var(--mint); }
-.code-input { font-size: 1.6rem !important; letter-spacing: .5em; text-align: center; font-variant-numeric: tabular-nums; }
-.signin .btn { width: 100%; padding: 12px; margin-top: 4px; }
-.signin .alt { text-align: center; margin-top: 14px; font-size: .88rem; }
 .msg { border-radius: 11px; padding: 10px 12px; font-size: .88rem; margin-bottom: 14px; }
 .msg-err { background: #FDECEA; color: var(--red); border: 1px solid rgba(179,38,30,.3); }
 .msg-ok { background: #E7F3EC; color: var(--green); border: 1px solid rgba(23,64,44,.2); }
@@ -133,3 +125,29 @@ td .muted, .muted { color: var(--faint); }
   .top, .content { padding-left: 16px; padding-right: 16px; }
   .two { grid-template-columns: 1fr; }
 }
+
+/* Sign-in: Microsoft-style layout in the site's colours */
+.signin { min-height: 100vh; display: flex; flex-direction: column; background: #F2F1EA; }
+.signin[hidden] { display: none; }
+.signin-main { flex: 1; display: flex; align-items: flex-start; justify-content: center; padding: 12vh 16px 24px; }
+.signin-card { width: 100%; max-width: 440px; background: #fff; padding: 44px; box-shadow: 0 2px 6px rgba(0,0,0,.2); }
+.signin-card img { height: 22px; width: auto; display: block; margin-bottom: 18px; }
+.signin-card h1 { font-family: Archivo, system-ui, sans-serif; font-size: 1.5rem; font-weight: 600; color: #1B1B1B; margin: 0 0 10px; letter-spacing: 0; }
+.signin-note { color: #1B1B1B; font-size: .92rem; margin: 0 0 18px; }
+.line-input { width: 100%; border: 0; border-bottom: 1px solid #666; border-radius: 0; padding: 6px 0 7px; font-size: 1rem; background: transparent; color: #1B1B1B; }
+.line-input:hover { border-bottom-color: #323232; }
+.line-input:focus { outline: none; border-bottom: 2px solid var(--green); padding-bottom: 6px; }
+.code-input { letter-spacing: .3em; font-variant-numeric: tabular-nums; }
+.code-input::placeholder { letter-spacing: normal; }
+.signin-links { margin: 16px 0 0; font-size: .82rem; }
+.signin .link { background: none; border: 0; padding: 0; color: var(--green); font: inherit; cursor: pointer; }
+.signin .link:hover { text-decoration: underline; }
+.signin-actions { display: flex; justify-content: flex-end; margin-top: 26px; }
+.signin-actions .btn { min-width: 108px; padding: 8px 20px; border-radius: 0; }
+.ident { display: inline-flex; align-items: center; gap: 8px; background: none; border: 0; padding: 2px 0; margin: 0 0 8px; font: inherit; font-size: .92rem; color: #1B1B1B; cursor: pointer; }
+.ident:hover { text-decoration: underline; }
+.signin .msg { border-radius: 0; }
+.signin-foot { display: flex; justify-content: flex-end; gap: 18px; padding: 10px 16px; font-size: .75rem; color: #616161; }
+.signin-foot a { color: #616161; text-decoration: none; }
+.signin-foot a:hover { text-decoration: underline; }
+@media (max-width: 600px) { .signin { background: #fff; } .signin-main { padding-top: 24px; } .signin-card { box-shadow: none; padding: 24px; } }
