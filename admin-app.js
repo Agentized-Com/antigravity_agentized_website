@@ -87,7 +87,7 @@
 
   // One-time setup link: /admin#setup=<token> adds this device's passkey and signs in.
   // Authenticator setup: QR code to scan, a button to open the app on phones, and the key to type in by hand.
-  function enrollHtml(d) {
+  function enrollHtml(d, left = "") {
     const key = d.secret.replace(/(.{4})/g, "$1 ").trim();
     return `<ol class="enroll-steps"><li>Open your authenticator app: Apple Passwords, Google Authenticator, Microsoft Authenticator or 1Password.</li>
       <li>Scan this code${"ontouchstart" in window ? ", or tap the button if the app is on this phone" : ""}.</li><li>Type the 6-digit code it shows.</li></ol>
@@ -95,7 +95,7 @@
       <a class="btn btn-green btn-sm enroll-open" href="${esc(d.otpauth)}">Open in authenticator app</a>
       <p class="enroll-small">Can't scan? Add it by hand with this setup key (time-based):</p><div class="enroll-key">${esc(key)}</div>
       <form class="enroll-form"><input class="line-input code-input" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="\\d{6}" placeholder="Code" aria-label="Code" required>
-      <div class="signin-actions"><button class="btn btn-primary" type="submit">Verify</button></div></form>`;
+      <div class="signin-actions${left ? " split" : ""}">${left}<button class="btn btn-primary" type="submit">Verify</button></div></form>`;
   }
   function wireEnroll(root, finish, showErr) {
     const f = root.querySelector(".enroll-form"), input = f.querySelector("input");
@@ -112,8 +112,7 @@
     try { d = await api(mode === "link" ? "setup-totp-start" : "self-totp-start", mode === "link" ? { token: arg } : { email: arg }); }
     catch (x) { err("errEnroll", x.message); return; }
     $("enrollBody").innerHTML = `<p class="signin-note">For <b>${esc(d.email)}</b>.</p>`
-      + (canPasskey() ? `<div class="enroll-choice"><button class="btn btn-green" type="button" id="enrollPk">Use a passkey instead</button><span>Face ID, Touch ID, Windows Hello or your phone. No app needed.</span></div><p class="enroll-or">Or use an authenticator app</p>` : "")
-      + enrollHtml(d);
+      + enrollHtml(d, canPasskey() ? `<button class="pk-link" type="button" id="enrollPk">Use a passkey instead</button>` : "");
     if ($("enrollPk")) $("enrollPk").onclick = async () => {
       err("errEnroll"); $("enrollPk").disabled = true;
       try {

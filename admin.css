@@ -182,10 +182,10 @@ td .muted, .muted { color: var(--faint); }
   .btn, .side .nav a { min-height: 40px; }
 }
 /* Authenticator setup */
-.enroll-choice { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin: 0 0 4px; }
-.enroll-choice .btn { border-radius: 0; padding: 9px 18px; }
-.enroll-choice span { font-size: .82rem; color: var(--soft); }
-.enroll-or { margin: 18px 0 10px; padding-top: 14px; border-top: 1px solid var(--line); font-size: .78rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); }
+.signin-actions.split { justify-content: space-between; align-items: center; }
+.pk-link { background: none; border: 0; padding: 0; font: inherit; font-size: .9rem; font-weight: 600; color: var(--orange); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.pk-link:hover { color: var(--orange-deep); }
+.pk-link:disabled { opacity: .5; }
 .enroll-steps { margin: 0 0 14px; padding-left: 20px; font-size: .9rem; color: #1B1B1B; }
 .enroll-steps li { margin-bottom: 6px; }
 .enroll-qr { width: 184px; height: 184px; margin: 4px 0 12px; border: 1px solid var(--line); padding: 6px; background: #fff; }
