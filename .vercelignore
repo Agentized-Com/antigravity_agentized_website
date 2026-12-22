@@ -12,6 +12,7 @@
 # Serverless functions (articles API, MCP server) and their shared code
 !/api
 !/lib
+!/middleware.js
 
 # Pages (services.html is retired: /services and /services.html redirect to /consulting)
 !/index.html
@@ -52,6 +53,7 @@
 !/cmd-demo.js
 !/tour.css
 !/tour.js
+!/track.js
 !/robots.txt
 !/sitemap.xml
 !/llms-base.txt
