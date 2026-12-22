@@ -170,7 +170,7 @@ td .muted, .muted { color: var(--faint); }
 .signin-bg .arc { width: 120vw; height: 120vw; left: -40vw; top: -70vw; border-radius: 50%; border: 1.5px solid rgba(123, 211, 166, .45); transform: rotate(-8deg); }
 .signin-card { position: relative; }
 .signin[hidden] { display: none; }
-.signin-main { flex: 1; display: flex; align-items: flex-start; justify-content: center; padding: 12vh 16px 24px; }
+.signin-main { flex: 1; display: flex; align-items: center; justify-content: center; padding: 24px 16px; }
 .signin-card { width: 100%; max-width: 440px; background: #fff; padding: 44px; box-shadow: 0 2px 6px rgba(0,0,0,.2); }
 .signin-card img { height: 22px; width: auto; display: block; margin-bottom: 18px; }
 .signin-card h1 { font-family: Archivo, system-ui, sans-serif; font-size: 1.5rem; font-weight: 600; color: #1B1B1B; margin: 0 0 10px; letter-spacing: 0; }
