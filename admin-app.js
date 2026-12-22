@@ -145,6 +145,10 @@
   });
   $("signout").addEventListener("click", async () => { await api("signout", {}).catch(() => {}); showSignin(); });
   $("menuBtn").addEventListener("click", () => $("side").classList.toggle("open"));
+  function closeMe() { $("meMenu").hidden = true; $("meBtn").setAttribute("aria-expanded", "false"); }
+  $("meBtn").addEventListener("click", (e) => { e.stopPropagation(); const open = $("meMenu").hidden; $("meMenu").hidden = !open; $("meBtn").setAttribute("aria-expanded", String(open)); });
+  document.addEventListener("click", (e) => { if (!e.target.closest("#meMenu")) closeMe(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeMe(); });
 
   // ---------- data cache ----------
   const cache = {};
@@ -157,7 +161,7 @@
   function bars(series, labels, { fmt = (v) => v, height = 200 } = {}) {
     const W = 560, H = height, L = 46, B = 22, T = 8, n = labels.length, g = series.length;
     const max = Math.max(1, ...series.flatMap((s) => s.values.map((v) => v || 0)));
-    const step = (W - L) / n, bw = Math.min(26, (step * 0.7) / g), nice = Math.max(niceMax(max), series.every((s) => s.values.every((v) => Number.isInteger(v || 0))) ? 4 : 0);
+    const step = (W - L) / n, bw = Math.min(26, (step * 0.7) / g), ints = series.every((s) => s.values.every((v) => Number.isInteger(v || 0))), nice = ints ? Math.max(4, Math.ceil(niceMax(max) / 4) * 4) : niceMax(max);
     let svg = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img">`;
     for (let i = 0; i <= 4; i++) {
       const y = T + (H - T - B) * (1 - i / 4);
@@ -398,7 +402,7 @@
 
     settings: { title: "Settings", sub: "General setup, integration keys, email and security.", async render(el, rerender) {
       if (sessionStorage.getItem("stab")) { PAGES.settings._tab = sessionStorage.getItem("stab"); sessionStorage.removeItem("stab"); }
-      const tabs = [["general", "General"], ["map", "Data map"], ["integrations", "Integrations"], ["email", "Email"], ["security", "Security & team"], ["mcp", "MCP"]];
+      const tabs = [["general", "General"], ["map", "Data map"], ["integrations", "Integrations"], ["email", "Email"], ["security", "Sign-in & security"]];
       const cur = tabs.some(([k]) => k === PAGES.settings._tab) ? PAGES.settings._tab : "general";
       el.innerHTML = `<div class="tabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" class="tab${k === cur ? " on" : ""}" data-stab="${k}">${l}</button>`).join("")}</div><div id="stabBody"><div class="muted">Loading…</div></div>`;
       el.querySelectorAll("[data-stab]").forEach((b) => (b.onclick = () => { PAGES.settings._tab = b.dataset.stab; rerender(); }));
@@ -476,11 +480,9 @@
           const clr = f.querySelector("[data-clear]");
           if (clr) clr.onclick = async () => { if (!confirm(`Remove all saved ${def.name} keys?`)) return; await api("integration-clear", { id }); rerender(); };
         });
-      } else if (cur === "security") {
-        body.innerHTML = `<div class="card"><h2>Security & team</h2><table><tbody>${row("Who can sign in", "Only @agentized.com addresses")}${row("Sign-in methods", "Passkey, authenticator app, or emailed code (backup)")}${row("Sessions", "12 hours, then sign in again")}${row("New teammates", "One-time setup links, valid 24 hours")}</tbody></table>
-          <p style="margin:14px 0 0"><a class="btn btn-primary btn-sm" href="#account">Manage your sign-in & make setup links</a></p></div>`;
       } else {
-        body.innerHTML = `<div class="card"><h2>MCP</h2><p class="hint">Turn tools on or off, see which agents have access and read every call's log.</p><a class="btn btn-primary btn-sm" href="#mcp">Open the MCP monitor</a></div>`;
+        await PAGES.account.render(body, rerender);
+        body.insertAdjacentHTML("beforeend", `<div class="card" style="margin-top:16px"><h2>How sign-in works</h2><table><tbody>${row("Who can sign in", "Only @agentized.com addresses")}${row("Sign-in methods", "Passkey, authenticator app, or emailed code (backup)")}${row("Sessions", "12 hours, then sign in again")}${row("New teammates", "One-time setup links, valid 24 hours")}</tbody></table></div>`);
       }
     } },
 
@@ -621,14 +623,33 @@
   const draftBadge = (d) => d.status === "pending" ? '<span class="badge warn">Waiting</span>' : d.status === "published" || d.status === "updated" || d.status === "deleted" ? `<span class="badge good">${esc(d.status.charAt(0).toUpperCase() + d.status.slice(1))}${d.auto ? " (auto)" : ""}</span>` : `<span class="badge">${esc(d.status || "")}</span>`;
 
   // ---------- navigation ----------
-  const NAV = [["OVERVIEW", ["overview"]], ["SALES", ["leads", "customers", "outreach"]], ["MONEY", ["money"]], ["MARKETING", ["articles", "social", "website"]],
-    ["OPERATIONS", ["meetings", "agents"]], ["BUILD", ["product", "mcp", "developer"]], ["ACCOUNT", ["settings", "account"]]];
+  // Simple 20px outline icons for the nav.
+  const ICON = {
+    overview: '<path d="M3.5 9 10 3.5 16.5 9v7a.5.5 0 0 1-.5.5h-3.5v-5h-5v5H4a.5.5 0 0 1-.5-.5z"/>',
+    leads: '<path d="M3.5 5.5h13v9h-13z"/><path d="m3.5 6 6.5 5 6.5-5"/>',
+    customers: '<circle cx="7.5" cy="7" r="2.5"/><path d="M3 16c0-2.5 2-4.2 4.5-4.2S12 13.5 12 16"/><circle cx="13.8" cy="7.8" r="2"/><path d="M13.5 11.8c2 0 3.5 1.5 3.5 3.7"/>',
+    outreach: '<path d="M3 10 17 3.5 13.5 17 10 11z"/><path d="M10 11 17 3.5"/>',
+    money: '<rect x="2.5" y="5" width="15" height="10" rx="1"/><circle cx="10" cy="10" r="2.2"/>',
+    articles: '<path d="M5 2.5h7l3.5 3.5v11.5H5z"/><path d="M12 2.5V6h3.5M7.5 10h5M7.5 13h5"/>',
+    social: '<path d="M3.5 4.5h13v9H9l-3.5 3v-3h-2z"/>',
+    website: '<circle cx="10" cy="10" r="7"/><path d="M3 10h14M10 3c2 2 2.8 4.4 2.8 7S12 15 10 17c-2-2-2.8-4.4-2.8-7S8 5 10 3z"/>',
+    meetings: '<rect x="3" y="4.5" width="14" height="12" rx="1"/><path d="M3 8h14M7 3v3M13 3v3"/>',
+    agents: '<rect x="4" y="6.5" width="12" height="9" rx="2"/><path d="M10 3.5v3"/><circle cx="7.8" cy="11" r=".9"/><circle cx="12.2" cy="11" r=".9"/>',
+    product: '<path d="M8.5 5.5h8M8.5 10h8M8.5 14.5h8"/><path d="m3.5 5.5 1.2 1.2 2-2.2M3.5 10l1.2 1.2 2-2.2M3.5 14.5l1.2 1.2 2-2.2"/>',
+    mcp: '<path d="M7 3v4M13 3v4"/><path d="M5 7h10v3a5 5 0 0 1-10 0z"/><path d="M10 15v2.5"/>',
+    developer: '<path d="m7 6-4 4 4 4M13 6l4 4-4 4"/>',
+    settings: '<circle cx="10" cy="10" r="2.5"/><path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M4.7 15.3l1.4-1.4M13.9 6.1l1.4-1.4"/>',
+  };
+  const NAV = [["", ["overview"]], ["Sales", ["leads", "customers", "outreach"]], ["Finance", ["money"]], ["Marketing", ["articles", "social", "website"]],
+    ["Operations", ["meetings", "agents", "product"]], ["Build", ["mcp", "developer"]], ["", ["settings"]]];
   function drawNav(current) {
-    $("nav").innerHTML = NAV.map(([g, ids]) => `<div class="nav-group">${g}</div>` + ids.map((id) => `<a href="#${id}" class="${id === current ? "on" : ""}">${esc(PAGES[id].title)}${["social", "website"].includes(id) ? '<span class="pill">soon</span>' : ""}</a>`).join("")).join("");
+    $("nav").innerHTML = NAV.map(([g, ids]) => (g ? `<div class="nav-group">${g}</div>` : `<div class="nav-group" aria-hidden="true"></div>`) + ids.map((id) => `<a href="#${id}" class="${id === current ? "on" : ""}"${id === current ? ' aria-current="page"' : ""}><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">${ICON[id]}</svg>${esc(PAGES[id].title)}${["social", "website"].includes(id) ? '<span class="soon">Soon</span>' : ""}</a>`).join("")).join("");
   }
   let routeSeq = 0;
   async function route() {
+    if (location.hash === "#account") { PAGES.settings._tab = "security"; history.replaceState(null, "", "#settings"); }
     const id = PAGES[location.hash.slice(1)] ? location.hash.slice(1) : "overview", page = PAGES[id];
+    closeMe();
     drawNav(id); $("side").classList.remove("open");
     $("pageTitle").textContent = page.title; $("pageSub").textContent = page.sub || "";
     $("pageActions").innerHTML = page.actions ? page.actions() : "";
@@ -658,7 +679,7 @@
       const me = await api("me");
       schema = (await api("schema")).collections;
       $("signin").hidden = true; $("app").hidden = false;
-      $("who").textContent = me.email;
+      $("who").textContent = me.email; $("initials").textContent = me.email.slice(0, 2).toUpperCase();
       route();
       if (!me.authenticator && !me.passkeys.length && !sessionStorage.getItem("totpAsked")) { sessionStorage.setItem("totpAsked", "1"); location.hash = "#account"; }
     } catch (x) { if (x.message !== "Sign in first.") showSignin(); }
