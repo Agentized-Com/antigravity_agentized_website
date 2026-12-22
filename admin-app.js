@@ -819,7 +819,8 @@
         <div class="grid two"><div class="card"><h2>Quiz funnel</h2><p class="hint">How many quiz sessions reached each step.</p><div class="table-wrap"><table><thead><tr><th>Step</th><th class="num">Sessions</th><th class="num">Of starts</th></tr></thead><tbody>
           ${d.funnel.map((f) => `<tr><td>${esc(STEP[f.step] || f.step)}</td><td class="num">${f.reached}</td><td class="num">${pct(f.reached, starts)}</td></tr>`).join("")}</tbody></table></div></div>
         <div class="card"><h2>Quiz sessions</h2><p class="hint">One row per visitor session.</p><div class="table-wrap">${d.quiz.length ? `<table><thead><tr><th>Started</th><th>Got to</th><th>Who</th><th>Rung</th><th>Booked</th></tr></thead><tbody>
-          ${d.quiz.map((s) => `<tr><td style="white-space:nowrap">${t(s.started)}</td><td>${s.completed === "Yes" ? '<span class="badge good">Finished</span>' : esc(s.last_step || "")}</td><td>${who(s.email, s.name)}</td><td>${esc(s.rung || "")}</td><td>${s.booked === "Yes" ? "Yes" : ""}</td></tr>`).join("")}</tbody></table>` : empty("No quiz sessions in this range.")}</div></div></div>`}`;
+          ${d.quiz.map((s) => `<tr><td style="white-space:nowrap">${t(s.started)}</td><td>${s.completed === "Yes" ? '<span class="badge good">Finished</span>' : esc(s.last_step || "")}</td><td>${who(s.email, s.name)}</td><td>${esc(s.rung || "")}</td><td>${s.booked === "Yes" ? "Yes" : ""}</td></tr>`).join("")}</tbody></table>` : empty("No quiz sessions in this range.")}</div></div></div>
+        <h2 style="margin:26px 0 10px">Website & AI visitors</h2>${notConnected(WEBSITE_TODO_ITEMS)}`}`;
       const gi = el.querySelector("[data-goint]"); if (gi) gi.onclick = () => sessionStorage.setItem("stab", "integrations");
       $("engDays").onchange = (e) => { PAGES.engagement._days = Number(e.target.value); rerender(); };
       el.querySelectorAll("[data-etab]").forEach((x) => (x.onclick = () => { PAGES.engagement._tab = x.dataset.etab; rerender(); }));
@@ -830,14 +831,6 @@
         ["Instagram", "Needs an Instagram Business or Creator account linked to a Facebook Page, and a Meta developer app with the Instagram Graph API (Meta may review it). Then likes, reach and link clicks per post can be pulled each day."],
         ["X", "Reading your own post metrics needs a paid X API tier. With a key, likes, views and link clicks per post can be pulled each day."],
         ["Post conversion", "Tag every link in a post with UTM tags (for example ?utm_source=x&utm_campaign=post-id). The site already saves UTM tags with Agent Readiness requests, so signups can be matched to the post that sent them."],
-      ]);
-    } },
-
-    website: { title: "Website & AI visitors", sub: "Page views, button clicks, known visitors and AI readers.", async render(el) {
-      el.innerHTML = notConnected([
-        ["Page views and button clicks", "The site doesn't record visits yet. A small first-party script can count page loads and button clicks; the privacy page has to say so."],
-        ["Knowing who a visitor is", "Matching an IP address to an email is unreliable (offices, phones and VPNs share and change IPs). The dependable way is a first-party cookie set when someone submits a form, so later visits from that browser show who it is. This is personal data: the privacy page must cover it, and visitors in California and the EU may need a consent choice."],
-        ["Pages opened by AI", "Most pages are static files, so no code runs when GPTBot, ClaudeBot or PerplexityBot opens one. It needs Vercel Log Drains (paid plans) or a request logger that records the user agent; both are decisions to make before building."],
       ]);
     } },
 
@@ -1024,6 +1017,12 @@
   function leadTable(rows) {
     return rows.length ? `<table><thead><tr><th>Date</th><th>Source</th><th>Name</th><th>Email</th><th>Detail</th></tr></thead><tbody>${rows.map((l) => `<tr><td style="white-space:nowrap">${dateLabel(l.at)}</td><td><span class="badge">${esc(l.source)}</span></td><td>${esc(l.name)}</td><td>${l.email ? `<a href="mailto:${esc(l.email)}">${esc(l.email)}</a>` : ""}</td><td class="muted">${esc(l.detail)}</td></tr>`).join("")}</tbody></table>` : empty("No leads yet.");
   }
+  // Website & AI visitors (shown at the bottom of Engagement → Frontend engagement): not tracked yet.
+  const WEBSITE_TODO_ITEMS = [
+        ["Page views and button clicks", "The site doesn't record visits yet. A small first-party script can count page loads and button clicks; the privacy page has to say so."],
+        ["Knowing who a visitor is", "Matching an IP address to an email is unreliable (offices, phones and VPNs share and change IPs). The dependable way is a first-party cookie set when someone submits a form, so later visits from that browser show who it is. This is personal data: the privacy page must cover it, and visitors in California and the EU may need a consent choice."],
+        ["Pages opened by AI", "Most pages are static files, so no code runs when GPTBot, ClaudeBot or PerplexityBot opens one. It needs Vercel Log Drains (paid plans) or a request logger that records the user agent; both are decisions to make before building."],
+  ];
   const notConnected = (items) => `<div class="grid two">${items.map(([h, p]) => `<div class="card"><div class="card-head"><h2>${esc(h)}</h2><span class="badge warn">Not connected</span></div><p style="margin:0;color:var(--soft);font-size:.92rem">${esc(p)}</p></div>`).join("")}</div><p style="margin-top:14px"><a class="btn btn-ghost btn-sm" href="#settings" onclick="sessionStorage.setItem('stab','integrations')">Add keys in Settings → Integrations</a></p>`;
   // Developer → Storage: the last copy run, and why the button stays until the live site moves to DynamoDB.
   function copyLast(r) {
@@ -1402,7 +1401,6 @@
     articles: '<path d="M5 2.5h7l3.5 3.5v11.5H5z"/><path d="M12 2.5V6h3.5M7.5 10h5M7.5 13h5"/>',
     social: '<path d="M3.5 4.5h13v9H9l-3.5 3v-3h-2z"/>',
     engagement: '<path d="M2.5 10h3l2-5 3 10 2-6 1.5 1h3.5"/>',
-    website: '<circle cx="10" cy="10" r="7"/><path d="M3 10h14M10 3c2 2 2.8 4.4 2.8 7S12 15 10 17c-2-2-2.8-4.4-2.8-7S8 5 10 3z"/>',
     meetings: '<rect x="3" y="4.5" width="14" height="12" rx="1"/><path d="M3 8h14M7 3v3M13 3v3"/>',
     agents: '<rect x="4" y="6.5" width="12" height="9" rx="2"/><path d="M10 3.5v3"/><circle cx="7.8" cy="11" r=".9"/><circle cx="12.2" cy="11" r=".9"/>',
     product: '<path d="M8.5 5.5h8M8.5 10h8M8.5 14.5h8"/><path d="m3.5 5.5 1.2 1.2 2-2.2M3.5 10l1.2 1.2 2-2.2M3.5 14.5l1.2 1.2 2-2.2"/>',
@@ -1411,16 +1409,16 @@
     solutions: '<rect x="3" y="3" width="6" height="6" rx="1"/><rect x="11" y="3" width="6" height="6" rx="1"/><rect x="3" y="11" width="6" height="6" rx="1"/><path d="M14 11v6M11 14h6"/>',
     settings: '<circle cx="10" cy="10" r="2.5"/><path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M4.7 15.3l1.4-1.4M13.9 6.1l1.4-1.4"/>',
   };
-  const NAV = [["", ["overview"]], ["Sales", ["leads", "customers", "outreach"]], ["Finance", ["money"]], ["Marketing", ["articles", "engagement", "social", "website"]],
+  const NAV = [["", ["overview"]], ["Sales", ["leads", "customers", "outreach"]], ["Finance", ["money"]], ["Marketing", ["articles", "engagement", "social"]],
     ["Operations", ["meetings", "agents", "product"]], ["Build", ["solutions", "mcp", "developer"]]];
   // The permission each page needs to show up (null: everyone). Add new pages here.
   const PAGE_PERM = { overview: "overview.view", leads: "leads.view", customers: "customers.view", outreach: "outreach.view", money: "finance.view", articles: "articles.view",
-    social: "social.view", engagement: "engagement.view", website: "website.view", meetings: "meetings.view", agents: "agents.view", product: "product.view", mcp: "mcp.view", developer: "devnotes.view", solutions: "solutions.view",
+    social: "social.view", engagement: "engagement.view", meetings: "meetings.view", agents: "agents.view", product: "product.view", mcp: "mcp.view", developer: "devnotes.view", solutions: "solutions.view",
     settings: null, account: null, profile: null, welcome: null };
   const canSee = (id) => !PAGE_PERM[id] || can(PAGE_PERM[id]);
   const firstPage = () => NAV.flatMap(([, ids]) => ids).find(canSee) || "settings";
   function drawNav(current) {
-    const link = (id) => `<a href="#${id}" class="${id === current ? "on" : ""}"${id === current ? ' aria-current="page"' : ""}><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">${ICON[id]}</svg>${esc(PAGES[id].title)}${["social", "website"].includes(id) ? '<span class="soon">Soon</span>' : ""}</a>`;
+    const link = (id) => `<a href="#${id}" class="${id === current ? "on" : ""}"${id === current ? ' aria-current="page"' : ""}><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">${ICON[id]}</svg>${esc(PAGES[id].title)}${id === "social" ? '<span class="soon">Soon</span>' : ""}</a>`;
     $("nav").innerHTML = NAV.map(([g, ids]) => [g, ids.filter(canSee)]).filter(([, ids]) => ids.length)
       .map(([g, ids]) => (g ? `<div class="nav-group">${g}</div>` : `<div class="nav-group" aria-hidden="true"></div>`) + ids.map(link).join("")).join("");
     // Settings, with your own profile picture beside it: click it to edit your profile.
