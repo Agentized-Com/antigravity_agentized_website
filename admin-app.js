@@ -444,9 +444,31 @@
   // ---------- derived numbers ----------
   const activeIn = (c, k) => { const s = (c.start || "").slice(0, 7), e = (c.end || "9999-12").slice(0, 7); return s && s <= k && e >= k; };
   const isRetainer = (c) => c.status === "On retainer" || ((c.offer === "Managed Ops retainer" || c.offer === "Core Defense") && c.monthly);
+  // How many times an entry lands in month k ("2026-12"): once for one-time entries, and every repeat from its date
+  // until its end date (or for good) for repeating ones. Monthly and longer repeats fall on the same day of the month
+  // (the last day in shorter months).
+  const REPEAT_DAYS = { Daily: 1, Weekly: 7, "Every 2 weeks": 14 }, REPEAT_MONTHS = { Monthly: 1, Quarterly: 3, Yearly: 12 };
+  function timesInMonth(x, k) {
+    const start = String(x.date || "").slice(0, 10), r = x.repeats || "One time";
+    if (!start) return 0;
+    if (!REPEAT_DAYS[r] && !REPEAT_MONTHS[r]) return start.slice(0, 7) === k ? 1 : 0;
+    const [y, m] = k.split("-").map(Number), lastDay = new Date(y, m, 0).getDate();
+    const last = `${k}-${String(lastDay).padStart(2, "0")}`, end = x.until && x.until < last ? x.until : last;
+    if (start > end) return 0;
+    const ms = (d) => Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10));
+    if (REPEAT_DAYS[r]) {
+      const step = REPEAT_DAYS[r] * 864e5, s = ms(start), lo = Math.max(ms(`${k}-01`), s);
+      return Math.max(0, Math.floor((ms(end) - s) / step) - Math.ceil((lo - s) / step) + 1);
+    }
+    const diff = y * 12 + m - (+start.slice(0, 4) * 12 + +start.slice(5, 7));
+    if (diff < 0 || diff % REPEAT_MONTHS[r]) return 0;
+    const on = `${k}-${String(Math.min(+start.slice(8, 10), lastDay)).padStart(2, "0")}`;
+    return on >= start && on <= end ? 1 : 0;
+  }
+  const repeatLabel = (x) => !x.repeats || x.repeats === "One time" ? "One time" : `${x.repeats}${x.until ? `, until ${dateLabel(x.until)}` : ""}`;
   function financeByMonth(entries, months) {
     return months.map((k) => {
-      const m = entries.filter((x) => (x.date || "").slice(0, 7) === k), sum = (kind) => m.filter((x) => x.kind === kind).reduce((a, x) => a + Number(x.amount || 0), 0);
+      const sum = (kind) => entries.filter((x) => x.kind === kind).reduce((a, x) => a + Number(x.amount || 0) * timesInMonth(x, k), 0);
       const income = sum("Income"), fixed = sum("Fixed cost"), variable = sum("Variable cost");
       return { k, income, fixed, variable, costs: fixed + variable, margin: income - fixed - variable };
     });
@@ -540,9 +562,9 @@
       const series = [{ name: "Income", color: "#2F5D45", values: fm.map((x) => x.income) }, { name: "Fixed costs", color: "#8A9A8F", values: fm.map((x) => x.fixed) }, { name: "Variable costs", color: "#EE5F27", values: fm.map((x) => x.variable) }];
       el.innerHTML = `<div class="card"><h2>By month</h2>${legend(series)}${es.length ? lineChart(series, fm.map((x) => monthLabel(x.k)), { fmt: shortMoney, height: 220 }) : ""}
           <div class="table-wrap" style="margin-top:10px">${es.length ? `<table class="keep"><thead><tr><th>Month</th><th class="num">Income</th><th class="num">Fixed</th><th class="num">Variable</th><th class="num">Total costs</th><th class="num">Margin</th></tr></thead><tbody>
-          ${fm.map((x) => `<tr><td>${monthLabel(x.k)}</td><td class="num">${money(x.income)}</td><td class="num">${money(x.fixed)}</td><td class="num">${money(x.variable)}</td><td class="num">${money(x.costs)}</td><td class="num"><b style="color:${x.margin < 0 ? "var(--red)" : "inherit"}">${money(x.margin)}</b></td></tr>`).join("")}</tbody></table>` : empty("No entries yet. Add each payment received and each cost; fixed costs are the ones that repeat every month.")}</div></div>
-        <div class="card" style="margin-top:18px"><h2>Entries</h2><div class="table-wrap">${es.length ? `<table><thead><tr><th>Date</th><th>Type</th><th class="num">Amount</th><th>Category</th><th>Customer</th><th>Note</th><th>Added by</th><th></th></tr></thead><tbody>
-          ${es.map((x) => `<tr><td>${dateLabel(x.date)}</td><td>${x.kind === "Income" ? '<span class="badge good">Income</span>' : `<span class="badge">${esc(x.kind)}</span>`}</td><td class="num">${money(x.amount)}</td><td>${esc(x.category)}</td><td>${esc(x.customer)}</td><td class="muted">${esc(x.note)}</td><td>${whoCell(x)}</td><td class="row-actions">${editBtn("finance", x.id)}</td></tr>`).join("")}</tbody></table>` : empty("Nothing yet.")}</div></div>`;
+          ${fm.map((x) => `<tr><td>${monthLabel(x.k)}</td><td class="num">${money(x.income)}</td><td class="num">${money(x.fixed)}</td><td class="num">${money(x.variable)}</td><td class="num">${money(x.costs)}</td><td class="num"><b style="color:${x.margin < 0 ? "var(--red)" : "inherit"}">${money(x.margin)}</b></td></tr>`).join("")}</tbody></table>` : empty("No entries yet. Add each payment received and each cost. Set Repeats for ones that come back (a monthly subscription, a retainer), and each repeat counts in its month.")}</div></div>
+        <div class="card" style="margin-top:18px"><h2>Entries</h2><div class="table-wrap">${es.length ? `<table><thead><tr><th>Date</th><th>Type</th><th class="num">Amount</th><th>Repeats</th><th>Category</th><th>Customer</th><th>Note</th><th>Added by</th><th></th></tr></thead><tbody>
+          ${es.map((x) => `<tr><td>${dateLabel(x.date)}</td><td>${x.kind === "Income" ? '<span class="badge good">Income</span>' : `<span class="badge">${esc(x.kind)}</span>`}</td><td class="num">${money(x.amount)}</td><td class="muted">${esc(repeatLabel(x))}</td><td>${esc(x.category)}</td><td>${esc(x.customer)}</td><td class="muted">${esc(x.note)}</td><td>${whoCell(x)}</td><td class="row-actions">${editBtn("finance", x.id)}</td></tr>`).join("")}</tbody></table>` : empty("Nothing yet.")}</div></div>`;
       wire(el, rerender);
     } },
 
