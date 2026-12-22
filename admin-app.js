@@ -10,7 +10,7 @@
         ? "Keys people made so an AI agent can use the MCP tools as them. Removing one stops it at once."
         : "Give an AI agent (Claude, ChatGPT, your own script) a key so it can use the MCP tools as you, for example to add to the Product tracker. It can do exactly what your role allows, nothing more, and everything it does shows as you in the master log."}</p></div>
       ${everyone ? "" : '<button class="btn btn-primary btn-sm" id="akNew">Make a key</button>'}</div>
-      ${keys.length ? `<table><thead><tr>${everyone ? "<th>Whose</th>" : ""}<th>Name</th><th>Made</th><th>Last used</th><th></th></tr></thead><tbody>${keys.map((k) => `<tr>${everyone ? `<td>${who(k.owner)}</td>` : ""}<td><b>${esc(k.name)}</b></td><td>${dateLabel(k.created_at)}</td>
+      ${keys.length ? `<table><thead><tr>${everyone ? "<th>Whose</th>" : ""}<th>Name</th><th>Made</th><th>Last used</th><th></th></tr></thead><tbody>${keys.map((k) => `<tr>${everyone ? `<td>${who(k.owner)}</td>` : ""}<td><b>${esc(k.name)}</b>${k.read_only ? ' <span class="badge">Read only</span>' : ""}${k.expires_at ? (Date.parse(k.expires_at) <= Date.now() ? ' <span class="badge bad">Expired</span>' : ` <span class="badge">Expires ${dateLabel(k.expires_at)}</span>`) : ""}</td><td>${dateLabel(k.created_at)}</td>
         <td class="muted">${k.last_used ? `${dateLabel(k.last_used)}${k.last_tool ? `<span class="sub2"><code>${esc(k.last_tool)}</code></span>` : ""}` : "Never"}</td><td class="row-actions"><button class="btn btn-ghost btn-sm" data-akrm="${esc(k.id)}">Remove</button></td></tr>`).join("")}</tbody></table>`
         : empty(everyone ? "Nobody has made an agent key yet." : "No keys yet.")}`;
     box.querySelectorAll("[data-akrm]").forEach((b) => (b.onclick = async () => {
@@ -19,13 +19,15 @@
     }));
     if ($("akNew")) $("akNew").onclick = () => {
       const bg = modal(`<h2>Make an agent key</h2><div class="msg msg-err" hidden></div><form><label class="field"><span>Name it after where you'll use it</span><input name="name" maxlength="60" required placeholder="Claude on my laptop"></label>
+        <label class="field"><span>Stops working after</span><select name="expires"><option value="7">7 days</option><option value="30">30 days</option><option value="90" selected>90 days</option><option value="365">1 year</option><option value="">Never (until you remove it)</option></select></label>
+        <label style="display:flex;gap:8px;align-items:flex-start;margin:4px 0 12px"><input type="checkbox" name="ro" style="margin-top:3px"><span><b>Read only</b><br><span class="muted">The agent can look at what you can see, but can't add, change or submit anything.</span></span></label>
         <div class="actions"><span></span><span style="display:flex;gap:8px"><button type="button" class="btn btn-ghost" data-x>Cancel</button><button class="btn btn-primary">Make key</button></span></div></form>`);
       const f = bg.querySelector("form"), err = bg.querySelector(".msg-err");
       bg.querySelector("[data-x]").onclick = () => bg.remove();
       f.onsubmit = async (e) => {
         e.preventDefault(); err.hidden = true;
         try {
-          const r = await api("agent-key-create", { name: f.elements.namedItem("name").value });
+          const r = await api("agent-key-create", { name: f.elements.namedItem("name").value, expires_days: f.elements.namedItem("expires").value ? Number(f.elements.namedItem("expires").value) : null, read_only: f.elements.namedItem("ro").checked });
           bg.querySelector(".modal").innerHTML = `<h2>Your new key</h2><p>Copy it now. It won't be shown again.</p>
             <div class="ak-key"><code id="akVal">${esc(r.key)}</code><button type="button" class="btn btn-ghost btn-sm" id="akCopy">Copy</button></div>
             <p class="hint" style="margin-top:14px">Give it to your agent with the Agentized MCP server (<code>https://www.agentized.com/api/mcp</code>). The agent sends it as <code>account_key</code>, or as an <code>Authorization: Bearer</code> header. Treat it like a password.</p>

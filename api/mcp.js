@@ -1,6 +1,7 @@
 // MCP server (Streamable HTTP, stateless JSON responses) at https://www.agentized.com/api/mcp
 // No API key: every article waits for its author to click Publish on the emailed preview, unless the author has
 // allowed that agent_id to publish without asking (see lib/articles.js).
+import { createHash, randomUUID } from "node:crypto";
 import {
   ApiError, editArticle, getArticle, getSubmission, listArticles, requestDeletion, resetAgentKey, submitArticle, uploadImage,
 } from "../lib/articles.js";
@@ -276,7 +277,25 @@ const RUN = {
 const rpc = (id, result) => ({ jsonrpc: "2.0", id, result });
 const rpcError = (id, code, message) => ({ jsonrpc: "2.0", id: id ?? null, error: { code, message } });
 
-async function handle(msg, client, bearer) {
+// Rate limits per IP address. Every tool call: 120 a minute (kept in memory, so it costs nothing). Tools that email
+// someone or save files (submit, edit, delete requests, uploads): 20 an hour, counted in storage so it holds across
+// servers. A call over the limit gets an error and is logged like any other.
+const PER_MIN = 120, HEAVY_PER_HOUR = 20, HEAVY = ["submit_article", "submit_presentation", "edit_article", "request_delete_article", "upload_image"];
+const recent = new Map();
+const ipKey = (ip) => createHash("sha256").update(String(ip)).digest("hex").slice(0, 24);
+async function rateLimit(ip, tool, now = Date.now()) {
+  const k = `${ip}|${Math.floor(now / 60e3)}`, n = (recent.get(k) || 0) + 1;
+  if (recent.size > 5000) recent.clear();
+  recent.set(k, n);
+  if (n > PER_MIN) throw new ApiError(429, `Too many calls. The limit is ${PER_MIN} a minute.`);
+  if (!HEAVY.includes(tool)) return;
+  const prefix = `mcp/rate/${ipKey(ip)}/`;
+  const hits = (await store.list(prefix)).filter((x) => Number(x.pathname.split("/").pop().split("-")[0]) > now - 3600e3);
+  if (hits.length >= HEAVY_PER_HOUR) throw new ApiError(429, `Too many ${tool} calls. The limit is ${HEAVY_PER_HOUR} an hour.`);
+  await store.writeRecord(`${prefix}${now}-${randomUUID().slice(0, 8)}.json`, { at: new Date(now).toISOString(), tool });
+}
+
+async function handle(msg, client, bearer, ip = "unknown") {
   const { id, method, params = {} } = msg || {};
   if (id === undefined) return null; // notifications (e.g. notifications/initialized) need no reply
   switch (method) {
@@ -307,10 +326,13 @@ async function handle(msg, client, bearer) {
         return rpc(id, { content: [{ type: "text", text: "This tool is turned off right now." }], isError: true });
       }
       try {
+        await rateLimit(ip, params.name);
         if (key) {
           acct = await agentKeyAccess(key, params.name, { store });
           setActor(acct.email);
-          if (TOOL_PERM[params.name] && !acct.perms.has(TOOL_PERM[params.name])) throw new ApiError(403, `${acct.email}'s role doesn't allow this (it needs "${TOOL_PERM[params.name]}" in Roles & permissions).`);
+          if (TOOL_PERM[params.name] && !acct.perms.has(TOOL_PERM[params.name])) throw new ApiError(403, acct.read_only && !TOOL_PERM[params.name].endsWith(".view")
+            ? `This account key is read-only, so it can't ${params.name.split("_")[0]} anything. Ask ${acct.email} for a key that isn't read-only.`
+            : `${acct.email}'s role doesn't allow this (it needs "${TOOL_PERM[params.name]}" in Roles & permissions).`);
         } else if (NEEDS_ACCOUNT.includes(params.name)) throw new ApiError(401, "This tool needs an account_key. A teammate makes one on agentized.com/admin → Sign-in & security → Agent keys.");
         const result = await run(args, acct);
         await log({ ok: true, result });
@@ -335,7 +357,8 @@ export default traced("MCP server", {
     try { msg = await request.json(); } catch { return json(rpcError(null, -32700, "Parse error"), 400); }
     if (Array.isArray(msg)) return json(rpcError(null, -32600, "Batch requests are not supported."), 400);
     const auth = request.headers.get("authorization") || "", bearer = /^Bearer\s+(agz_\S+)$/i.exec(auth)?.[1] || null;
-    const reply = await handle(msg, request.headers.get("user-agent"), bearer);
+    const ip = (request.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "unknown";
+    const reply = await handle(msg, request.headers.get("user-agent"), bearer, ip);
     return reply ? json(reply) : new Response(null, { status: 202, headers: CORS });
   },
 });

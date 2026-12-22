@@ -230,7 +230,7 @@ function activityText(op, b, r, me) {
     case "role-save": return `${b.role?.id ? "Edited" : "Created"} role ${r.name}`;
     case "role-delete": return `Deleted role ${b.id}${r.moved ? ` (moved ${r.moved} ${r.moved === 1 ? "person" : "people"} to ${b.move_to})` : ""}`;
     case "log-settings-save": return "Changed log settings";
-    case "agent-key-create": return `Made an agent key "${r.name}"`;
+    case "agent-key-create": return `Made an agent key "${r.name}"${r.read_only ? " (read only)" : ""}${r.expires_at ? `, expires ${r.expires_at.slice(0, 10)}` : ", no expiry"}`;
     case "agent-key-remove": return r.owner === me ? `Removed their agent key "${r.name}"` : `Removed ${r.owner}'s agent key "${r.name}"`;
     case "type-image-save": return b.remove ? `Went back to the default picture for ${r.name}` : `Set a new picture for ${r.name}`;
     case "news-settings-save": return `Changed what shows in the News feed (${r.units.length} log types)`;

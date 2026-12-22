@@ -395,6 +395,15 @@ test("Agent keys: an agent acts as the key's person, with that person's permissi
   assert.equal((await tool("list_agent_kpis", {})).isError, true);
   // The key is never written to the call logs.
   for (const b of await store.list("mcp/logs/")) assert.ok(!JSON.stringify(await store.readRecord(b.pathname)).includes(made.json.key));
+  // Read-only keys can look but not change anything; expired keys stop working.
+  const ro = await call(cole, "agent-key-create", { name: "Read only", read_only: true, expires_days: 30 });
+  assert.equal(ro.json.read_only, true); assert.ok(ro.json.expires_at);
+  assert.equal((await tool("list_product_tracker", { account_key: ro.json.key })).isError, undefined);
+  assert.match((await tool("add_product_tracker_item", { item: "x", account_key: ro.json.key })).content[0].text, /read-only/);
+  assert.equal((await call(cole, "agent-key-create", { name: "Bad", expires_days: 3 })).status, 400);
+  const { agentKeyAccess } = await import("../lib/agent-keys.js");
+  await assert.rejects(agentKeyAccess(ro.json.key, "list_product_tracker", { store, now: Date.now() + 31 * 864e5 }), /expired/);
+  await call(cole, "agent-key-remove", { id: ro.json.id });
   // Removed: it stops working.
   const list = await call(cole, "agent-keys");
   assert.ok(list.json.keys.some((k) => k.id === made.json.id && k.last_tool === "list_agent_kpis"));
