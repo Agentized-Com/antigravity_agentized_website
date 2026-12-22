@@ -399,3 +399,11 @@ code.path { font-size: 12px; color: var(--faint); background: none; padding: 0; 
 .lt-stat { font-size: 12px; }
 .saved { margin-left: 8px; padding: 1px 8px; border-radius: 4px; border: 1px solid #9FD89F; background: #F1FAF1; font-size: 12px; }
 @media (hover: hover) and (pointer: fine) { .ltype .mv { display: none; } .ltype:hover .mv, .ltype:focus-within .mv { display: inline-block; } }
+/* Your profile picture beside Settings at the bottom of the nav */
+.nav-bottom-row { display: flex; align-items: center; gap: 4px; }
+.nav-bottom-row > a:first-child { flex: 1; min-width: 0; }
+.nav a.nav-me { flex: none; justify-content: center; width: 44px; padding: 3px; }
+.nav a.nav-me.on::before { display: none; }
+.nav a.nav-me .av { transition: box-shadow .12s; }
+.nav a.nav-me:hover .av { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--line-2); }
+.nav a.nav-me.on .av { box-shadow: 0 0 0 2px #F0F0F0, 0 0 0 4px var(--green); }

@@ -192,7 +192,9 @@
       img.src = URL.createObjectURL(file);
     });
   }
+  let MY_EMAIL = "";
   function drawMe(me) {
+    MY_EMAIL = me.email;
     $("meBtn").innerHTML = avatar(me.email, 32);
     $("who").innerHTML = `${avatar(me.email, 40)}<span><b>${esc(nameOf(me.email))}</b><span class="muted">${esc(me.email)}</span>${me.role ? `<span class="muted">${esc(me.role.name)}</span>` : ""}</span>`;
   }
@@ -1049,7 +1051,8 @@
     const link = (id) => `<a href="#${id}" class="${id === current ? "on" : ""}"${id === current ? ' aria-current="page"' : ""}><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">${ICON[id]}</svg>${esc(PAGES[id].title)}${["social", "website"].includes(id) ? '<span class="soon">Soon</span>' : ""}</a>`;
     $("nav").innerHTML = NAV.map(([g, ids]) => [g, ids.filter(canSee)]).filter(([, ids]) => ids.length)
       .map(([g, ids]) => (g ? `<div class="nav-group">${g}</div>` : `<div class="nav-group" aria-hidden="true"></div>`) + ids.map(link).join("")).join("");
-    $("navBottom").innerHTML = link("settings");
+    // Settings, with your own profile picture beside it: click it to edit your profile.
+    $("navBottom").innerHTML = `<div class="nav-bottom-row">${link("settings")}<a href="#profile" class="nav-me${current === "profile" ? " on" : ""}" title="Edit your profile" aria-label="Edit your profile">${avatar(MY_EMAIL, 30)}</a></div>`;
   }
   let routeSeq = 0;
   async function route() {
