@@ -340,7 +340,7 @@
     });
   }
   let MY_EMAIL = "", MY_ROLE = "";
-  let moneyRange = (() => { try { return localStorage.getItem("agz-money-range") || "12"; } catch { return "12"; } })();
+  let moneyRange = (() => { try { return localStorage.getItem("agz-money-range") || "year"; } catch { return "year"; } })();
   function drawMe(me) {
     MY_EMAIL = me.email; MY_ROLE = me.role ? me.role.id : "";
     $("meBtn").innerHTML = avatar(me.email, 32);
@@ -578,6 +578,50 @@
     return on >= start && on <= end ? 1 : 0;
   }
   const repeatLabel = (x) => !x.repeats || x.repeats === "One time" ? "One time" : `${x.repeats}${x.until ? `, until ${dateLabel(x.until)}` : ""}`;
+  // How many times an entry lands on one day ("2026-12-22"), with the same repeat rules as timesInMonth.
+  function timesOnDay(x, day) {
+    const start = String(x.date || "").slice(0, 10), r = x.repeats || "One time";
+    if (!start || day < start) return 0;
+    if (!REPEAT_DAYS[r] && !REPEAT_MONTHS[r]) return day === start ? 1 : 0;
+    if (x.until && day > x.until) return 0;
+    const ms = (d) => Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10));
+    if (REPEAT_DAYS[r]) return Math.round((ms(day) - ms(start)) / 864e5) % REPEAT_DAYS[r] === 0 ? 1 : 0;
+    const y = +day.slice(0, 4), m = +day.slice(5, 7), diff = y * 12 + m - (+start.slice(0, 4) * 12 + +start.slice(5, 7));
+    if (diff % REPEAT_MONTHS[r]) return 0;
+    return +day.slice(8, 10) === Math.min(+start.slice(8, 10), new Date(y, m, 0).getDate()) ? 1 : 0;
+  }
+  // Income & costs periods. Short ones go day by day, longer ones month by month. Calendar periods (this week, this
+  // month, this quarter) cover the whole period, so repeats still to come in it show too.
+  const MONEY_RANGES = [["yesterday", "Yesterday"], ["today", "Today"], ["week", "This week"], ["lastweek", "Last week"], ["month", "This month"], ["lastmonth", "Last month"],
+    ["ytd", "Year to date"], ["quarter", "This quarter"], ["lastquarter", "Last quarter"], ["6m", "6 months"], ["last6m", "Last 6 months"], ["year", "Year"]];
+  function moneyBuckets(id) {
+    const now = new Date(), Y = now.getFullYear(), M = now.getMonth(), D = now.getDate();
+    const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const days = (a, b) => { const out = []; for (const d = new Date(a); d <= b; d.setDate(d.getDate() + 1)) { const k = ymd(d); out.push({ k, label: `${MON[d.getMonth()]} ${d.getDate()}`, n: (x) => timesOnDay(x, k) }); } return out; };
+    const months = (y, m, count) => Array.from({ length: count }, (_, i) => { const k = monthKey(new Date(y, m + i, 1)); return { k, label: monthLabel(k), n: (x) => timesInMonth(x, k) }; });
+    const mon = new Date(Y, M, D - ((now.getDay() + 6) % 7)), q = M - (M % 3);
+    switch (id) {
+      case "today": return days(new Date(Y, M, D), new Date(Y, M, D));
+      case "yesterday": return days(new Date(Y, M, D - 1), new Date(Y, M, D - 1));
+      case "week": return days(mon, new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6));
+      case "lastweek": return days(new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() - 7), new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() - 1));
+      case "month": return days(new Date(Y, M, 1), new Date(Y, M + 1, 0));
+      case "lastmonth": return days(new Date(Y, M - 1, 1), new Date(Y, M, 0));
+      case "ytd": return months(Y, 0, M + 1);
+      case "quarter": return months(Y, q, 3);
+      case "lastquarter": return months(Y, q - 3, 3);
+      case "6m": return months(Y, M - 5, 6);
+      case "last6m": return months(Y, M - 6, 6);
+      default: return months(Y, M - 11, 12);
+    }
+  }
+  function financeBy(entries, buckets) {
+    return buckets.map((b) => {
+      const sum = (kind) => entries.filter((x) => x.kind === kind).reduce((a, x) => a + Number(x.amount || 0) * b.n(x), 0);
+      const income = sum("Income"), fixed = sum("Fixed cost"), variable = sum("Variable cost");
+      return { k: b.k, label: b.label, income, fixed, variable, costs: fixed + variable, margin: income - fixed - variable };
+    });
+  }
   function financeByMonth(entries, months) {
     return months.map((k) => {
       const sum = (kind) => entries.filter((x) => x.kind === kind).reduce((a, x) => a + Number(x.amount || 0) * timesInMonth(x, k), 0);
@@ -660,13 +704,17 @@
           ${!can("meetings.view") ? "" : `<div class="card"><div class="card-head"><div><h2>Latest meetings</h2></div><a class="btn btn-ghost btn-sm" href="#meetings">Calendar</a></div>
             ${upcoming.length ? `<table><tbody>${upcoming.map((m) => `<tr><td class="muted" style="white-space:nowrap">${dateLabel(m.date)}</td><td><b>${esc(m.with)}</b><div class="muted pre">${esc((m.goals || "").split("\n")[0])}</div></td></tr>`).join("")}</tbody></table>` : empty("No meetings logged yet.")}</div>`}
         </div>`;
-      let shown = 10;
+      const PER = 10, pages = Math.ceil(news.length / PER);
+      let pg = 0;
       const drawNews = () => {
-        $("newsList").innerHTML = news.length ? `<ul class="news">${news.slice(0, shown).map((n) => `<li>${n.who ? avatar(n.who, 30) : `<span class="av" style="width:30px;height:30px;font-size:12px">${esc(n.initials || "")}</span>`}
+        const nums = [...new Set([0, pg - 1, pg, pg + 1, pages - 1])].filter((i) => i >= 0 && i < pages).sort((a, b) => a - b);
+        let btns = "", prev = -1;
+        nums.forEach((i) => { if (i - prev > 1) btns += '<span class="gap">…</span>'; btns += `<button type="button" data-np="${i}"${i === pg ? ' class="on" aria-current="page"' : ""}>${i + 1}</button>`; prev = i; });
+        $("newsList").innerHTML = news.length ? `<ul class="news">${news.slice(pg * PER, (pg + 1) * PER).map((n) => `<li>${n.who ? avatar(n.who, 30) : `<span class="av" style="width:30px;height:30px;font-size:12px">${esc(n.initials || "")}</span>`}
           <div><div>${n.who ? `<b>${esc(nameOf(n.who))}</b> ` : ""}${n.text}</div>${n.sub ? `<div class="muted news-sub">${n.sub}</div>` : ""}</div>
           <span class="muted news-when" title="${esc(new Date(n.at).toLocaleString("en-US"))}">${ago(n.at)}</span></li>`).join("")}</ul>
-          ${news.length > shown ? '<button type="button" class="btn btn-ghost btn-sm" id="newsMore">Show more</button>' : ""}` : empty("Nothing yet. New product tracker items, meetings, customers, campaigns, solutions and articles show up here.");
-        if ($("newsMore")) $("newsMore").onclick = () => { shown += 15; drawNews(); };
+          ${pages > 1 ? `<div class="pager"><span>${pg * PER + 1}–${Math.min(news.length, (pg + 1) * PER)} of ${news.length}</span><span class="pages"><button type="button" data-np="${pg - 1}" aria-label="Previous page"${pg === 0 ? " disabled" : ""}>‹</button>${btns}<button type="button" data-np="${pg + 1}" aria-label="Next page"${pg === pages - 1 ? " disabled" : ""}>›</button></span></div>` : ""}` : empty("Nothing yet. New product tracker items, meetings, customers, campaigns, solutions and articles show up here.");
+        $("newsList").querySelectorAll("[data-np]").forEach((b) => (b.onclick = () => { pg = Number(b.dataset.np); drawNews(); }));
       };
       drawNews();
     } },
@@ -741,21 +789,18 @@
 
     money: { title: "Income & costs", sub: "Cash in and out by month, with margin.", actions: () => addBtn("finance", "Add entry"), async render(el, rerender) {
       const es = (await col("finance")).slice().sort((a, b) => String(b.date).localeCompare(String(a.date)));
-      const RANGES = [["3", "3 months"], ["6", "6 months"], ["12", "12 months"], ["24", "2 years"], ["36", "3 years"], ["all", "All time"]];
-      const first = es.reduce((m, x) => (x.date && String(x.date).slice(0, 7) < m ? String(x.date).slice(0, 7) : m), monthKey(new Date()));
-      const [fy, fmo] = first.split("-").map(Number), now = new Date(), sinceFirst = (now.getFullYear() - fy) * 12 + now.getMonth() + 1 - fmo + 1;
-      const range = RANGES.some((r) => r[0] === moneyRange) ? moneyRange : "12";
-      const months = lastMonths(range === "all" ? Math.max(6, sinceFirst) : Number(range)), fm = financeByMonth(es, months);
+      const range = MONEY_RANGES.some((r) => r[0] === moneyRange) ? moneyRange : "year";
+      const fm = financeBy(es, moneyBuckets(range)), daily = fm[0] && fm[0].k.length === 10;
       const every = Math.ceil(fm.length / 12);
       const keyLegend = `<div class="legend"><span><i style="background:#2F5D45"></i>Income</span><span><i style="background:#EE5F27"></i>Costs</span><span><i style="background:${VS_GOOD}"></i>Income ahead</span><span><i style="background:${VS_BAD}"></i>Costs ahead</span></div>`;
       el.innerHTML = `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><h2 style="margin:0">Income vs costs</h2>
-          <span class="seg" role="radiogroup" aria-label="Time period">${RANGES.map(([v, t]) => `<button type="button" role="radio" aria-checked="${v === range}" class="${v === range ? "on" : ""}" data-range="${v}">${t}</button>`).join("")}</span></div>
-          ${es.length ? keyLegend + vsChart(fm.map((x) => x.income), fm.map((x) => x.costs), fm.map((x) => monthLabel(x.k)), { fmt: shortMoney, height: 240, every }) : ""}
-          <details class="fin-months" style="margin-top:10px"${es.length ? "" : " open"}><summary>Month by month</summary><div class="table-wrap" style="margin-top:8px">${es.length ? `<table class="keep"><thead><tr><th>Month</th><th class="num">Income</th><th class="num">Fixed</th><th class="num">Variable</th><th class="num">Total costs</th><th class="num">Margin</th></tr></thead><tbody>
-          ${fm.map((x) => `<tr><td>${monthLabel(x.k)}</td><td class="num">${money(x.income)}</td><td class="num">${money(x.fixed)}</td><td class="num">${money(x.variable)}</td><td class="num">${money(x.costs)}</td><td class="num"><b style="color:${x.margin < 0 ? "var(--red)" : "inherit"}">${money(x.margin)}</b></td></tr>`).join("")}</tbody></table>` : empty("No entries yet. Add each payment received and each cost. Set Repeats for ones that come back (a monthly subscription, a retainer), and each repeat counts in its month.")}</div></details></div>
+          <select id="finRange" class="inline" aria-label="Date range">${MONEY_RANGES.map(([v, t]) => `<option value="${v}"${v === range ? " selected" : ""}>${t}</option>`).join("")}</select></div>
+          ${es.length ? keyLegend + vsChart(fm.map((x) => x.income), fm.map((x) => x.costs), fm.map((x) => x.label), { fmt: shortMoney, height: 240, every }) : ""}
+          <details class="fin-months" style="margin-top:10px"${es.length ? "" : " open"}><summary>${daily ? "Day by day" : "Month by month"}</summary><div class="table-wrap" style="margin-top:8px">${es.length ? `<table class="keep"><thead><tr><th>${daily ? "Day" : "Month"}</th><th class="num">Income</th><th class="num">Fixed</th><th class="num">Variable</th><th class="num">Total costs</th><th class="num">Margin</th></tr></thead><tbody>
+          ${fm.map((x) => `<tr><td>${x.label}</td><td class="num">${money(x.income)}</td><td class="num">${money(x.fixed)}</td><td class="num">${money(x.variable)}</td><td class="num">${money(x.costs)}</td><td class="num"><b style="color:${x.margin < 0 ? "var(--red)" : "inherit"}">${money(x.margin)}</b></td></tr>`).join("")}</tbody></table>` : empty("No entries yet. Add each payment received and each cost. Set Repeats for ones that come back (a monthly subscription, a retainer), and each repeat counts in its month.")}</div></details></div>
         <div class="card" style="margin-top:18px"><h2>Entries</h2><div class="table-wrap">${es.length ? `<table><thead><tr><th>Date</th><th>Type</th><th class="num">Amount</th><th>Repeats</th><th>Category</th><th>Customer</th><th>Note</th><th>Added by</th><th></th></tr></thead><tbody>
           ${es.map((x) => `<tr><td>${dateLabel(x.date)}</td><td>${x.kind === "Income" ? '<span class="badge good">Income</span>' : `<span class="badge">${esc(x.kind)}</span>`}</td><td class="num">${money(x.amount)}</td><td class="muted">${esc(repeatLabel(x))}</td><td>${esc(x.category)}</td><td>${esc(x.customer)}</td><td class="muted">${esc(x.note)}</td><td>${whoCell(x)}</td><td class="row-actions">${editBtn("finance", x.id)}</td></tr>`).join("")}</tbody></table>` : empty("Nothing yet.")}</div></div>`;
-      el.querySelectorAll("[data-range]").forEach((b) => (b.onclick = () => { moneyRange = b.dataset.range; try { localStorage.setItem("agz-money-range", moneyRange); } catch {} PAGES.money.render(el, rerender); }));
+      $("finRange").onchange = (e) => { moneyRange = e.target.value; try { localStorage.setItem("agz-money-range", moneyRange); } catch {} PAGES.money.render(el, rerender); };
       wire(el, rerender);
     } },
 
