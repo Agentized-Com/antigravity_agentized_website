@@ -388,3 +388,16 @@ test("Agent keys: an agent acts as the key's person, with that person's permissi
   if (vkey.status === 200) assert.match((await tool("add_product_tracker_item", { item: "x", account_key: vkey.json.key })).content[0].text, /doesn't allow/);
   else assert.equal(vkey.status, 403);
 });
+
+test("Tracking: clicks and AI crawler visits are counted, and only our middleware can report bots", async () => {
+  const { recordTrack, trackStats, botSecret, TrackError } = await import("../lib/track.js");
+  const env = { NITROSEND_API_KEY: "test-key" }, now = Date.now();
+  for (let i = 0; i < 3; i++) await recordTrack(JSON.stringify({ page: "/", label: "Book a call", href: "/book" }), { ip: "1.1.1.1", origin: "https://www.agentized.com", env, store, now });
+  await assert.rejects(recordTrack(JSON.stringify({ page: "/", label: "x" }), { origin: "https://evil.example", env, store, now }), TrackError);
+  await assert.rejects(recordTrack(JSON.stringify({ page: "/", ua: "GPTBot/1.2" }), { botHeader: "wrong", env, store, now }), TrackError);
+  await assert.rejects(recordTrack(JSON.stringify({ page: "/", ua: "Mozilla/5.0" }), { botHeader: botSecret(env), env, store, now }), TrackError);
+  await recordTrack(JSON.stringify({ page: "/consulting", ua: "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GPTBot/1.2; +https://openai.com/gptbot)" }), { botHeader: botSecret(env), env, store, now });
+  const t = await trackStats({ store }, { days: 7, now });
+  assert.equal(t.clicks.find((c) => c.label === "Book a call").count, 3);
+  assert.equal(t.bots[0].bot, "GPTBot"); assert.equal(t.bot_pages[0].page, "/consulting"); assert.equal(t.bot_recent.length, 1);
+});

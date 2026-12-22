@@ -26,6 +26,7 @@ import {
 } from "../lib/roles.js";
 import { describe, forgetLogSettings, quiet, readLog, setActor, traced } from "../lib/master-log.js";
 import { engagement } from "../lib/engagement.js";
+import { trackStats } from "../lib/track.js";
 import { webAnalytics } from "../lib/vercel-analytics.js";
 import { DURATIONS, LogSettingsError, cleanup, loadSettings, logStats, logTypes, saveSettings } from "../lib/log-settings.js";
 
@@ -115,8 +116,8 @@ export const GET = {
   roles: async (s, ctx) => ({ ...(await listRoles(ctx)), groups: PERMISSION_GROUPS, tiers: TIERS }),
   engagement: async (s, ctx, q) => {
     const days = Math.min(Math.max(Number(q.get("days")) || 90, 1), 365);
-    const [e, web] = await Promise.all([engagement(ctx, { days }), webAnalytics(ctx, { days })]);
-    return { ...e, web };
+    const [e, web, track] = await Promise.all([engagement(ctx, { days }), webAnalytics(ctx, { days }), trackStats(ctx, { days })]);
+    return { ...e, web, track };
   },
   news: (s, ctx, q, access) => newsFeed(ctx, access.perms),
   "agent-keys": async (s, ctx, q) => ({ keys: await listAgentKeys(s, { everyone: q.get("all") === "1" }, ctx) }),

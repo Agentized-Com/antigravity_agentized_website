@@ -63,7 +63,7 @@
     <header class="page-hero bg-ink text-center">
         <div class="container-narrow">
             <h1 style="font-size: clamp(2rem, 4vw, 3rem);">Privacy policy</h1>
-            <p class="lead" style="margin: 0 auto;">Last updated December 12, 2026.</p>
+            <p class="lead" style="margin: 0 auto;">Last updated December 22, 2026.</p>
         </div>
     </header>
 
@@ -84,6 +84,8 @@
             <h2>What is collected automatically</h2>
             <ul class="privacy-list">
                 <li><strong>Analytics:</strong> we use Vercel Web Analytics to count page views and see which pages are read. It does not use cookies or build a profile of you.</li>
+                <li><strong>Clicks:</strong> our own script counts which buttons and links are clicked, sending only the page, the button's text and where it leads. It uses no cookies, stores no IP address and is not linked to you. If your browser sends a Global Privacy Control signal, it sends nothing.</li>
+                <li><strong>AI crawlers:</strong> when an AI service such as ChatGPT, Claude or Perplexity fetches one of our pages, we count which service it was and which page it fetched. This is about those services, not about people.</li>
                 <li><strong>Server logs:</strong> our hosting provider records technical details of each request, such as IP address, browser type and the page asked for, to keep the site running and secure.</li>
                 <li><strong>Quiz progress:</strong> when you take the rung quiz, we record your IP address, browser type and each step you reach, with the time, so we can see where people stop and whether they finish. If you enter your email, it is linked to that record.</li>
                 <li><strong>Abuse protection:</strong> when you send a form through our own server, we keep a scrambled (hashed) form of your IP address for about an hour to stop repeated or automated submissions.</li>
@@ -167,6 +169,7 @@
 </footer>
     <script defer src="/site-nav.js?v=3"></script>
     <script defer src="/_vercel/insights/script.js"></script>
+    <script defer src="/track.js"></script>
 </body>
 
 </html>

@@ -1081,7 +1081,7 @@
           ${d.funnel.map((f) => `<tr><td>${esc(STEP[f.step] || f.step)}</td><td class="num">${f.reached}</td><td class="num">${pct(f.reached, starts)}</td></tr>`).join("")}</tbody></table></div></div>
         <div class="card"><h2>Quiz sessions</h2><p class="hint">One row per visitor session.</p><div class="table-wrap">${d.quiz.length ? `<table><thead><tr><th>Started</th><th>Got to</th><th>Who</th><th>Rung</th><th>Booked</th></tr></thead><tbody>
           ${d.quiz.map((s) => `<tr><td style="white-space:nowrap">${t(s.started)}</td><td>${s.completed === "Yes" ? '<span class="badge good">Finished</span>' : esc(s.last_step || "")}</td><td>${who(s.email, s.name)}</td><td>${esc(s.rung || "")}</td><td>${s.booked === "Yes" ? "Yes" : ""}</td></tr>`).join("")}</tbody></table>` : empty("No quiz sessions in this range.")}</div></div></div>
-        <h2 style="margin:26px 0 10px">Website & AI visitors</h2>${notConnected(WEBSITE_TODO_ITEMS)}`}`;
+        <h2 style="margin:26px 0 10px">Website & AI visitors</h2>${trackCards(d.track)}${notConnected(WEBSITE_TODO_ITEMS)}`}`;
       const gi = el.querySelector("[data-goint]"); if (gi) gi.onclick = () => sessionStorage.setItem("stab", "integrations");
       $("engDays").onchange = (e) => { PAGES.engagement._days = Number(e.target.value); rerender(); };
       el.querySelectorAll("[data-etab]").forEach((x) => (x.onclick = () => { PAGES.engagement._tab = x.dataset.etab; rerender(); }));
@@ -1282,10 +1282,23 @@
     return rows.length ? `<table><thead><tr><th>Date</th><th>Source</th><th>Name</th><th>Email</th><th>Detail</th></tr></thead><tbody>${rows.map((l) => `<tr><td style="white-space:nowrap">${dateLabel(l.at)}</td><td><span class="badge">${esc(l.source)}</span></td><td>${esc(l.name)}</td><td>${l.email ? `<a href="mailto:${esc(l.email)}">${esc(l.email)}</a>` : ""}</td><td class="muted">${esc(l.detail)}</td></tr>`).join("")}</tbody></table>` : empty("No leads yet.");
   }
   // Website & AI visitors (shown at the bottom of Engagement → Frontend engagement): not tracked yet.
+  // Clicks come from /track.js on every public page; AI crawler visits from middleware.js (see lib/track.js).
+  function trackCards(t) {
+    if (!t) return "";
+    const total = (o) => Object.values(o || {}).reduce((a, n) => a + n, 0), clicks = total(t.clicks_per_day), fetches = total(t.bots_per_day);
+    const n = (v) => Number(v).toLocaleString("en-US");
+    return `<div class="grid tiles">${tile("Button & link clicks", n(clicks), `Last ${t.days} days`)}${tile("AI crawler page fetches", n(fetches), `${t.bots.length} AI services`)}</div>
+      <div class="card" style="margin-bottom:18px"><h2>Button and link clicks</h2><p class="hint">Which buttons and links people click, on which page. Page views are in Site analytics.</p><div class="table-wrap">${t.clicks.length ? `<table><thead><tr><th>Page</th><th>Button or link</th><th>Goes to</th><th class="num">Clicks</th></tr></thead><tbody>
+        ${t.clicks.map((c) => `<tr><td>${esc(c.page)}</td><td><b>${esc(c.label || "(no text)")}</b></td><td class="muted">${esc(c.href)}</td><td class="num">${n(c.count)}</td></tr>`).join("")}</tbody></table>` : empty("No clicks in this range yet.")}</div></div>
+      <div class="grid two" style="margin-bottom:18px"><div class="card"><h2>AI services reading the site</h2><p class="hint">Page fetches by AI crawlers and assistants, spotted by the name they send. A visitor could fake one, so treat these as close, not exact.</p><div class="table-wrap">${t.bots.length ? `<table><thead><tr><th>Bot</th><th>Who</th><th class="num">Fetches</th></tr></thead><tbody>
+        ${t.bots.map((b) => `<tr><td><b>${esc(b.bot)}</b></td><td class="muted">${esc(b.company)}</td><td class="num">${n(b.count)}</td></tr>`).join("")}</tbody></table>` : empty("No AI crawler visits in this range yet.")}</div></div>
+      <div class="card"><h2>Latest AI fetches</h2><div class="table-wrap">${t.bot_recent.length ? `<table><thead><tr><th>When</th><th>Bot</th><th>Page</th></tr></thead><tbody>
+        ${t.bot_recent.map((r) => `<tr><td style="white-space:nowrap">${dateLabel(r.at)} <span class="muted">${new Date(r.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</span></td><td>${esc(r.bot)}</td><td>${esc(r.page)}</td></tr>`).join("")}</tbody></table>` : empty("None yet.")}</div></div></div>
+      ${t.bot_pages.length ? `<div class="card" style="margin-bottom:18px"><h2>Pages AI reads most</h2><div class="table-wrap"><table><thead><tr><th>Page</th><th>Bot</th><th class="num">Fetches</th></tr></thead><tbody>
+        ${t.bot_pages.map((p) => `<tr><td>${esc(p.page)}</td><td>${esc(p.bot)}</td><td class="num">${n(p.count)}</td></tr>`).join("")}</tbody></table></div></div>` : ""}`;
+  }
   const WEBSITE_TODO_ITEMS = [
-        ["Page views and button clicks", "The site doesn't record visits yet. A small first-party script can count page loads and button clicks; the privacy page has to say so."],
         ["Knowing who a visitor is", "Matching an IP address to an email is unreliable (offices, phones and VPNs share and change IPs). The dependable way is a first-party cookie set when someone submits a form, so later visits from that browser show who it is. This is personal data: the privacy page must cover it, and visitors in California and the EU may need a consent choice."],
-        ["Pages opened by AI", "Most pages are static files, so no code runs when GPTBot, ClaudeBot or PerplexityBot opens one. It needs Vercel Log Drains (paid plans) or a request logger that records the user agent; both are decisions to make before building."],
   ];
   const notConnected = (items) => `<div class="grid two">${items.map(([h, p]) => `<div class="card"><div class="card-head"><h2>${esc(h)}</h2><span class="badge warn">Not connected</span></div><p style="margin:0;color:var(--soft);font-size:.92rem">${esc(p)}</p></div>`).join("")}</div><p style="margin-top:14px"><a class="btn btn-ghost btn-sm" href="#settings" onclick="sessionStorage.setItem('stab','integrations')">Add keys in Settings → Integrations</a></p>`;
   // Developer → Storage: the last copy run, and why the button stays until the live site moves to DynamoDB.

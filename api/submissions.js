@@ -10,6 +10,7 @@ import { QuizError, emailQuizReport, submitQuiz } from "../lib/quiz.js";
 import { LeadError, submitLead } from "../lib/lead.js";
 import { ReadinessError, submitReadiness } from "../lib/readiness.js";
 import { traced } from "../lib/master-log.js";
+import { TrackError, recordTrack } from "../lib/track.js";
 // POST /api/quote-request (vercel.json rewrites it here with ?op=quote): see lib/quote.js. Kept in this function so the site
 // does not need another serverless function.
 
@@ -109,6 +110,21 @@ async function readinessOp(request) {
   }
 }
 
+// POST /api/track (vercel.json rewrites it here with ?op=track): click counts from /track.js and AI bot visits from
+// middleware.js. See lib/track.js. Always answers 204 to browsers so nothing shows in their console.
+async function trackOp(request) {
+  if (request.method !== "POST") return json({ ok: false, error: "Use POST." }, 405);
+  try {
+    const ip = (request.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "unknown";
+    await recordTrack(await request.text(), { ip, origin: request.headers.get("origin") || "", botHeader: request.headers.get("x-agz-bot") || "", store });
+    return new Response(null, { status: 204 });
+  } catch (err) {
+    if (err instanceof TrackError) return json({ ok: false, error: err.message }, err.status);
+    console.error(err);
+    return json({ ok: false }, 502);
+  }
+}
+
 export default traced("Website forms & submissions API", {
   async fetch(request) {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
@@ -119,6 +135,7 @@ export default traced("Website forms & submissions API", {
     if (new URL(request.url).searchParams.get("op") === "scorecard") return scorecardOp(request);
     if (new URL(request.url).searchParams.get("op") === "quiz") return quizOp(request);
     if (new URL(request.url).searchParams.get("op") === "quizreport") return quizReportOp();
+    if (new URL(request.url).searchParams.get("op") === "track") return trackOp(request);
     try {
       if (request.method === "POST" && new URL(request.url).searchParams.get("op") === "reset") {
         return json(await resetAgentKey(await readJson(request), { store, mailer }));

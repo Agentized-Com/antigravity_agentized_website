@@ -5,6 +5,10 @@
       "destination": "/api/submissions?op=quiz"
     },
     {
+      "source": "/api/track",
+      "destination": "/api/submissions?op=track"
+    },
+    {
       "source": "/api/quiz-report",
       "destination": "/api/submissions?op=quizreport"
     },
