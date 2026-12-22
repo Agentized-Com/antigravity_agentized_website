@@ -1884,26 +1884,18 @@
   // Sticky headers: tab bars and the Overview cards stick just under the title bar, so they need its height.
   new ResizeObserver(() => document.documentElement.style.setProperty("--top-h", $("pageTop").offsetHeight + "px")).observe($("pageTop"));
   addEventListener("scroll", () => $("pageTop").classList.toggle("stuck", scrollY > 4), { passive: true });
-  // The sticky headers are see-through so the page background shows in them; content that scrolls up under
-  // them is cut off at their bottom edge instead, so nothing shows through.
-  let clipQueued = false;
-  const clipUnderHeaders = () => {
-    clipQueued = false;
-    const content = $("content");
-    let edge = $("pageTop").getBoundingClientRect().bottom;
-    for (const el of content.children) {
-      if (el.matches(".tabs, .sticky-tiles")) { const r = el.getBoundingClientRect(); if (r.height) edge = Math.max(edge, r.bottom); }
-    }
-    for (const el of content.children) {
-      if (el.matches(".tabs, .sticky-tiles")) continue;
-      const cut = Math.max(0, edge - el.getBoundingClientRect().top);
-      el.style.clipPath = cut ? `inset(${cut}px -60px -60px -60px)` : "";
+  // The sticky headers each hold a copy of the fixed page background, clipped to the header. The copy stays put
+  // like the real one, so the header looks see-through but hides whatever scrolls under it. Pure CSS while scrolling.
+  const headerBg = () => { const c = $("mainBg").cloneNode(true); c.removeAttribute("id"); c.classList.add("hdr-bg"); return c; };
+  const addHeaderBgs = () => {
+    for (const el of [$("pageTop"), ...$("content").querySelectorAll(":scope > .tabs, :scope > .sticky-tiles")]) {
+      if (!el.querySelector(":scope > .hdr-bg")) el.prepend(headerBg());
     }
   };
-  const queueClip = () => { if (!clipQueued) { clipQueued = true; requestAnimationFrame(clipUnderHeaders); } };
-  addEventListener("scroll", queueClip, { passive: true });
-  addEventListener("resize", queueClip);
-  new MutationObserver(queueClip).observe($("content"), { childList: true });
+  addHeaderBgs();
+  new MutationObserver(addHeaderBgs).observe($("content"), { childList: true });
+  new MutationObserver(() => document.querySelectorAll(".hdr-bg").forEach((c) => c.replaceWith(headerBg())))
+    .observe($("mainBg"), { attributes: true, attributeFilter: ["class", "style"] });
   // Phone menu: a dimmed backdrop; tapping it closes the menu.
   const scrim = document.createElement("div"); scrim.className = "scrim"; scrim.hidden = true; document.body.appendChild(scrim);
   scrim.onclick = () => $("side").classList.remove("open");

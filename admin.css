@@ -484,10 +484,10 @@ table.acc td { padding: 6px 0; } table.acc td:last-child { text-align: right; wh
 
 /* ---------- Content-area background: the sign-in background, or your own picture (My profile → Appearance) ---------- */
 .main { position: relative; }
-.main > .main-bg { position: fixed; top: 48px; left: 240px; right: 0; bottom: 0; inset: 48px 0 0 240px; z-index: 0; background-color: #F4F3EC; background-position: center; background-size: cover; background-repeat: no-repeat; }
+.main > .main-bg, .hdr-bg { position: fixed; top: 48px; left: 240px; right: 0; bottom: 0; inset: 48px 0 0 240px; z-index: 0; background-color: #F4F3EC; background-position: center; background-size: cover; background-repeat: no-repeat; }
 .main > :not(.main-bg) { position: relative; z-index: 1; }
 .main-bg.photo i { display: none; }
-@media (max-width: 900px) { .main > .main-bg { left: 0; inset: 48px 0 0 0; } }
+@media (max-width: 900px) { .main > .main-bg, .hdr-bg { left: 0; inset: 48px 0 0 0; } }
 
 /* Appearance card */
 .look-row { display: flex; align-items: center; gap: 16px; padding: 10px 0; border-top: 1px solid var(--line); }
@@ -529,7 +529,7 @@ html[data-theme="dark"] :is(.b-name:hover, .b-name:focus, .icon-lock:hover:not(:
 html[data-theme="dark"] .bucket.over .b-zone { background: #23382C; }
 html[data-theme="dark"] .copy-path:hover { background: rgba(255,255,255,.08); color: var(--ink); }
 /* Dark version of the default background */
-html[data-theme="dark"] .main > .main-bg { background-color: #161816; }
+html[data-theme="dark"] .main > .main-bg, html[data-theme="dark"] .hdr-bg { background-color: #161816; }
 html[data-theme="dark"] .main-bg .g1 { background: rgba(123, 211, 166, .14); }
 html[data-theme="dark"] .main-bg .g2 { background: rgba(238, 95, 39, .08); }
 html[data-theme="dark"] .main-bg .g3 { background: rgba(123, 211, 166, .10); }
@@ -600,6 +600,9 @@ html[data-theme="dark"] .modal .pw-rules li.ok { color: #6CCB8E; }
    rest scrolls. --top-h is the title bar's height (set by admin-app.js). */
 .main > .page-top { position: sticky; top: 48px; z-index: 6; background: transparent; padding-bottom: 14px; border-bottom: 1px solid transparent; }
 .main > .page-top.stuck { border-bottom-color: var(--line); }
+/* The header's copy of the page background (see admin-app.js): fixed like the real one, cut to the header's box. */
+.main > .page-top, .content > .tabs, .content > .sticky-tiles { clip-path: inset(0); }
+.hdr-bg { z-index: -1 !important; pointer-events: none; }
 .content > .tabs { position: sticky; top: calc(48px + var(--top-h, 0px)); z-index: 5; background: transparent; margin-top: -20px; padding-top: 8px; }
 .content > .sticky-tiles { position: sticky; top: calc(48px + var(--top-h, 0px)); z-index: 5; margin: -20px -8px 16px; padding: 12px 8px; background: transparent; }
 @media (max-width: 900px) {
