@@ -398,7 +398,7 @@
 
     settings: { title: "Settings", sub: "General setup, integration keys, email and security.", async render(el, rerender) {
       if (sessionStorage.getItem("stab")) { PAGES.settings._tab = sessionStorage.getItem("stab"); sessionStorage.removeItem("stab"); }
-      const tabs = [["general", "General"], ["integrations", "Integrations"], ["email", "Email"], ["security", "Security & team"], ["mcp", "MCP"]];
+      const tabs = [["general", "General"], ["map", "Data map"], ["integrations", "Integrations"], ["email", "Email"], ["security", "Security & team"], ["mcp", "MCP"]];
       const cur = tabs.some(([k]) => k === PAGES.settings._tab) ? PAGES.settings._tab : "general";
       el.innerHTML = `<div class="tabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" class="tab${k === cur ? " on" : ""}" data-stab="${k}">${l}</button>`).join("")}</div><div id="stabBody"><div class="muted">Loading…</div></div>`;
       el.querySelectorAll("[data-stab]").forEach((b) => (b.onclick = () => { PAGES.settings._tab = b.dataset.stab; rerender(); }));
@@ -411,6 +411,49 @@
               ${row("Storage", g.storage.backend === "dynamodb" ? `Amazon DynamoDB <code>${esc(g.storage.table)}</code>` : "Vercel Blob")}${row("MCP server", `<code>${esc(g.mcp_url)}</code>`)}</tbody></table></div>`
           : `<div class="card"><h2>Email</h2><table><tbody>${row("Provider", esc(g.email.provider))}${row("Status", g.email.configured ? '<span class="badge good">Connected</span>' : '<span class="badge bad">Not set up</span>')}${row("Sends from", g.email.from ? esc(g.email.from) : "Not set")}</tbody></table>
               <p class="hint" style="margin:14px 0 0">The Nitrosend key and sender are set in Vercel (Settings → Environment Variables: <code>NITROSEND_API_KEY</code>, <code>MAIL_FROM</code>), and changes apply to the next deploy. If an address hard-bounces, Nitrosend stops all mail to it until their support lifts it.</p></div>`;
+      } else if (cur === "map") {
+        const { map, counts } = await api("data-map");
+        const st = PAGES.settings._map || (PAGES.settings._map = { closed: new Set(), open: new Set() });
+        const parent = {}, byId = {};
+        (function index(n) { byId[n.id] = n; (n.children || []).forEach((c) => { parent[c.id] = n.id; index(c); }); })(map);
+        // A group's count is the sum of its units; null when none of them is stored on the site.
+        const total = (n) => { if (!n.children) return counts[n.id] ?? null; const v = n.children.map(total).filter((x) => x !== null); return v.length ? v.reduce((a, b) => a + b, 0) : null; };
+        const ind = (levels) => `<span class="ind">${levels.map((k) => `<i class="${k}"></i>`).join("")}</span>`;
+        const TAGCLS = { Secret: "sec", Public: "pub", External: "ext", Log: "", Private: "", Expires: "", Setting: "", "Email only": "ext" };
+        const walk = (n, depth, guides, last) => {
+          const kids = n.children, lines = [...guides, ...(depth ? [last ? "t" : "l"] : [])];
+          const open = kids ? !st.closed.has(n.id) : st.open.has(n.id);
+          const count = kids ? total(n) : counts[n.id];
+          let h = `<div class="dm-row${!kids && open ? " sel" : ""}" data-${kids ? "g" : "u"}="${esc(n.id)}" id="dm-${esc(n.id)}">${ind(lines)}
+            <span class="tog">${open ? "▾" : "▸"}</span><span class="nm ${depth === 0 ? "root" : kids ? "grp" : ""}">${esc(n.name)}${(n.tags || []).map((t) => `<span class="tag ${TAGCLS[t] || ""}">${esc(t)}</span>`).join("")}</span>
+            <span class="cnt">${count === null || count === undefined ? (kids ? "" : "Not stored here") : `${count.toLocaleString("en-US")} ${count === 1 ? "record" : "records"}`}</span></div>`;
+          const g2 = [...guides, ...(depth ? [last ? "" : "v"] : [])];
+          if (!kids && open) {
+            const links = (n.links || []).filter((id) => byId[id]);
+            h += `<div class="dm-detail">${ind(g2)}<div class="dm-body">
+              <p>${esc(n.about)}</p>
+              <dl><dt>Stored at</dt><dd>${n.prefixes.length ? n.prefixes.map((x) => `<code>${esc(x)}</code>`).join(" ") : "Not stored on the site"}</dd>
+              <dt>Fields</dt><dd>${n.fields.map((f) => `<span class="chip">${esc(f)}</span>`).join("")}</dd>
+              <dt>Comes from</dt><dd>${esc(n.from)}</dd><dt>Used by</dt><dd>${esc(n.uses)}</dd>
+              ${links.length ? `<dt>Connected to</dt><dd>${links.map((id) => `<button type="button" class="chip link" data-go="${esc(id)}">${esc(byId[id].name)} →</button>`).join("")}</dd>` : ""}</dl></div></div>`;
+          }
+          if (kids && open) kids.forEach((c, i) => { h += walk(c, depth + 1, g2, i === kids.length - 1); });
+          return h;
+        };
+        const draw = () => {
+          body.innerHTML = `<div class="card-head" style="margin:4px 0 10px"><p class="hint" style="margin:0">Everything the site stores, by area. Click a group to fold it, or a unit to see what it holds and what it's connected to.</p>
+            <span style="display:flex;gap:6px"><button class="btn btn-ghost btn-sm" data-dm="open">Open all</button><button class="btn btn-ghost btn-sm" data-dm="close">Close all</button></span></div><div class="dm-tree">${walk(map, 0, [], true)}</div>`;
+        };
+        draw();
+        body.onclick = (e) => {
+          const go = e.target.closest("[data-go]"), g = e.target.closest("[data-g]"), u = e.target.closest("[data-u]"), all = e.target.closest("[data-dm]");
+          if (all) { const units = Object.values(byId).filter((n) => !n.children).map((n) => n.id);
+            if (all.dataset.dm === "open") { st.closed.clear(); units.forEach((id) => st.open.add(id)); } else { st.open.clear(); } draw(); return; }
+          if (go) { const id = go.dataset.go; st.open.add(id); for (let p = parent[id]; p; p = parent[p]) st.closed.delete(p); draw();
+            const row = $("dm-" + id); if (row) { row.scrollIntoView({ block: "center", behavior: "smooth" }); row.classList.add("flash"); setTimeout(() => row.classList.remove("flash"), 1200); } return; }
+          if (g) { const id = g.dataset.g; st.closed.has(id) ? st.closed.delete(id) : st.closed.add(id); draw(); return; }
+          if (u) { const id = u.dataset.u; st.open.has(id) ? st.open.delete(id) : st.open.add(id); draw(); }
+        };
       } else if (cur === "integrations") {
         const { integrations: list } = await api("integrations");
         const topics = [...new Set(list.map((i) => i.topic))];

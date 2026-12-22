@@ -13,6 +13,7 @@ import { listArticles } from "../lib/articles.js";
 import { copyBlobPage } from "../lib/migrate.js";
 import { AGENT_TOOLS, logCounts, mcpSettings, removeTrustedAgent, setToolEnabled, toolLogs, trustedAgents } from "../lib/mcp-admin.js";
 import { TOOLS } from "./mcp.js";
+import { DATA_MAP, dataMapCounts } from "../lib/data-map.js";
 import { blobStore, mailer, store } from "../lib/runtime.js";
 
 const STAGING = "https://antigravityagentizedwebsite-git-staging-wasin23s-projects.vercel.app";
@@ -69,6 +70,7 @@ const GET = {
       counts: await logCounts(names, ctx), agents: await trustedAgents(ctx), changes: settings.changes.slice(0, 10),
     };
   },
+  "data-map": async (s, ctx) => ({ map: DATA_MAP, counts: await dataMapCounts(ctx) }),
   "mcp-logs": async (s, ctx, q) => ({ logs: await toolLogs(q.get("tool"), ctx) }),
 };
 const POST = {
