@@ -291,3 +291,41 @@ test("a locked integration's keys can't be changed or removed until it's unlocke
   const log = (await call(admin, "master-log&days=1&limit=500")).json.entries;
   assert.ok(log.some((e) => e.what === "Locked the X (Twitter) integration"));
 });
+
+test("setup goes emailed code -> password -> key, and a password never signs in on its own", async () => {
+  const A = await import("../lib/admin.js");
+  const sent = [], mailer = { send: async (m) => sent.push(m) };
+  const rp = { id: "www.agentized.com", origin: SITE }, ctx = { store, mailer, rp };
+  const { url } = await A.createSetupLink({ email: "newhire@agentized.com" }, { ...ctx, by: "cole@agentized.com" });
+  const token = url.split("#setup=")[1];
+  assert.deepEqual(await A.setupInfo({ token }, ctx), { email: "newhire@agentized.com", verified: false, password: false, min_password: 10 });
+  // Out of order is refused.
+  await assert.rejects(A.setupPassword({ token, password: "a-long-enough-pass" }, ctx), /emailed code first/);
+  await assert.rejects(A.setupTotpStart({ token }, ctx), /emailed code first/);
+  await A.setupSendCode({ token }, ctx);
+  const code = sent.at(-1).subject.match(/(\d{6})$/)[1];
+  await assert.rejects(A.setupVerifyCode({ token, code: code === "000000" ? "111111" : "000000" }, ctx), /Wrong code/);
+  await A.setupVerifyCode({ token, code }, ctx);
+  await assert.rejects(A.setupTotpStart({ token }, ctx), /password first/);
+  await assert.rejects(A.setupPassword({ token, password: "short" }, ctx), /at least 10/);
+  await assert.rejects(A.setupPassword({ token, password: "newhire-secret-1" }, ctx), /email name/);
+  await A.setupPassword({ token, password: "blue-harbor-lantern" }, ctx);
+  assert.deepEqual(await A.setupInfo({ token }, ctx), { email: "newhire@agentized.com", verified: true, password: true, min_password: 10 });
+  assert.ok((await A.setupTotpStart({ token }, ctx)).secret, "key setup opens after the code and password");
+  // The account record keeps only a salted hash.
+  const user = await store.readRecord(`admin/users/${sha("newhire@agentized.com")}.json`);
+  assert.equal(user.password.algo, "scrypt"); assert.ok(!JSON.stringify(user).includes("blue-harbor-lantern"));
+  // Sign-in: the right password answers with the next step, never a session.
+  await assert.rejects(A.passwordLogin({ email: "newhire@agentized.com", password: "wrong-password-x" }, ctx), /Wrong email or password/);
+  const step = await A.passwordLogin({ email: "newhire@agentized.com", password: "blue-harbor-lantern" }, ctx);
+  assert.equal(step.token, undefined); assert.equal(step.next, "code");
+  const st = await A.startSignIn({ email: "newhire@agentized.com" }, ctx);
+  assert.equal(st.password, true);
+  // Signed in, you can change it (with the current one) or remove it.
+  const s = { email: "newhire@agentized.com" };
+  await assert.rejects(A.passwordSet(s, { current: "nope", password: "another-good-one" }, ctx), /current password/);
+  await A.passwordSet(s, { current: "blue-harbor-lantern", password: "another-good-one" }, ctx);
+  assert.ok(await A.passwordStatus(s, ctx));
+  await A.passwordSet(s, { current: "another-good-one", remove: true }, ctx);
+  assert.equal(await A.passwordStatus(s, ctx), null);
+});

@@ -3,7 +3,7 @@
 // and the person's role must allow the op (lib/permissions.js OP_PERMS; every op below must be listed there).
 // POSTs must be JSON from this same site (Origin check), and nothing here sends CORS headers.
 import {
-  selfPasskeyOptions, selfPasskeyVerify, selfTotpFinish, selfTotpStart, setupTotpFinish, setupTotpStart, totpConfirm, totpLogin, totpRemove, totpStart, totpStatus,
+  passwordLogin, passwordSet, passwordStatus, selfSetupBegin, setupPassword, setupSendCode, setupVerifyCode, setupTotpFinish, setupTotpStart, totpConfirm, totpLogin, totpRemove, totpStart, totpStatus,
   articleDetails, draftDetails, itemImage, saveItemImage, clearIntegration, lockIntegration, integrations, saveIntegration,
   AdminError, clearCookie, createSetupLink, setupInfo, setupKeyOk, setupOptions, setupVerify, deleteItem, leads, listCollection, passkeyList, passkeyLoginOptions, passkeyLoginVerify,
   passkeyRegisterOptions, passkeyRegisterVerify, passkeyRemove, saveItem, sendCode, sessionCookie, sessionFor, signOut,
@@ -47,19 +47,34 @@ const OPEN = {
   "setup-info": (b, ctx) => setupInfo(b, ctx),
   "setup-options": (b, ctx) => setupOptions(b, ctx),
   "setup-totp-start": (b, ctx) => setupTotpStart(b, ctx),
-  "self-totp-start": (b, ctx) => selfTotpStart(b, ctx),
-  "self-passkey-options": (b, ctx) => selfPasskeyOptions(b, ctx),
+  "setup-code": (b, ctx) => setupSendCode(b, ctx),
+  "setup-code-verify": (b, ctx) => setupVerifyCode(b, ctx),
+  "setup-password": (b, ctx) => setupPassword(b, ctx),
+  "self-setup-begin": (b, ctx) => selfSetupBegin(b, ctx),
+  // Step one of two: a right password doesn't sign in; the page then asks for a passkey (or a code).
+  "password-login": (b, ctx) => passwordLogin(b, ctx),
 };
 const SIGN_IN = { verify: verifyCode, "passkey-login-verify": passkeyLoginVerify, "setup-verify": setupVerify,
-  "totp-login": totpLogin, "setup-totp-finish": setupTotpFinish, "self-totp-finish": selfTotpFinish,
-  "self-passkey-verify": selfPasskeyVerify };
+  "totp-login": totpLogin, "setup-totp-finish": setupTotpFinish };
 
 const COPY_LAST = "admin/copy-last.json";
+
+function myAccess(access) {
+  const on = access.perms;
+  return {
+    role: access.role ? { name: access.role.name, description: access.role.description || "" } : null,
+    groups: PERMISSION_GROUPS.map((g) => ({ name: g.name, areas: g.areas.map((a) => {
+      const perms = a.perms.map((p) => ({ name: p.name, tier: p.tier, on: on.has(`${a.id}.${p.id}`) }));
+      const top = perms.filter((p) => p.on).reduce((m, p) => Math.max(m, p.tier), 0);
+      return { name: a.name, level: top ? (TIERS.find((t) => t.level === top) || {}).name : "No access", on: perms.filter((p) => p.on).length, total: perms.length, perms };
+    }) })),
+  };
+}
 
 export const GET = {
   me: async (s, ctx, q, access) => ({
     email: s.email, method: s.method, profile: publicPerson(access.person),
-    role: access.role ? { id: access.role.id, name: access.role.name } : null, perms: [...access.perms], passkeys: await passkeyList(s, ctx), authenticator: await totpStatus(s, ctx), storage: store.backend, table: store.table || null,
+    role: access.role ? { id: access.role.id, name: access.role.name } : null, perms: [...access.perms], passkeys: await passkeyList(s, ctx), authenticator: await totpStatus(s, ctx), password: await passwordStatus(s, ctx), storage: store.backend, table: store.table || null,
     copy_last: await store.readRecord(COPY_LAST).catch(() => null),
     staging_url: STAGING, live_url: "https://www.agentized.com",
   }),
@@ -69,6 +84,8 @@ export const GET = {
   list: async (s, ctx, q) => ({ items: await listCollection(q.get("col"), ctx) }),
   "article-details": (s, ctx) => articleDetails(ctx),
   draft: (s, ctx, q) => draftDetails(ctx, q.get("author"), q.get("id")),
+  // Onboarding: your role and what it lets you do, page by page.
+  "my-access": (s, ctx, q, access) => myAccess(access),
   "item-image": (s, ctx, q) => itemImage(ctx, q.get("col"), q.get("id"), q.get("field")),
   integrations: async (s, ctx) => ({ integrations: await integrations(ctx) }),
   general: async () => ({
@@ -132,6 +149,7 @@ export const POST = {
   "log-settings-save": async (s, ctx, b, access) => { const r = await saveSettings(s, b.settings || {}, { ...ctx, perms: access.perms }); forgetLogSettings(); return r; },
   "log-cleanup-now": (s, ctx) => runCleanup(ctx.store, s.email),
   "item-image-save": (s, ctx, b) => saveItemImage(s, b, ctx),
+  "password-set": (s, ctx, b) => passwordSet(s, b, ctx),
   "role-save": (s, ctx, b) => saveRole(s, b, ctx),
   "role-delete": (s, ctx, b) => deleteRole(s, b, ctx),
   "role-default": (s, ctx, b) => setDefaultRole(b, ctx),
@@ -170,6 +188,7 @@ function activityText(op, b, r, me) {
     case "profile-save": return r.email === me ? "Updated their profile" : `Edited ${r.email}'s profile`;
     case "integration-save": return `Saved ${b.id} keys`;
     case "integration-clear": return `Removed ${b.id} keys`;
+    case "password-set": return b.remove ? "Removed their password" : "Set a new password";
     case "integration-lock": return `${b.locked ? "Locked" : "Unlocked"} the ${r.name} integration`;
     case "mcp-toggle": return `Turned MCP tool ${b.tool} ${b.enabled ? "on" : "off"}`;
     case "mcp-remove-agent": return `Removed an agent's access (${String(b.id || "").split("/")[0]})`;

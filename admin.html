@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/admin.css?v=21">
+<link rel="stylesheet" href="/admin.css?v=22">
 </head>
 <body>
 
@@ -27,20 +27,38 @@
           <div class="signin-actions"><button class="btn btn-primary" type="submit">Next</button></div>
         </form>
       </div>
+      <div id="stepPassword" hidden>
+        <button class="ident js-back" type="button"><span aria-hidden="true">&larr;</span> <span class="ident-email"></span></button>
+        <h1>Enter password</h1>
+        <div class="msg msg-err" id="errPassword" hidden></div>
+        <form id="formPassword">
+          <input type="email" class="sr-only" id="pwUser" autocomplete="username" tabindex="-1" aria-hidden="true">
+          <input class="line-input" type="password" id="password" autocomplete="current-password" placeholder="Password" aria-label="Password" required>
+          <p class="signin-links"><button class="link js-other" type="button">Try another way</button></p>
+          <div class="signin-actions"><button class="btn btn-primary" type="submit">Next</button></div>
+        </form>
+      </div>
+      <div id="stepOther" hidden>
+        <button class="ident js-back" type="button"><span aria-hidden="true">&larr;</span> <span class="ident-email"></span></button>
+        <h1>Try another way</h1>
+        <p class="signin-note">Pick how you want to sign in.</p>
+        <div class="msg msg-err" id="errOther" hidden></div>
+        <div class="ways" id="ways"></div>
+      </div>
       <div id="stepPasskey" hidden>
         <button class="ident js-back" type="button"><span aria-hidden="true">&larr;</span> <span class="ident-email"></span></button>
-        <h1>Use your passkey</h1>
-        <p class="signin-note">Confirm it's you with your face, fingerprint, PIN or security key.</p>
+        <h1 id="pkTitle">Use your passkey</h1>
+        <p class="signin-note">Confirm it's you with Windows Hello, Face ID, Touch ID, your PIN or a security key.</p>
         <div class="msg msg-err" id="errPasskey" hidden></div>
-        <p class="signin-links"><button class="link" id="pkTotp" type="button" hidden>Use my authenticator app instead</button><button class="link" id="useCode" type="button">Email me a code instead</button></p>
+        <p class="signin-links"><button class="link js-other" type="button">Try another way</button></p>
         <div class="signin-actions"><button class="btn btn-primary" id="usePasskey" type="button">Next</button></div>
       </div>
       <div id="stepNone" hidden>
         <button class="ident js-back" type="button"><span aria-hidden="true">&larr;</span> <span class="ident-email"></span></button>
-        <h1>Set up a passkey</h1>
-        <p class="signin-note">This account doesn't have a passkey yet. Ask a teammate who can sign in to send you a setup link from the Passkeys page, then open it on this device.</p>
+        <h1>Not set up yet</h1>
+        <p class="signin-note">This account hasn't been set up. Ask a teammate who can sign in for a setup link (Settings → People), then open it on this device.</p>
         <div class="msg msg-err" id="errNone" hidden></div>
-        <p class="signin-links"><button class="link" id="noneCode" type="button">Email me a code instead</button></p>
+        <p class="signin-links"><button class="link js-other" type="button">Try another way</button></p>
       </div>
       <div id="stepTotp" hidden>
         <button class="ident js-back" type="button"><span aria-hidden="true">&larr;</span> <span class="ident-email"></span></button>
@@ -49,12 +67,13 @@
         <div class="msg msg-err" id="errTotp" hidden></div>
         <form id="formTotp">
           <input class="line-input code-input" id="totp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="\d{6}" placeholder="Code" aria-label="Code" required>
-          <p class="signin-links"><button class="link" id="totpPasskey" type="button" hidden>Use a passkey instead</button><button class="link" id="totpEmail" type="button">Email me a code instead</button></p>
+          <p class="signin-links"><button class="link js-other" type="button">Try another way</button></p>
           <div class="signin-actions"><button class="btn btn-primary" type="submit">Sign in</button></div>
         </form>
       </div>
       <div id="stepEnroll" hidden>
-        <h1>Set up sign-in</h1>
+        <p class="setup-step" id="enrollStep"></p>
+        <h1 id="enrollTitle">Set up sign-in</h1>
         <div class="msg msg-err" id="errEnroll" hidden></div>
         <div id="enrollBody"></div>
       </div>
@@ -65,7 +84,7 @@
         <div class="msg msg-err" id="errCode" hidden></div>
         <form id="formCode">
           <input class="line-input code-input" id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="\d{6}" placeholder="Code" aria-label="Code" required>
-          <p class="signin-links"><button class="link" id="resend" type="button">Send a new code</button></p>
+          <p class="signin-links"><button class="link" id="resend" type="button">Send a new code</button><button class="link js-other" type="button">Try another way</button></p>
           <div class="signin-actions"><button class="btn btn-primary" type="submit">Sign in</button></div>
         </form>
       </div>
@@ -98,6 +117,6 @@
 </div>
 
 <div class="tip" id="tip" hidden></div>
-<script src="/admin-app.js?v=24"></script>
+<script src="/admin-app.js?v=25"></script>
 </body>
 </html>
