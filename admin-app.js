@@ -65,7 +65,7 @@
   // Light / dark mode: remembered on this device so the page doesn't flash, and saved on your profile.
   document.documentElement.dataset.theme = localStorage.getItem("theme") === "dark" ? "dark" : "light";
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const money = (n) => (n == null || n === "" ? "" : "$" + Math.round(Number(n)).toLocaleString("en-US"));
+  const money = (n) => (n == null || n === "" ? "" : Math.abs(n) < 100 && !Number.isInteger(Number(n)) ? "$" + Number(n).toFixed(2) : "$" + Math.round(Number(n)).toLocaleString("en-US"));
   const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const dateLabel = (iso) => { if (!iso) return ""; const d = new Date(String(iso).length === 10 ? iso + "T12:00:00" : iso); return isNaN(d) ? esc(iso) : `${MON[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`; };
   const monthKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
@@ -578,17 +578,16 @@
     return on >= start && on <= end ? 1 : 0;
   }
   const repeatLabel = (x) => !x.repeats || x.repeats === "One time" ? "One time" : `${x.repeats}${x.until ? `, until ${dateLabel(x.until)}` : ""}`;
-  // How many times an entry lands on one day ("2026-12-22"), with the same repeat rules as timesInMonth.
+  // An entry's share on one day ("2026-12-22"): one-time entries count in full on their date; repeating ones are spread
+  // evenly over every day they cover, from their date until their end date (or for good). A monthly $41 counts as
+  // $41 ÷ the days in that month each day, so the day view shows an ongoing cost as a steady line, not a spike.
   function timesOnDay(x, day) {
     const start = String(x.date || "").slice(0, 10), r = x.repeats || "One time";
     if (!start || day < start) return 0;
     if (!REPEAT_DAYS[r] && !REPEAT_MONTHS[r]) return day === start ? 1 : 0;
     if (x.until && day > x.until) return 0;
-    const ms = (d) => Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10));
-    if (REPEAT_DAYS[r]) return Math.round((ms(day) - ms(start)) / 864e5) % REPEAT_DAYS[r] === 0 ? 1 : 0;
-    const y = +day.slice(0, 4), m = +day.slice(5, 7), diff = y * 12 + m - (+start.slice(0, 4) * 12 + +start.slice(5, 7));
-    if (diff % REPEAT_MONTHS[r]) return 0;
-    return +day.slice(8, 10) === Math.min(+start.slice(8, 10), new Date(y, m, 0).getDate()) ? 1 : 0;
+    if (REPEAT_DAYS[r]) return 1 / REPEAT_DAYS[r];
+    return 1 / (new Date(+day.slice(0, 4), +day.slice(5, 7), 0).getDate() * REPEAT_MONTHS[r]);
   }
   // Income & costs periods. Short ones go day by day, longer ones month by month. Calendar periods (this week, this
   // month, this quarter) cover the whole period, so repeats still to come in it show too.
