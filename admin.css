@@ -619,3 +619,8 @@ html[data-theme="dark"] .main > .page-top, html[data-theme="dark"] .content > .t
 .nt-thumb.tp-big { width: 368px; max-width: 100%; height: 168px; }
 .tp-big .nt-art svg { width: 64px; height: 64px; } .tp-big .nt-ring { width: 100px; height: 100px; margin: -50px 0 0 -50px; }
 .dm-eye:hover { background: var(--hover); }
+/* Overview: News on the left, charts stacked on the right; the page uses the full width of the window. */
+body.page-wide .content, body.page-wide .page-head, body.page-wide .cmdbar { max-width: none; }
+.ov-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, 34%); gap: 16px; align-items: start; margin-bottom: 18px; }
+.ov-side { display: grid; gap: 16px; align-content: start; }
+@media (max-width: 1100px) { .ov-split { grid-template-columns: minmax(0, 1fr); } }

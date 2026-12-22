@@ -116,8 +116,8 @@ export const GET = {
   people: async (s, ctx) => ({ people: await listPeople(ctx) }),
   roles: async (s, ctx) => ({ ...(await listRoles(ctx)), groups: PERMISSION_GROUPS, tiers: TIERS }),
   engagement: async (s, ctx, q) => {
-    const days = Math.min(Math.max(Number(q.get("days")) || 90, 1), 365);
-    const [e, web, track] = await Promise.all([engagement(ctx, { days }), webAnalytics(ctx, { days }), trackStats(ctx, { days })]);
+    const days = Math.min(Math.max(Number(q.get("days")) || 90, 1), 3650);
+    const [e, web, track] = await Promise.all([engagement(ctx, { days }), webAnalytics(ctx, { days: Math.min(days, 365) }), trackStats(ctx, { days, until: q.get("until") || "" })]);
     return { ...e, web, track };
   },
   news: (s, ctx, q, access) => newsFeed(ctx, access.perms),

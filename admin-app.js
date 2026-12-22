@@ -340,7 +340,6 @@
     });
   }
   let MY_EMAIL = "", MY_ROLE = "";
-  let moneyRange = (() => { try { return localStorage.getItem("agz-money-range") || "year"; } catch { return "year"; } })();
   function drawMe(me) {
     MY_EMAIL = me.email; MY_ROLE = me.role ? me.role.id : "";
     $("meBtn").innerHTML = avatar(me.email, 32);
@@ -357,14 +356,14 @@
   const tip = $("tip");
   // Line chart: 2px lines with point markers; hovering a column shows a guide line and every series' value.
   function lineChart(series, labels, { fmt = (v) => v, height = 200, every = 1 } = {}) {
-    const W = 560, H = height, L = 46, B = 22, T = 10, R = 8, n = labels.length;
-    const max = Math.max(1, ...series.flatMap((s) => s.values.map((v) => v || 0)));
-    const ints = series.every((s) => s.values.every((v) => Number.isInteger(v || 0))), nice = ints ? Math.max(4, Math.ceil(niceMax(max) / 4) * 4) : niceMax(max);
+    const W = 560, H = height, L = 46, B = 22, T = 16, R = 8, n = labels.length;
+    const ints = series.every((s) => s.values.every((v) => Number.isInteger(v || 0)));
+    const ax = axisTicks(Math.max(0, ...series.flatMap((s) => s.values.map((v) => v || 0))), ints), nice = ax.top;
     const step = (W - L - R) / n, x = (i) => L + i * step + step / 2, y = (v) => T + (H - T - B) * (1 - (v || 0) / nice);
     let svg = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img">`;
-    for (let i = 0; i <= 4; i++) {
-      const gy = T + (H - T - B) * (1 - i / 4);
-      svg += `<line class="grid-line" x1="${L}" x2="${W - R}" y1="${gy}" y2="${gy}"/><text x="${L - 6}" y="${gy + 4}" text-anchor="end">${esc(fmt((nice * i) / 4, true))}</text>`;
+    for (let i = 0; i <= ax.n; i++) {
+      const gy = T + (H - T - B) * (1 - i / ax.n);
+      svg += `<line class="grid-line" x1="${L}" x2="${W - R}" y1="${gy}" y2="${gy}"/><text x="${L - 6}" y="${gy + 4}" text-anchor="end">${esc(fmt(ax.step * i, true))}</text>`;
     }
     labels.forEach((lab, i) => { if (i % every === 0) svg += `<text x="${x(i)}" y="${H - 6}" text-anchor="middle">${esc(lab)}</text>`; });
     series.forEach((s) => {
@@ -381,13 +380,13 @@
   // costs are ahead (split exactly where the lines cross).
   const VS_GOOD = "rgba(47,158,98,.22)", VS_BAD = "rgba(179,38,30,.2)";
   function vsChart(inc, cost, labels, { fmt = (v) => v, height = 220, every = 1 } = {}) {
-    const W = 560, H = height, L = 46, B = 22, T = 10, R = 8, n = labels.length;
-    const nice = niceMax(Math.max(1, ...inc, ...cost));
+    const W = 560, H = height, L = 46, B = 22, T = 16, R = 8, n = labels.length;
+    const ax = axisTicks(Math.max(0, ...inc, ...cost), false), nice = ax.top;
     const step = (W - L - R) / n, x = (i) => L + i * step + step / 2, y = (v) => T + (H - T - B) * (1 - (v || 0) / nice);
     let svg = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img">`;
-    for (let i = 0; i <= 4; i++) {
-      const gy = T + (H - T - B) * (1 - i / 4);
-      svg += `<line class="grid-line" x1="${L}" x2="${W - R}" y1="${gy}" y2="${gy}"/><text x="${L - 6}" y="${gy + 4}" text-anchor="end">${esc(fmt((nice * i) / 4, true))}</text>`;
+    for (let i = 0; i <= ax.n; i++) {
+      const gy = T + (H - T - B) * (1 - i / ax.n);
+      svg += `<line class="grid-line" x1="${L}" x2="${W - R}" y1="${gy}" y2="${gy}"/><text x="${L - 6}" y="${gy + 4}" text-anchor="end">${esc(fmt(ax.step * i, true))}</text>`;
     }
     labels.forEach((lab, i) => { if (i % every === 0) svg += `<text x="${x(i)}" y="${H - 6}" text-anchor="middle">${esc(lab)}</text>`; });
     const poly = (pts, d) => `<polygon points="${pts.map((p) => p.join(",")).join(" ")}" fill="${d < 0 ? VS_BAD : VS_GOOD}"/>`;
@@ -408,6 +407,14 @@
       svg += `<g class="col"><line class="cross" x1="${x(i)}" x2="${x(i)}" y1="${T}" y2="${H - B}"/><rect x="${L + i * step}" y="${T}" width="${step}" height="${H - T - B}" fill="transparent" data-tip="${esc(t)}"/></g>`;
     });
     return svg + "</svg>";
+  }
+  // Round axis steps (1, 2, 2.5 or 5 times a power of ten; whole numbers for counts) with at most 5 of them.
+  function axisTicks(max, ints) {
+    if (!(max > 0)) return { step: 1, n: 4, top: 4 };
+    for (let p = Math.pow(10, Math.floor(Math.log10(max / 5))); ; p *= 10) for (const k of [1, 2, 2.5, 5]) {
+      const step = k * p; if (ints && (step < 1 || !Number.isInteger(step))) continue;
+      const n = Math.max(2, Math.ceil(max / step)); if (n <= 5) return { step, n, top: step * n };
+    }
   }
   function niceMax(m) { const p = Math.pow(10, Math.floor(Math.log10(m))); for (const k of [1, 2, 2.5, 5, 10]) if (k * p >= m) return k * p; return 10 * p; }
   const legend = (series) => series.length > 1 ? `<div class="legend">${series.map((s) => `<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join("")}</div>` : "";
@@ -593,11 +600,14 @@
   // month, this quarter) cover the whole period, so repeats still to come in it show too.
   const MONEY_RANGES = [["yesterday", "Yesterday"], ["today", "Today"], ["week", "This week"], ["lastweek", "Last week"], ["month", "This month"], ["lastmonth", "Last month"],
     ["ytd", "Year to date"], ["quarter", "This quarter"], ["lastquarter", "Last quarter"], ["6m", "6 months"], ["last6m", "Last 6 months"], ["year", "Year"]];
-  function moneyBuckets(id) {
+  // Date ranges shared by every chart. Short ones go day by day, longer ones month by month. Calendar periods (this
+  // week, this month, this quarter) cover the whole period. "All time" starts at the chart's first record.
+  const RANGES = [...MONEY_RANGES, ["lastyear", "Last year"], ["all", "All time"]];
+  function rangeBuckets(id, firstMs) {
     const now = new Date(), Y = now.getFullYear(), M = now.getMonth(), D = now.getDate();
     const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-    const days = (a, b) => { const out = []; for (const d = new Date(a); d <= b; d.setDate(d.getDate() + 1)) { const k = ymd(d); out.push({ k, label: `${MON[d.getMonth()]} ${d.getDate()}`, n: (x) => timesOnDay(x, k) }); } return out; };
-    const months = (y, m, count) => Array.from({ length: count }, (_, i) => { const k = monthKey(new Date(y, m + i, 1)); return { k, label: monthLabel(k), n: (x) => timesInMonth(x, k) }; });
+    const days = (a, b) => { const out = []; for (const d = new Date(a.getFullYear(), a.getMonth(), a.getDate()); d <= b; d.setDate(d.getDate() + 1)) { const k = ymd(d), from = d.getTime(); out.push({ k, label: `${MON[d.getMonth()]} ${d.getDate()}`, from, to: new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime(), n: (x) => timesOnDay(x, k) }); } return out; };
+    const months = (y, m, count) => Array.from({ length: count }, (_, i) => { const a = new Date(y, m + i, 1), k = monthKey(a); return { k, label: monthLabel(k), from: a.getTime(), to: new Date(y, m + i + 1, 1).getTime(), n: (x) => timesInMonth(x, k) }; });
     const mon = new Date(Y, M, D - ((now.getDay() + 6) % 7)), q = M - (M % 3);
     switch (id) {
       case "today": return days(new Date(Y, M, D), new Date(Y, M, D));
@@ -611,9 +621,32 @@
       case "lastquarter": return months(Y, q - 3, 3);
       case "6m": return months(Y, M - 5, 6);
       case "last6m": return months(Y, M - 6, 6);
+      case "lastyear": return months(Y - 1, 0, 12);
+      case "all": {
+        const f = new Date(Math.min(Number(firstMs) || now.getTime(), now.getTime()));
+        if (now - f <= 62 * 864e5) return days(f, new Date(Y, M, D));
+        return months(f.getFullYear(), f.getMonth(), (Y - f.getFullYear()) * 12 + M - f.getMonth() + 1);
+      }
       default: return months(Y, M - 11, 12);
     }
   }
+  const moneyBuckets = (id, first) => rangeBuckets(id, first);
+  const dayMs = (v) => (v ? new Date(String(v).slice(0, 10) + "T00:00").getTime() : 0);
+  const countIn = (buckets, list, ms) => buckets.map((b) => list.filter((x) => { const t = ms(x); return t >= b.from && t < b.to; }).length);
+  const firstOf = (list, ms) => list.reduce((m, x) => { const t = ms(x); return t && t < m ? t : m; }, Date.now());
+  const everyOf = (b) => Math.ceil(b.length / 12);
+  const byWhat = (b) => (b[0] && b[0].k.length === 10 ? "by day" : "by month");
+  const rangeName = (id) => (RANGES.find((x) => x[0] === id) || ["", ""])[1];
+  const getRange = (key) => { try { const v = localStorage.getItem("agz-range-" + key); return RANGES.some((x) => x[0] === v) ? v : "year"; } catch { return "year"; } };
+  const rangePicker = (key, cur) => `<select class="inline" data-range-key="${key}" aria-label="Date range">${RANGES.map(([v, t]) => `<option value="${v}"${v === cur ? " selected" : ""}>${t}</option>`).join("")}</select>`;
+  document.addEventListener("change", (e) => {
+    const sel = e.target.closest && e.target.closest("[data-range-key]");
+    if (!sel) return;
+    try { localStorage.setItem("agz-range-" + sel.dataset.rangeKey, sel.value); } catch {}
+    route();
+  });
+  const VS_LEGEND = () => `<div class="legend"><span><i style="background:#2F5D45"></i>Income</span><span><i style="background:#EE5F27"></i>Costs</span><span><i style="background:${VS_GOOD}"></i>Income ahead</span><span><i style="background:${VS_BAD}"></i>Costs ahead</span></div>`;
+  const chartHead = (title, key, cur) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><h2 style="margin:0">${title}</h2>${rangePicker(key, cur)}</div>`;
   function financeBy(entries, buckets) {
     return buckets.map((b) => {
       const sum = (kind) => entries.filter((x) => x.kind === kind).reduce((a, x) => a + Number(x.amount || 0) * b.n(x), 0);
@@ -734,7 +767,7 @@
 
   // ---------- pages ----------
   const PAGES = {
-    overview: { title: "Overview", sub: "Real records only. Sections without a data source say so.", async render(el) {
+    overview: { wide: true, title: "Overview", sub: "Real records only. Sections without a data source say so.", async render(el) {
       const opt = (perm, load) => (can(perm) ? load() : Promise.resolve([]));
       const [leads, customers, finance, articles, meetings, product, outreach, solutions, devnotes] = await Promise.all([opt("leads.view", leadsData), opt("customers.view", () => col("customers")), opt("finance.view", () => col("finance")), opt("articles.view", articlesData), opt("meetings.view", () => col("meetings")),
         opt("product.view", () => col("product")), opt("outreach.view", () => col("outreach")), opt("solutions.view", () => col("solutions")), opt("devnotes.view", () => col("devnotes"))]);
@@ -744,9 +777,6 @@
       const active = customers.filter((c) => c.status === "In delivery" || c.status === "On retainer");
       const mrr = customers.filter((c) => c.status === "On retainer").reduce((a, c) => a + Number(c.monthly || 0), 0);
       const months = lastMonths(6), fm = financeByMonth(finance, months), thisMonth = fm[fm.length - 1];
-      const weeks = []; for (let i = 11; i >= 0; i--) { const end = now - i * 7 * 864e5; weeks.push({ end, label: (() => { const d = new Date(end - 6 * 864e5); return `${MON[d.getMonth()]} ${d.getDate()}`; })() }); }
-      const perWeek = weeks.map((w) => leads.filter((l) => { const t = new Date(l.at).getTime(); return t <= w.end && t > w.end - 7 * 864e5; }).length);
-      const fin = [{ name: "Income", color: "#2F5D45", values: fm.map((x) => x.income) }, { name: "Costs", color: "#EE5F27", values: fm.map((x) => x.costs) }];
       const upcoming = meetings.slice().sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 5);
       el.innerHTML = `<div class="grid tiles sticky-tiles">
           ${can("leads.view") ? tile("Leads, last 30 days", d30, "All website forms") : ""}
@@ -755,11 +785,13 @@
           ${!can("finance.view") ? "" : tile(`Income, ${monthLabel(thisMonth.k)}`, money(thisMonth.income) || "$0", `Margin ${money(thisMonth.margin) || "$0"}`)}
           ${can("articles.view") ? tile("Articles live", articles.length, "agentized.com/articles") : ""}
         </div>
-        <div class="card" style="margin-bottom:18px"><h2>News</h2><p class="hint">What the team added or changed lately, newest first. Only from pages you can see.</p><div id="newsList"></div></div>
-        <div class="grid two">
-          ${!can("leads.view") ? "" : `<div class="card"><h2>Leads by week</h2><p class="hint">Last 12 weeks, all sources.</p>${lineChart([{ name: "Leads", color: "#2F5D45", values: perWeek }], weeks.map((w) => w.label))}</div>`}
-          ${!can("finance.view") ? "" : `<div class="card"><h2>Income and costs</h2><p class="hint">Last 6 months, from Income &amp; costs.</p>${legend(fin)}${finance.length ? lineChart(fin, months.map(monthLabel), { fmt: shortMoney }) : empty('No entries yet. <a href="#money">Add income and costs</a>.')}</div>`}
-        </div>
+        <div class="ov-split"><div class="card ov-news"><h2>News</h2><p class="hint">What the team added or changed lately, newest first. Only from pages you can see.</p><div id="newsList"></div></div>
+        <div class="ov-side">
+          ${!can("leads.view") ? "" : (() => { const rg = getRange("ov-leads"), b = rangeBuckets(rg, firstOf(leads, (l) => Date.parse(l.at)));
+            return `<div class="card">${chartHead("Leads", "ov-leads", rg)}<p class="hint">All sources, ${byWhat(b)}.</p>${lineChart([{ name: "Leads", color: "#2F5D45", values: countIn(b, leads, (l) => Date.parse(l.at)) }], b.map((x) => x.label), { every: everyOf(b) })}</div>`; })()}
+          ${!can("finance.view") ? "" : (() => { const rg = getRange("ov-money"), f = financeBy(finance, rangeBuckets(rg, firstOf(finance, (x) => dayMs(x.date))));
+            return `<div class="card">${chartHead("Income and costs", "ov-money", rg)}<p class="hint">From <a href="#money">Income &amp; costs</a>, ${byWhat(f)}.</p>${finance.length ? VS_LEGEND() + vsChart(f.map((x) => x.income), f.map((x) => x.costs), f.map((x) => x.label), { fmt: shortMoney, every: everyOf(f) }) : empty('No entries yet. <a href="#money">Add income and costs</a>.')}</div>`; })()}
+        </div></div>
         <div class="grid two">
           ${!can("leads.view") ? "" : `<div class="card"><div class="card-head"><div><h2>Newest leads</h2></div><a class="btn btn-ghost btn-sm" href="#leads">All leads</a></div><div class="table-wrap">${leadTable(leads.slice(0, 6))}</div></div>`}
           ${!can("meetings.view") ? "" : `<div class="card"><div class="card-head"><div><h2>Latest meetings</h2></div><a class="btn btn-ghost btn-sm" href="#meetings">Calendar</a></div>
@@ -856,31 +888,29 @@
 
     money: { title: "Income & costs", sub: "Cash in and out by month, with margin.", actions: () => addBtn("finance", "Add entry"), async render(el, rerender) {
       const es = (await col("finance")).slice().sort((a, b) => String(b.date).localeCompare(String(a.date)));
-      const range = MONEY_RANGES.some((r) => r[0] === moneyRange) ? moneyRange : "year";
-      const fm = financeBy(es, moneyBuckets(range)), daily = fm[0] && fm[0].k.length === 10;
+      const range = getRange("money");
+      const fm = financeBy(es, rangeBuckets(range, firstOf(es, (x) => dayMs(x.date)))), daily = fm[0] && fm[0].k.length === 10;
       const every = Math.ceil(fm.length / 12);
-      const keyLegend = `<div class="legend"><span><i style="background:#2F5D45"></i>Income</span><span><i style="background:#EE5F27"></i>Costs</span><span><i style="background:${VS_GOOD}"></i>Income ahead</span><span><i style="background:${VS_BAD}"></i>Costs ahead</span></div>`;
       el.innerHTML = `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><h2 style="margin:0">Income vs costs</h2>
-          <select id="finRange" class="inline" aria-label="Date range">${MONEY_RANGES.map(([v, t]) => `<option value="${v}"${v === range ? " selected" : ""}>${t}</option>`).join("")}</select></div>
-          ${es.length ? keyLegend + vsChart(fm.map((x) => x.income), fm.map((x) => x.costs), fm.map((x) => x.label), { fmt: shortMoney, height: 240, every }) : ""}
+          ${rangePicker("money", range)}</div>
+          ${es.length ? VS_LEGEND() + vsChart(fm.map((x) => x.income), fm.map((x) => x.costs), fm.map((x) => x.label), { fmt: shortMoney, height: 240, every }) : ""}
           <details class="fin-months" style="margin-top:10px"${es.length ? "" : " open"}><summary>${daily ? "Day by day" : "Month by month"}</summary><div class="table-wrap" style="margin-top:8px">${es.length ? `<table class="keep"><thead><tr><th>${daily ? "Day" : "Month"}</th><th class="num">Income</th><th class="num">Fixed</th><th class="num">Variable</th><th class="num">Total costs</th><th class="num">Margin</th></tr></thead><tbody>
           ${fm.map((x) => `<tr><td>${x.label}</td><td class="num">${money(x.income)}</td><td class="num">${money(x.fixed)}</td><td class="num">${money(x.variable)}</td><td class="num">${money(x.costs)}</td><td class="num"><b style="color:${x.margin < 0 ? "var(--red)" : "inherit"}">${money(x.margin)}</b></td></tr>`).join("")}</tbody></table>` : empty("No entries yet. Add each payment received and each cost. Set Repeats for ones that come back (a monthly subscription, a retainer), and each repeat counts in its month.")}</div></details></div>
         <div class="card" style="margin-top:18px"><h2>Entries</h2><div class="table-wrap">${es.length ? `<table><thead><tr><th>Date</th><th>Type</th><th class="num">Amount</th><th>Repeats</th><th>Category</th><th>Customer</th><th>Note</th><th>Added by</th><th></th></tr></thead><tbody>
           ${es.map((x) => `<tr><td>${dateLabel(x.date)}</td><td>${x.kind === "Income" ? '<span class="badge good">Income</span>' : `<span class="badge">${esc(x.kind)}</span>`}</td><td class="num">${money(x.amount)}</td><td class="muted">${esc(repeatLabel(x))}</td><td>${esc(x.category)}</td><td>${esc(x.customer)}</td><td class="muted">${esc(x.note)}</td><td>${whoCell(x)}</td><td class="row-actions">${editBtn("finance", x.id)}</td></tr>`).join("")}</tbody></table>` : empty("Nothing yet.")}</div></div>`;
-      $("finRange").onchange = (e) => { moneyRange = e.target.value; try { localStorage.setItem("agz-money-range", moneyRange); } catch {} PAGES.money.render(el, rerender); };
       wire(el, rerender);
     } },
 
     articles: { title: "Articles", sub: "Everything published on agentized.com/articles, and what's waiting for approval.", async render(el) {
       const [{ articles: as, drafts }, me] = await Promise.all([api("article-details"), api("me")]);
-      const months = lastMonths(6), per = months.map((k) => as.filter((a) => (a.published_at || "").slice(0, 7) === k).length);
+      const pubMs = (a) => Date.parse(a.published_at || ""), artRange = getRange("articles"), ab = rangeBuckets(artRange, firstOf(as, pubMs)), per = countIn(ab, as, pubMs);
       const waiting = drafts.filter((d) => d.status === "pending"), words = as.reduce((n, a) => n + a.words, 0);
       const authors = [...new Set(as.map((a) => a.author).filter(Boolean))];
       el.innerHTML = (!as.length && me.storage === "dynamodb" ? `<div class="banner"><span>No articles in DynamoDB yet. They're still in Vercel Blob until you copy them over.</span><a class="btn btn-primary btn-sm" href="#developer">Copy on the Developer page</a></div>` : "")
         + `<div class="grid tiles">${tile("Articles live", as.length, authors.join(", "))}${tile("Waiting for approval", waiting.length, "Emailed to the author")}
           ${tile("Words published", words.toLocaleString("en-US"), as.length ? `About ${Math.round(words / as.length).toLocaleString("en-US")} per article` : "")}
           ${tile("Sources cited", as.reduce((n, a) => n + a.sources, 0), "In the Sources sections")}</div>
-        <div class="card" style="margin-bottom:18px"><h2>Published by month</h2><p class="hint">Last 6 months.</p><div style="max-width:640px">${lineChart([{ name: "Articles", color: "#2F5D45", values: per }], months.map(monthLabel))}</div></div>
+        <div class="card" style="margin-bottom:18px">${chartHead("Published", "articles", artRange)}<p class="hint">Articles published, ${byWhat(ab)}.</p><div style="max-width:640px">${lineChart([{ name: "Articles", color: "#2F5D45", values: per }], ab.map((x) => x.label), { every: everyOf(ab) })}</div></div>
         <div class="card" style="margin-bottom:18px"><div class="card-head"><div><h2>Articles</h2><p class="hint" style="margin:0">Click a title for its summary and details.</p></div>${can("articles.submit") ? '<button class="btn btn-primary btn-sm" id="artNew">Submit article</button>' : ""}</div><div class="table-wrap">${as.length ? `<table><thead><tr><th>Title</th><th>Author</th><th>Published</th><th>Updated</th><th class="num">Words</th><th class="num">Read</th><th class="num">Sections</th><th class="num">Sources</th><th class="num">Links</th><th class="num">Images</th></tr></thead><tbody>
           ${as.map((a, i) => `<tr><td><button class="link-btn" data-art="${i}">${esc(a.title)}</button></td><td>${esc(a.author)}</td><td style="white-space:nowrap">${dateLabel(a.published_at)}</td><td class="muted" style="white-space:nowrap">${a.updated_at ? dateLabel(a.updated_at) : ""}</td>
             <td class="num">${a.words.toLocaleString("en-US")}</td><td class="num">${a.minutes} min</td><td class="num">${a.sections}</td><td class="num">${a.sources}</td><td class="num">${a.links}</td><td class="num">${a.images}</td></tr>`).join("")}</tbody></table>` : empty("No articles yet.")}</div></div>
@@ -1114,13 +1144,16 @@
     } },
 
     engagement: { title: "Engagement", sub: "Who signs up, takes the quiz and fills in forms on the site.", async render(el, rerender) {
-      const days = PAGES.engagement._days || 30, tab = PAGES.engagement._tab || "site", d = await api(`engagement?days=${days}`);
+      // One date range for the whole page (the same choices as every chart). Fetch enough days back, then keep only the range.
+      const range = getRange("engagement"), tab = PAGES.engagement._tab || "site", pre = range === "all" ? null : rangeBuckets(range);
+      const days = pre ? Math.min(3650, Math.ceil((Date.now() - pre[0].from) / 864e5) + 1) : 3650, raw = await api(`engagement?days=${days}${pre ? `&until=${pre[pre.length - 1].k.length === 10 ? pre[pre.length - 1].k : new Date(pre[pre.length - 1].to - 864e5).toISOString().slice(0, 10)}` : ""}`);
+      const at = (r, k = "at") => Date.parse(r[k] || "") || 0;
+      const eb = pre || rangeBuckets("all", Math.min(Date.now(), ...[...raw.newsletter, ...raw.forms, ...raw.readiness].map((r) => at(r)).filter(Boolean), ...raw.quiz.map((r) => at(r, "started")).filter(Boolean)));
+      const lo = eb[0].from, hi = eb[eb.length - 1].to, inR = (k = "at") => (r) => { const t = at(r, k); return t >= lo && t < hi; };
+      const d = { ...raw, newsletter: raw.newsletter.filter(inR()), forms: raw.forms.filter(inR()), readiness: raw.readiness.filter(inR()), quiz: raw.quiz.filter(inR("started")) };
       const done = d.quiz.filter((s) => s.completed === "Yes"), gave = d.quiz.filter((s) => s.email), forms = d.forms.length + d.readiness.length;
       const pct = (n, of) => (of ? `${Math.round((n / of) * 100)}%` : "–");
-      // Last 12 weeks, one point a week (Monday start), whatever the range picked above.
-      const wk = (t) => { const x = new Date(t); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x.getTime(); };
-      const weeks = Array.from({ length: 12 }, (_, i) => wk(Date.now()) - (11 - i) * 7 * 864e5);
-      const per = (list, key = "at") => weeks.map((w) => list.filter((r) => r[key] && wk(r[key]) === w).length);
+      const per = (list, key = "at") => countIn(eb, list, (r) => at(r, key));
       const series = [
         { name: "Newsletter signups", color: "#257de0", values: per(d.newsletter) },
         { name: "Quiz started", color: "#f47230", values: per(d.quiz, "started") },
@@ -1140,19 +1173,18 @@
       ].filter((r) => r.at).sort((a, b) => String(b.at).localeCompare(String(a.at)));
       const t = (iso) => `${dateLabel(iso)} <span class="muted">${new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</span>`;
       el.innerHTML = `<div class="tabs" role="tablist">${[["site", "Frontend engagement"], ["web", "Site analytics"]].map(([k, l]) => `<button role="tab" class="tab${k === tab ? " on" : ""}" data-etab="${k}">${l}</button>`).join("")}</div>
-        <div class="toolbar" style="margin-bottom:14px"><select class="inline" id="engDays">${[[7, "Last 7 days"], [30, "Last 30 days"], [90, "Last 90 days"], [365, "Last year"]].map(([v, l]) => `<option value="${v}"${v === days ? " selected" : ""}>${l}</option>`).join("")}</select></div>
-        ${tab === "web" ? webCard(d.web, days) : `<div class="grid tiles">${tile("Newsletter signups", d.newsletter.length, "Emails typed into Subscribe")}${tile("Quiz started", d.quiz.length, `${gave.length} gave an email (${pct(gave.length, d.quiz.length)})`)}
+        <div class="toolbar" style="margin-bottom:14px">${rangePicker("engagement", range)}</div>
+        ${tab === "web" ? webCard(d.web, eb, range) : `<div class="grid tiles">${tile("Newsletter signups", d.newsletter.length, "Emails typed into Subscribe")}${tile("Quiz started", d.quiz.length, `${gave.length} gave an email (${pct(gave.length, d.quiz.length)})`)}
           ${tile("Quiz finished", done.length, `${pct(done.length, d.quiz.length)} of those who started`)}${tile("Forms & readiness requests", forms, `${d.forms.length} forms, ${d.readiness.length} readiness`)}</div>
-        <div class="card" style="margin-bottom:18px"><h2>By week</h2><p class="hint">Last 12 weeks.</p>${legend(series)}<div style="max-width:760px">${lineChart(series, weeks.map(label))}</div></div>
+        <div class="card" style="margin-bottom:18px"><h2>Over time</h2><p class="hint">${esc(rangeName(range))}, ${byWhat(eb)}.</p>${legend(series)}<div style="max-width:760px">${lineChart(series, eb.map((x) => x.label), { every: everyOf(eb) })}</div></div>
         <div class="card" style="margin-bottom:18px"><h2>Recent engagement</h2><p class="hint">Everything visitors did in the range above, newest first. Quiz takers who didn't give an email show as anonymous.</p><div class="table-wrap">${feed.length ? `<table><thead><tr><th>When</th><th>What</th><th>Who</th><th>Detail</th></tr></thead><tbody>
           ${feed.map((r) => `<tr><td style="white-space:nowrap">${t(r.at)}</td><td>${esc(r.what)}</td><td>${r.who}</td><td class="muted">${esc(r.detail || "")}</td></tr>`).join("")}</tbody></table>` : empty("No engagement in this range yet.")}</div></div>
         <div class="grid two"><div class="card"><h2>Quiz funnel</h2><p class="hint">How many quiz sessions reached each step.</p><div class="table-wrap"><table><thead><tr><th>Step</th><th class="num">Sessions</th><th class="num">Of starts</th></tr></thead><tbody>
           ${d.funnel.map((f) => `<tr><td>${esc(STEP[f.step] || f.step)}</td><td class="num">${f.reached}</td><td class="num">${pct(f.reached, starts)}</td></tr>`).join("")}</tbody></table></div></div>
         <div class="card"><h2>Quiz sessions</h2><p class="hint">One row per visitor session.</p><div class="table-wrap">${d.quiz.length ? `<table><thead><tr><th>Started</th><th>Got to</th><th>Who</th><th>Rung</th><th>Booked</th></tr></thead><tbody>
           ${d.quiz.map((s) => `<tr><td style="white-space:nowrap">${t(s.started)}</td><td>${s.completed === "Yes" ? '<span class="badge good">Finished</span>' : esc(s.last_step || "")}</td><td>${who(s.email, s.name)}</td><td>${esc(s.rung || "")}</td><td>${s.booked === "Yes" ? "Yes" : ""}</td></tr>`).join("")}</tbody></table>` : empty("No quiz sessions in this range.")}</div></div></div>
-        <h2 style="margin:26px 0 10px">Website & AI visitors</h2>${trackCards(d.track)}${notConnected(WEBSITE_TODO_ITEMS)}`}`;
+        <h2 style="margin:26px 0 10px">Website & AI visitors</h2>${trackCards(d.track, rangeName(range))}${notConnected(WEBSITE_TODO_ITEMS)}`}`;
       const gi = el.querySelector("[data-goint]"); if (gi) gi.onclick = () => sessionStorage.setItem("stab", "integrations");
-      $("engDays").onchange = (e) => { PAGES.engagement._days = Number(e.target.value); rerender(); };
       el.querySelectorAll("[data-etab]").forEach((x) => (x.onclick = () => { PAGES.engagement._tab = x.dataset.etab; rerender(); }));
     } },
 
@@ -1352,11 +1384,11 @@
   }
   // Website & AI visitors (shown at the bottom of Engagement → Frontend engagement): not tracked yet.
   // Clicks come from /track.js on every public page; AI crawler visits from middleware.js (see lib/track.js).
-  function trackCards(t) {
+  function trackCards(t, rangeLabel) {
     if (!t) return "";
     const total = (o) => Object.values(o || {}).reduce((a, n) => a + n, 0), clicks = total(t.clicks_per_day), fetches = total(t.bots_per_day);
     const n = (v) => Number(v).toLocaleString("en-US");
-    return `<div class="grid tiles">${tile("Button & link clicks", n(clicks), `Last ${t.days} days`)}${tile("AI crawler page fetches", n(fetches), `${t.bots.length} AI services`)}</div>
+    return `<div class="grid tiles">${tile("Button & link clicks", n(clicks), rangeLabel || `Last ${t.days} days`)}${tile("AI crawler page fetches", n(fetches), `${t.bots.length} AI services`)}</div>
       <div class="card" style="margin-bottom:18px"><h2>Button and link clicks</h2><p class="hint">Which buttons and links people click, on which page. Page views are in Site analytics.</p><div class="table-wrap">${t.clicks.length ? `<table><thead><tr><th>Page</th><th>Button or link</th><th>Goes to</th><th class="num">Clicks</th></tr></thead><tbody>
         ${t.clicks.map((c) => `<tr><td>${esc(c.page)}</td><td><b>${esc(c.label || "(no text)")}</b></td><td class="muted">${esc(c.href)}</td><td class="num">${n(c.count)}</td></tr>`).join("")}</tbody></table>` : empty("No clicks in this range yet.")}</div></div>
       <div class="grid two" style="margin-bottom:18px"><div class="card"><h2>AI services reading the site</h2><p class="hint">Page fetches by AI crawlers and assistants, spotted by the name they send. A visitor could fake one, so treat these as close, not exact.</p><div class="table-wrap">${t.bots.length ? `<table><thead><tr><th>Bot</th><th>Who</th><th class="num">Fetches</th></tr></thead><tbody>
@@ -1431,18 +1463,18 @@
     bg.querySelector("[data-x]").onclick = () => bg.remove();
   }
 
-  function webCard(w, days) {
+  function webCard(w, eb, range) {
     const head = `<div class="card" style="margin-bottom:18px"><h2>Website visits</h2>`;
     if (!w || !w.connected) return `${head}<p class="hint" style="margin:0">From Vercel Web Analytics. Save a Vercel access token and the project ID under ${can("integrations.view") ? '<a href="#settings" data-goint>Settings → Integrations → Vercel</a>' : "Settings → Integrations → Vercel"} to show page views here.</p></div>`;
     if (w.error) return `${head}<div class="msg msg-err">Couldn't read Vercel Web Analytics: ${esc(w.error)}</div><p class="hint" style="margin:0">Check the token, project ID and team ID under Settings → Integrations → Vercel.</p></div>`;
-    const lab = (t) => { const x = new Date(t); return `${MON[x.getUTCMonth()]} ${x.getUTCDate()}`; };
-    const pts = w.over_time, every = Math.ceil(pts.length / 12);
-    const series = [{ name: "Page views", color: "#257de0", values: pts.map((p) => p.pageviews) }, { name: "Visitors", color: "#f47230", values: pts.map((p) => p.visitors) }];
+    const pts = w.over_time, inB = (b, p) => { const t = new Date(String(p.key).slice(0, 10) + "T00:00").getTime(); return t >= b.from && t < b.to; };
+    const sum = (k) => eb.map((b) => pts.filter((p) => inB(b, p)).reduce((a, p) => a + (p[k] || 0), 0));
+    const series = [{ name: "Page views", color: "#257de0", values: sum("pageviews") }, { name: "Visitors", color: "#f47230", values: sum("visitors") }];
     const table = (title, rows, name) => `<div><h3>${title}</h3>${rows.length ? `<table><thead><tr><th>${name}</th><th class="num">Views</th><th class="num">Visitors</th></tr></thead><tbody>${rows.map((r) => `<tr><td>${esc(r.key || "(none)")}</td><td class="num">${r.pageviews.toLocaleString("en-US")}</td><td class="num">${r.visitors.toLocaleString("en-US")}</td></tr>`).join("")}</tbody></table>` : '<p class="muted">Nothing yet.</p>'}</div>`;
-    return `${head}<p class="hint">From Vercel Web Analytics, live site only, ${days === 365 ? "last year" : `last ${days} days`}${w.step === "week" ? ", by week" : ", by day"}.</p>
+    return `${head}<p class="hint">From Vercel Web Analytics, live site only, ${esc(rangeName(range))}, ${byWhat(eb)}. The totals and tables below cover from the start of the range up to today.</p>
       <div class="grid tiles" style="margin-bottom:14px">${tile("Page views", w.total.pageviews.toLocaleString("en-US"), "In this range")}${tile("Visitors", w.total.visitors.toLocaleString("en-US"), "Unique, in this range")}
         ${tile("Top page", w.pages[0] ? w.pages[0].key : "–", w.pages[0] ? `${w.pages[0].pageviews.toLocaleString("en-US")} views` : "")}${tile("Top referrer", w.referrers.find((r) => r.key) ? w.referrers.find((r) => r.key).key : "–", w.referrers.find((r) => r.key) ? `${w.referrers.find((r) => r.key).visitors.toLocaleString("en-US")} visitors` : "")}</div>
-      ${pts.length ? `${legend(series)}<div style="max-width:760px">${lineChart(series, pts.map((p) => lab(p.key)), { every })}</div>` : ""}
+      ${pts.length ? `${legend(series)}<div style="max-width:760px">${lineChart(series, eb.map((b) => b.label), { every: everyOf(eb) })}</div>` : ""}
       <div class="grid three web-tables">${table("Top pages", w.pages, "Page")}${table("Referrers", w.referrers, "Site")}${table("Countries", w.countries, "Country")}</div></div>`;
   }
 
@@ -1753,7 +1785,7 @@
     mcp: '<path d="M7 3v4M13 3v4"/><path d="M5 7h10v3a5 5 0 0 1-10 0z"/><path d="M10 15v2.5"/>',
     developer: '<path d="m7 6-4 4 4 4M13 6l4 4-4 4"/>',
     solutions: '<rect x="3" y="3" width="6" height="6" rx="1"/><rect x="11" y="3" width="6" height="6" rx="1"/><rect x="3" y="11" width="6" height="6" rx="1"/><path d="M14 11v6M11 14h6"/>',
-    settings: '<circle cx="10" cy="10" r="2.5"/><path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M4.7 15.3l1.4-1.4M13.9 6.1l1.4-1.4"/>',
+    settings: '<g transform="scale(.8333)" stroke-width="1.7"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></g>',
   };
   const NAV = [["", ["overview"]], ["Sales", ["leads", "customers", "outreach"]], ["Finance", ["money"]], ["Marketing", ["articles", "engagement", "social"]],
     ["Operations", ["meetings", "agents", "product"]], ["Build", ["solutions", "mcp", "developer"]]];
@@ -1781,6 +1813,7 @@
     const rerender = () => route();
     $("pageActions").querySelectorAll("[data-add]").forEach((b) => (b.onclick = () => editForm(b.dataset.add, null, rerender)));
     const el = $("content"), seq = ++routeSeq; el.innerHTML = `<div class="muted">Loading…</div>`;
+    document.body.classList.toggle("page-wide", !!page.wide); // pages that use the full width of the window
     if (!canSee(id)) { $("pageActions").innerHTML = ""; el.innerHTML = empty("Your role doesn't include this page. Ask an admin if you need it."); return; }
     // If another page was opened while this one loaded, drop this one's result.
     try { await page.render(el, rerender); if (seq === routeSeq) { labelCells(el); paginate(el); } }
