@@ -248,7 +248,7 @@
             <td class="num">${money(c.value)}</td><td class="num">${money(c.monthly)}</td><td class="row-actions">${c.timeline ? `<button class="btn btn-ghost btn-sm" data-tl="${esc(c.id)}">Timeline</button> ` : ""}${editBtn("customers", c.id)}</td></tr>`).join("")}
           </tbody></table>` : empty("No customers yet. Add each one with its offer, dates and fee; jobs and retention are worked out from these.")}</div></div>
         <div class="grid two" style="margin-top:18px">
-          <div class="card"><h2>Jobs by month</h2><p class="hint">Engagements running each month, by offer.</p>${cs.length ? `<div class="table-wrap"><table><thead><tr><th>Offer</th>${months.map((k) => `<th class="num">${monthLabel(k)}</th>`).join("")}</tr></thead><tbody>
+          <div class="card"><h2>Jobs by month</h2><p class="hint">Engagements running each month, by offer.</p>${cs.length ? `<div class="table-wrap"><table class="keep"><thead><tr><th>Offer</th>${months.map((k) => `<th class="num">${monthLabel(k)}</th>`).join("")}</tr></thead><tbody>
             ${offers.map((o) => `<tr><td>${esc(o)}</td>${months.map((k) => `<td class="num">${cs.filter((c) => c.offer === o && activeIn(c, k)).length || ""}</td>`).join("")}</tr>`).join("")}
             <tr><td><b>Total</b></td>${months.map((k) => `<td class="num"><b>${cs.filter((c) => activeIn(c, k)).length}</b></td>`).join("")}</tr></tbody></table></div>` : empty("Add customers to see jobs by month.")}</div>
           <div class="card"><h2>Retention</h2><p class="hint">Retainer customers and how long they stayed.${base.length ? ` Of ${base.length} on retainer in ${monthLabel(sixAgo)}, ${kept.length} still are (${Math.round((100 * kept.length) / base.length)}%).` : ""}</p>
@@ -280,7 +280,7 @@
       const months = lastMonths(12), fm = financeByMonth(es, months).filter((x, i, a) => x.income || x.costs || i >= a.length - 6);
       const series = [{ name: "Income", color: "#2F5D45", values: fm.map((x) => x.income) }, { name: "Fixed costs", color: "#8A9A8F", values: fm.map((x) => x.fixed) }, { name: "Variable costs", color: "#EE5F27", values: fm.map((x) => x.variable) }];
       el.innerHTML = `<div class="card"><h2>By month</h2>${legend(series)}${es.length ? bars(series, fm.map((x) => monthLabel(x.k)), { fmt: shortMoney, height: 220 }) : ""}
-          <div class="table-wrap" style="margin-top:10px">${es.length ? `<table><thead><tr><th>Month</th><th class="num">Income</th><th class="num">Fixed</th><th class="num">Variable</th><th class="num">Total costs</th><th class="num">Margin</th></tr></thead><tbody>
+          <div class="table-wrap" style="margin-top:10px">${es.length ? `<table class="keep"><thead><tr><th>Month</th><th class="num">Income</th><th class="num">Fixed</th><th class="num">Variable</th><th class="num">Total costs</th><th class="num">Margin</th></tr></thead><tbody>
           ${fm.map((x) => `<tr><td>${monthLabel(x.k)}</td><td class="num">${money(x.income)}</td><td class="num">${money(x.fixed)}</td><td class="num">${money(x.variable)}</td><td class="num">${money(x.costs)}</td><td class="num"><b style="color:${x.margin < 0 ? "var(--red)" : "inherit"}">${money(x.margin)}</b></td></tr>`).join("")}</tbody></table>` : empty("No entries yet. Add each payment received and each cost; fixed costs are the ones that repeat every month.")}</div></div>
         <div class="card" style="margin-top:18px"><h2>Entries</h2><div class="table-wrap">${es.length ? `<table><thead><tr><th>Date</th><th>Type</th><th class="num">Amount</th><th>Category</th><th>Customer</th><th>Note</th><th></th></tr></thead><tbody>
           ${es.map((x) => `<tr><td>${dateLabel(x.date)}</td><td>${x.kind === "Income" ? '<span class="badge good">Income</span>' : `<span class="badge">${esc(x.kind)}</span>`}</td><td class="num">${money(x.amount)}</td><td>${esc(x.category)}</td><td>${esc(x.customer)}</td><td class="muted">${esc(x.note)}</td><td class="row-actions">${editBtn("finance", x.id)}</td></tr>`).join("")}</tbody></table>` : empty("Nothing yet.")}</div></div>`;
@@ -434,8 +434,20 @@
     const rerender = () => route();
     $("pageActions").querySelectorAll("[data-add]").forEach((b) => (b.onclick = () => editForm(b.dataset.add, null, rerender)));
     const el = $("content"); el.innerHTML = `<div class="muted">Loading…</div>`;
-    try { await page.render(el, rerender); } catch (x) { if (x.message !== "Sign in first.") el.innerHTML = `<div class="msg msg-err">${esc(x.message)}</div>`; }
+    try { await page.render(el, rerender); labelCells(el); } catch (x) { if (x.message !== "Sign in first.") el.innerHTML = `<div class="msg msg-err">${esc(x.message)}</div>`; }
   }
+  // Copy each column heading onto its cells so phone layouts can show "Label  value" per row.
+  function labelCells(root) {
+    root.querySelectorAll("table").forEach((t) => {
+      const heads = [...t.querySelectorAll("thead th")].map((th) => th.textContent.trim());
+      if (heads.length) t.querySelectorAll("tbody tr").forEach((tr) => [...tr.children].forEach((td, i) => { if (heads[i]) td.dataset.label = heads[i]; }));
+    });
+  }
+  new MutationObserver(() => labelCells($("content"))).observe($("content"), { childList: true, subtree: true });
+  // Phone menu: a dimmed backdrop; tapping it closes the menu.
+  const scrim = document.createElement("div"); scrim.className = "scrim"; scrim.hidden = true; document.body.appendChild(scrim);
+  scrim.onclick = () => $("side").classList.remove("open");
+  new MutationObserver(() => (scrim.hidden = !$("side").classList.contains("open"))).observe($("side"), { attributes: true, attributeFilter: ["class"] });
   window.addEventListener("hashchange", () => { const t = (location.hash.match(/^#setup=([A-Za-z0-9_-]+)$/) || [])[1]; if (t) showSetup(t); else route(); });
 
   async function boot() {

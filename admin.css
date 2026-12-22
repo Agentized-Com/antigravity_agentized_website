@@ -166,4 +166,18 @@ td .muted, .muted { color: var(--faint); }
 .signin-foot { display: flex; justify-content: flex-end; gap: 18px; padding: 10px 16px; font-size: .75rem; color: #616161; }
 .signin-foot a { color: #616161; text-decoration: none; }
 .signin-foot a:hover { text-decoration: underline; }
+/* Phones: tables become one card per row (label on the left, value on the right); month grids keep scrolling. */
+@media (max-width: 700px) {
+  .table-wrap table:not(.keep) thead { display: none; }
+  .table-wrap table:not(.keep), .table-wrap table:not(.keep) tbody, .table-wrap table:not(.keep) tr { display: block; width: 100%; }
+  .table-wrap table:not(.keep) tr { border-bottom: 1px solid var(--line); padding: 10px 0; }
+  .table-wrap table:not(.keep) td { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; border: 0; padding: 3px 0; text-align: right; }
+  .table-wrap table:not(.keep) td::before { content: attr(data-label); flex: none; font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--faint); text-align: left; }
+  .table-wrap table:not(.keep) td:not([data-label])::before, .table-wrap table:not(.keep) td[data-label=""]::before { content: none; }
+  .table-wrap table:not(.keep) td.row-actions { justify-content: flex-end; padding-top: 6px; }
+  .cal div { min-height: 48px; padding: 4px; font-size: .72rem; }
+  .cal .ev { font-size: .66rem; padding: 1px 4px; }
+  .btn, .side .nav a { min-height: 40px; }
+}
+.scrim { position: fixed; inset: 0; background: rgba(14, 42, 29, .45); z-index: 29; }
 @media (max-width: 600px) { .signin { background: #fff; } .signin-bg { display: none; } .signin-main { padding-top: 24px; } .signin-card { box-shadow: none; padding: 24px; } }
