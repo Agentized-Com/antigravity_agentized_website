@@ -328,13 +328,117 @@
       wire(el, rerender);
     } },
 
-    articles: { title: "Articles", sub: "Published on agentized.com/articles.", async render(el) {
-      const as = await articlesData(), months = lastMonths(6);
-      const per = months.map((k) => as.filter((a) => (a.published_at || "").slice(0, 7) === k).length);
-      el.innerHTML = `<div class="grid two"><div class="card"><h2>Published by month</h2><p class="hint">Last 6 months.</p>${bars([{ name: "Articles", color: "#2F5D45", values: per }], months.map(monthLabel))}</div>
-        <div class="card">${tile("Articles live", as.length, `${[...new Set(as.map((a) => a.author && a.author.name))].filter(Boolean).join(", ")}`)}</div></div>
-        <div class="card"><div class="table-wrap">${as.length ? `<table><thead><tr><th>Title</th><th>Author</th><th>Published</th><th>Updated</th></tr></thead><tbody>
-        ${as.map((a) => `<tr><td><a href="/articles/${esc(a.slug)}" target="_blank" rel="noopener">${esc(a.title)}</a></td><td>${esc(a.author && a.author.name)}</td><td>${dateLabel(a.published_at)}</td><td class="muted">${a.updated_at ? dateLabel(a.updated_at) : ""}</td></tr>`).join("")}</tbody></table>` : empty("No articles yet.")}</div></div>`;
+    articles: { title: "Articles", sub: "Everything published on agentized.com/articles, and what's waiting for approval.", async render(el) {
+      const [{ articles: as, drafts }, me] = await Promise.all([api("article-details"), api("me")]);
+      const months = lastMonths(6), per = months.map((k) => as.filter((a) => (a.published_at || "").slice(0, 7) === k).length);
+      const waiting = drafts.filter((d) => d.status === "pending"), words = as.reduce((n, a) => n + a.words, 0);
+      const authors = [...new Set(as.map((a) => a.author).filter(Boolean))];
+      el.innerHTML = (!as.length && me.storage === "dynamodb" ? `<div class="banner"><span>No articles in DynamoDB yet. They're still in Vercel Blob until you copy them over.</span><a class="btn btn-primary btn-sm" href="#developer">Copy on the Developer page</a></div>` : "")
+        + `<div class="grid tiles">${tile("Articles live", as.length, authors.join(", "))}${tile("Waiting for approval", waiting.length, "Emailed to the author")}
+          ${tile("Words published", words.toLocaleString("en-US"), as.length ? `About ${Math.round(words / as.length).toLocaleString("en-US")} per article` : "")}
+          ${tile("Sources cited", as.reduce((n, a) => n + a.sources, 0), "In the Sources sections")}</div>
+        <div class="card" style="margin-bottom:18px"><h2>Published by month</h2><p class="hint">Last 6 months.</p><div style="max-width:640px">${bars([{ name: "Articles", color: "#2F5D45", values: per }], months.map(monthLabel))}</div></div>
+        <div class="card" style="margin-bottom:18px"><h2>Articles</h2><p class="hint">Click a title for its summary and details.</p><div class="table-wrap">${as.length ? `<table><thead><tr><th>Title</th><th>Author</th><th>Published</th><th>Updated</th><th class="num">Words</th><th class="num">Read</th><th class="num">Sections</th><th class="num">Sources</th><th class="num">Links</th><th class="num">Images</th></tr></thead><tbody>
+          ${as.map((a, i) => `<tr><td><button class="link-btn" data-art="${i}">${esc(a.title)}</button></td><td>${esc(a.author)}</td><td style="white-space:nowrap">${dateLabel(a.published_at)}</td><td class="muted" style="white-space:nowrap">${a.updated_at ? dateLabel(a.updated_at) : ""}</td>
+            <td class="num">${a.words.toLocaleString("en-US")}</td><td class="num">${a.minutes} min</td><td class="num">${a.sections}</td><td class="num">${a.sources}</td><td class="num">${a.links}</td><td class="num">${a.images}</td></tr>`).join("")}</tbody></table>` : empty("No articles yet.")}</div></div>
+        <div class="card"><h2>Submissions</h2><p class="hint">Every article, edit and delete request sent through the MCP, newest first. Pending requests expire after 72 hours.</p><div class="table-wrap">${drafts.length ? `<table><thead><tr><th>Submitted</th><th>Author</th><th>Request</th><th>Title</th><th>Status</th><th>Expires</th></tr></thead><tbody>
+          ${drafts.map((d) => `<tr><td style="white-space:nowrap">${dateLabel(d.submitted_at)}</td><td>${esc(d.author)}</td><td>${esc({ publish: "Publish", edit: "Edit", delete: "Delete" }[d.kind] || d.kind)}</td><td>${d.url ? `<a href="${esc(d.url)}" target="_blank" rel="noopener">${esc(d.title || d.url)}</a>` : esc(d.title || "")}</td>
+            <td>${draftBadge(d)}</td><td class="muted">${d.status === "pending" && d.expires_at ? dateLabel(d.expires_at) : ""}</td></tr>`).join("")}</tbody></table>` : empty("No submissions yet.")}</div></div>`;
+      el.querySelectorAll("[data-art]").forEach((b) => (b.onclick = () => {
+        const a = as[b.dataset.art];
+        const bg = modal(`<h2>${esc(a.title)}</h2>${a.cover ? `<img src="${esc(a.cover)}" alt="" style="width:100%;max-height:220px;object-fit:cover;margin-bottom:12px">` : ""}
+          <p>${esc(a.summary)}</p><table><tbody>
+          <tr><td class="muted">Author</td><td>${esc(a.author)}</td></tr><tr><td class="muted">Published</td><td>${dateLabel(a.published_at)}</td></tr>
+          ${a.updated_at ? `<tr><td class="muted">Updated</td><td>${dateLabel(a.updated_at)}</td></tr>` : ""}
+          <tr><td class="muted">Length</td><td>${a.words.toLocaleString("en-US")} words, ${a.minutes} min read, ${a.sections} sections</td></tr>
+          <tr><td class="muted">Sources and links</td><td>${a.sources} sources, ${a.links} links, ${a.images} images</td></tr>
+          ${a.tags.length ? `<tr><td class="muted">Tags</td><td>${a.tags.map(esc).join(", ")}</td></tr>` : ""}</tbody></table>
+          <div class="actions"><span style="display:flex;gap:8px"><a class="btn btn-green btn-sm" href="/articles/${esc(a.slug)}" target="_blank" rel="noopener">Open article</a><a class="btn btn-ghost btn-sm" href="/articles/${esc(a.slug)}.md" target="_blank" rel="noopener">Markdown</a></span><button class="btn btn-ghost" data-x>Close</button></div>`);
+        bg.querySelector("[data-x]").onclick = () => bg.remove();
+      }));
+    } },
+
+    mcp: { title: "MCP monitor", sub: "The article tools AI agents use, who can use them, and every call they make.", async render(el, rerender) {
+      const d = await api("mcp");
+      const cur = d.tools.find((t) => t.name === PAGES.mcp._tool) || d.tools[0];
+      const c = d.counts[cur.name] || { total: 0, day: 0, last: null };
+      el.innerHTML = `<div class="card" style="margin-bottom:14px"><div class="card-head"><div><h2>Server</h2><p class="hint" style="margin:0">Agents connect at <code>https://www.agentized.com/api/mcp</code>. ${d.tools.filter((t) => t.enabled).length} of ${d.tools.length} tools on.</p></div><button class="btn btn-ghost btn-sm" id="mcpRefresh">Refresh</button></div></div>
+        <div class="tabs" role="tablist">${d.tools.map((t) => `<button role="tab" class="tab${t.name === cur.name ? " on" : ""}" data-tool="${esc(t.name)}"><i class="dot ${t.enabled ? "on" : ""}"></i>${esc(t.name)}<span class="count">${(d.counts[t.name] || {}).day || ""}</span></button>`).join("")}</div>
+        <div class="card" style="margin-bottom:18px"><div class="card-head"><div><h2><code>${esc(cur.name)}</code></h2></div>
+          <label class="switch"><input type="checkbox" id="mcpOn"${cur.enabled ? " checked" : ""}><span></span><b>${cur.enabled ? "On" : "Off"}</b></label></div>
+          <p style="margin:0 0 12px;max-width:760px">${esc(cur.description)}</p>
+          <p class="hint" style="margin:0">Inputs: ${cur.inputs.length ? cur.inputs.map((i) => `<code>${esc(i)}</code>${cur.required.includes(i) ? "*" : ""}`).join(", ") : "none"}${cur.required.length ? " (* required)" : ""}</p>
+          <div class="grid tiles" style="margin:16px 0 0">${tile("Calls, last 24 hours", c.day, "")}${tile("Calls logged", c.total, "Since logging started")}${tile("Last call", c.last ? dateLabel(c.last) : "None", c.last ? new Date(c.last).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : "")}</div></div>
+        <div class="card" style="margin-bottom:18px"><h2>Agents with access</h2>${cur.uses_agent
+          ? `<p class="hint">Agents an author allowed to publish, edit and delete without asking, by the author they represent. Removing one sends its future requests back to approval by email.</p><div class="table-wrap">${d.agents.length ? `<table><thead><tr><th>Representing</th><th>Agent</th><th>Allowed since</th><th class="num">Posts</th><th class="num">Edits</th><th class="num">Deletes</th><th>Last action</th><th></th></tr></thead><tbody>
+            ${d.agents.map((a) => `<tr><td><b>${esc(a.author)}</b></td><td><code>${esc(a.agent.slice(0, 10))}</code></td><td>${a.granted_at ? dateLabel(a.granted_at) : ""}</td><td class="num">${a.posts}</td><td class="num">${a.edits}</td><td class="num">${a.deletes}</td><td class="muted">${a.last_action ? dateLabel(new Date(a.last_action).toISOString()) : ""}</td><td class="row-actions"><button class="btn btn-ghost btn-sm" data-rmagent="${esc(a.id)}">Remove</button></td></tr>`).join("")}</tbody></table>` : empty("No agent has been allowed to act without asking. Every request goes to the author by email.")}</div>`
+          : `<p class="hint" style="margin:0">This tool doesn't use an agent token. Any connected agent can call it.</p>`}</div>
+        <div class="card"><div class="card-head"><div><h2>Logs</h2><p class="hint" style="margin:0">The last 100 calls to <code>${esc(cur.name)}</code>. Agent IDs, files and article text are never logged.</p></div></div><div class="table-wrap" id="mcpLogs"><div class="muted">Loading…</div></div></div>`;
+      el.querySelectorAll("[data-tool]").forEach((b) => (b.onclick = () => { PAGES.mcp._tool = b.dataset.tool; rerender(); }));
+      $("mcpRefresh").onclick = rerender;
+      $("mcpOn").onchange = async (e) => {
+        const on = e.target.checked;
+        if (!on && !confirm(`Turn off ${cur.name}? Agents won't see it and calls to it will be refused.`)) { e.target.checked = true; return; }
+        await api("mcp-toggle", { tool: cur.name, enabled: on }); rerender();
+      };
+      el.querySelectorAll("[data-rmagent]").forEach((b) => (b.onclick = async () => {
+        if (!confirm("Remove this agent's access? Its future requests will need the author's approval by email.")) return;
+        await api("mcp-remove-agent", { id: b.dataset.rmagent }); rerender();
+      }));
+      const { logs } = await api("mcp-logs", { tool: cur.name }, "GET");
+      if (!$("mcpLogs")) return;
+      const detail = (o) => Object.entries(o || {}).map(([k, v]) => `${esc(k.replace(/_/g, " "))}: ${esc(Array.isArray(v) ? v.join(", ") : v)}`).join(" · ");
+      $("mcpLogs").innerHTML = logs.length ? `<table><thead><tr><th>Time</th><th>Result</th><th>Representing</th><th>Agent</th><th>Sent</th><th>Outcome</th><th class="num">ms</th><th>Client</th></tr></thead><tbody>
+        ${logs.map((l) => `<tr><td style="white-space:nowrap">${dateLabel(l.at)} ${new Date(l.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", second: "2-digit" })}</td>
+          <td>${l.ok ? '<span class="badge good">OK</span>' : '<span class="badge bad">Error</span>'}</td><td>${esc(l.author || "")}</td><td>${l.agent ? `<code>${esc(l.agent.slice(0, 10))}</code>` : ""}</td>
+          <td class="muted">${detail(l.args)}</td><td>${l.ok ? detail(l.result) : `<span style="color:var(--red)">${esc(l.error)}</span>`}</td><td class="num">${l.ms ?? ""}</td><td class="muted">${esc(l.client || "")}</td></tr>`).join("")}</tbody></table>`
+        : empty("No calls logged yet. Calls are logged from this update on.");
+      labelCells($("mcpLogs"));
+    } },
+
+    settings: { title: "Settings", sub: "General setup, integration keys, email and security.", async render(el, rerender) {
+      if (sessionStorage.getItem("stab")) { PAGES.settings._tab = sessionStorage.getItem("stab"); sessionStorage.removeItem("stab"); }
+      const tabs = [["general", "General"], ["integrations", "Integrations"], ["email", "Email"], ["security", "Security & team"], ["mcp", "MCP"]];
+      const cur = tabs.some(([k]) => k === PAGES.settings._tab) ? PAGES.settings._tab : "general";
+      el.innerHTML = `<div class="tabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" class="tab${k === cur ? " on" : ""}" data-stab="${k}">${l}</button>`).join("")}</div><div id="stabBody"><div class="muted">Loading…</div></div>`;
+      el.querySelectorAll("[data-stab]").forEach((b) => (b.onclick = () => { PAGES.settings._tab = b.dataset.stab; rerender(); }));
+      const body = $("stabBody"), row = (k, v) => `<tr><td class="muted" style="width:220px">${k}</td><td>${v}</td></tr>`;
+      if (cur === "general" || cur === "email") {
+        const [g, me] = await Promise.all([api("general"), api("me")]);
+        body.innerHTML = cur === "general"
+          ? `<div class="card"><h2>General</h2><table><tbody>${row("This deployment", `${esc(g.environment === "production" ? "Live site" : g.environment === "preview" ? "Staging" : g.environment)}${g.branch ? ` (branch <code>${esc(g.branch)}</code>${g.commit ? `, <code>${esc(g.commit)}</code>` : ""})` : ""}`)}
+              ${row("Live site", `<a href="${esc(me.live_url)}" target="_blank" rel="noopener">${esc(me.live_url)}</a>`)}${row("Staging", `<a href="${esc(me.staging_url)}" target="_blank" rel="noopener">Open staging</a> <span class="muted">(Vercel login)</span>`)}
+              ${row("Storage", g.storage.backend === "dynamodb" ? `Amazon DynamoDB <code>${esc(g.storage.table)}</code>` : "Vercel Blob")}${row("MCP server", `<code>${esc(g.mcp_url)}</code>`)}</tbody></table></div>`
+          : `<div class="card"><h2>Email</h2><table><tbody>${row("Provider", esc(g.email.provider))}${row("Status", g.email.configured ? '<span class="badge good">Connected</span>' : '<span class="badge bad">Not set up</span>')}${row("Sends from", g.email.from ? esc(g.email.from) : "Not set")}</tbody></table>
+              <p class="hint" style="margin:14px 0 0">The Nitrosend key and sender are set in Vercel (Settings → Environment Variables: <code>NITROSEND_API_KEY</code>, <code>MAIL_FROM</code>), and changes apply to the next deploy. If an address hard-bounces, Nitrosend stops all mail to it until their support lifts it.</p></div>`;
+      } else if (cur === "integrations") {
+        const { integrations: list } = await api("integrations");
+        const topics = [...new Set(list.map((i) => i.topic))];
+        body.innerHTML = `<p class="hint">Keys are stored on the server and never shown again in full. Saving keys doesn't pull data yet: each one gets hooked up once its keys are in.</p>`
+          + topics.map((t) => `<h3 class="topic">${esc(t)}</h3><div class="grid two">${list.filter((i) => i.topic === t).map((i) => {
+            const any = Object.values(i.values).some(Boolean);
+            return `<div class="card integ"><div class="card-head"><h2>${esc(i.name)}</h2>${i.ready ? '<span class="badge good">Keys saved</span>' : any ? '<span class="badge warn">Missing required</span>' : '<span class="badge">Not set up</span>'}</div>
+              <p style="margin:0 0 6px;font-size:.9rem"><b>Used for:</b> ${esc(i.uses)}</p><p class="hint" style="margin:0 0 12px">${esc(i.needs)} <a href="${esc(i.docs)}" target="_blank" rel="noopener">Docs</a></p>
+              <form data-integ="${esc(i.id)}">${i.fields.map((f) => { const v = i.values[f.name];
+                return `<label class="field"><span>${esc(f.label)}${f.required ? " *" : ""}</span><input name="${esc(f.name)}" type="${f.secret ? "password" : "text"}" autocomplete="off" spellcheck="false" ${f.secret ? `placeholder="${v ? `Saved ${esc(v.hint)}. Type to replace` : ""}"` : `value="${esc(v?.value || "")}"`}></label>`; }).join("")}
+              <div class="actions" style="margin-top:4px">${any ? '<button type="button" class="btn btn-ghost btn-sm" data-clear>Remove keys</button>' : "<span></span>"}<button class="btn btn-primary btn-sm">Save</button></div>
+              <div class="msg" hidden></div>${i.updated_at ? `<p class="muted" style="font-size:.78rem;margin:8px 0 0">Last changed ${dateLabel(i.updated_at)} by ${esc(i.updated_by)}</p>` : ""}</form></div>`; }).join("")}</div>`).join("");
+        body.querySelectorAll("form[data-integ]").forEach((f) => {
+          const id = f.dataset.integ, def = list.find((i) => i.id === id), msg = f.querySelector(".msg");
+          f.onsubmit = async (e) => {
+            e.preventDefault(); const values = {};
+            def.fields.forEach((fd) => { const v = f.elements[fd.name].value; if (!fd.secret || v) values[fd.name] = v; });
+            try { await api("integration-save", { id, values }); rerender(); } catch (x) { msg.className = "msg msg-err"; msg.textContent = x.message; msg.hidden = false; }
+          };
+          const clr = f.querySelector("[data-clear]");
+          if (clr) clr.onclick = async () => { if (!confirm(`Remove all saved ${def.name} keys?`)) return; await api("integration-clear", { id }); rerender(); };
+        });
+      } else if (cur === "security") {
+        body.innerHTML = `<div class="card"><h2>Security & team</h2><table><tbody>${row("Who can sign in", "Only @agentized.com addresses")}${row("Sign-in methods", "Passkey, authenticator app, or emailed code (backup)")}${row("Sessions", "12 hours, then sign in again")}${row("New teammates", "One-time setup links, valid 24 hours")}</tbody></table>
+          <p style="margin:14px 0 0"><a class="btn btn-primary btn-sm" href="#account">Manage your sign-in & make setup links</a></p></div>`;
+      } else {
+        body.innerHTML = `<div class="card"><h2>MCP</h2><p class="hint">Turn tools on or off, see which agents have access and read every call's log.</p><a class="btn btn-primary btn-sm" href="#mcp">Open the MCP monitor</a></div>`;
+      }
     } },
 
     social: { title: "Social media", sub: "Instagram and X engagement and post conversion.", async render(el) {
@@ -470,14 +574,16 @@
   function leadTable(rows) {
     return rows.length ? `<table><thead><tr><th>Date</th><th>Source</th><th>Name</th><th>Email</th><th>Detail</th></tr></thead><tbody>${rows.map((l) => `<tr><td style="white-space:nowrap">${dateLabel(l.at)}</td><td><span class="badge">${esc(l.source)}</span></td><td>${esc(l.name)}</td><td>${l.email ? `<a href="mailto:${esc(l.email)}">${esc(l.email)}</a>` : ""}</td><td class="muted">${esc(l.detail)}</td></tr>`).join("")}</tbody></table>` : empty("No leads yet.");
   }
-  const notConnected = (items) => `<div class="grid two">${items.map(([h, p]) => `<div class="card"><div class="card-head"><h2>${esc(h)}</h2><span class="badge warn">Not connected</span></div><p style="margin:0;color:var(--soft);font-size:.92rem">${esc(p)}</p></div>`).join("")}</div>`;
+  const notConnected = (items) => `<div class="grid two">${items.map(([h, p]) => `<div class="card"><div class="card-head"><h2>${esc(h)}</h2><span class="badge warn">Not connected</span></div><p style="margin:0;color:var(--soft);font-size:.92rem">${esc(p)}</p></div>`).join("")}</div><p style="margin-top:14px"><a class="btn btn-ghost btn-sm" href="#settings" onclick="sessionStorage.setItem('stab','integrations')">Add keys in Settings → Integrations</a></p>`;
+  const draftBadge = (d) => d.status === "pending" ? '<span class="badge warn">Waiting</span>' : d.status === "published" || d.status === "updated" || d.status === "deleted" ? `<span class="badge good">${esc(d.status.charAt(0).toUpperCase() + d.status.slice(1))}${d.auto ? " (auto)" : ""}</span>` : `<span class="badge">${esc(d.status || "")}</span>`;
 
   // ---------- navigation ----------
   const NAV = [["OVERVIEW", ["overview"]], ["SALES", ["leads", "customers", "outreach"]], ["MONEY", ["money"]], ["MARKETING", ["articles", "social", "website"]],
-    ["OPERATIONS", ["meetings", "agents"]], ["BUILD", ["product", "developer"]], ["ACCOUNT", ["account"]]];
+    ["OPERATIONS", ["meetings", "agents"]], ["BUILD", ["product", "mcp", "developer"]], ["ACCOUNT", ["settings", "account"]]];
   function drawNav(current) {
     $("nav").innerHTML = NAV.map(([g, ids]) => `<div class="nav-group">${g}</div>` + ids.map((id) => `<a href="#${id}" class="${id === current ? "on" : ""}">${esc(PAGES[id].title)}${["social", "website"].includes(id) ? '<span class="pill">soon</span>' : ""}</a>`).join("")).join("");
   }
+  let routeSeq = 0;
   async function route() {
     const id = PAGES[location.hash.slice(1)] ? location.hash.slice(1) : "overview", page = PAGES[id];
     drawNav(id); $("side").classList.remove("open");
@@ -485,8 +591,10 @@
     $("pageActions").innerHTML = page.actions ? page.actions() : "";
     const rerender = () => route();
     $("pageActions").querySelectorAll("[data-add]").forEach((b) => (b.onclick = () => editForm(b.dataset.add, null, rerender)));
-    const el = $("content"); el.innerHTML = `<div class="muted">Loading…</div>`;
-    try { await page.render(el, rerender); labelCells(el); } catch (x) { if (x.message !== "Sign in first.") el.innerHTML = `<div class="msg msg-err">${esc(x.message)}</div>`; }
+    const el = $("content"), seq = ++routeSeq; el.innerHTML = `<div class="muted">Loading…</div>`;
+    // If another page was opened while this one loaded, drop this one's result.
+    try { await page.render(el, rerender); if (seq === routeSeq) labelCells(el); }
+    catch (x) { if (seq === routeSeq && x.message !== "Sign in first.") el.innerHTML = `<div class="msg msg-err">${esc(x.message)}</div>`; }
   }
   // Copy each column heading onto its cells so phone layouts can show "Label  value" per row.
   function labelCells(root) {

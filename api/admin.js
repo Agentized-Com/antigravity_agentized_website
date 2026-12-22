@@ -3,6 +3,7 @@
 // POSTs must be JSON from this same site (Origin check), and nothing here sends CORS headers.
 import {
   selfPasskeyOptions, selfPasskeyVerify, selfTotpFinish, selfTotpStart, setupTotpFinish, setupTotpStart, totpConfirm, totpLogin, totpRemove, totpStart, totpStatus,
+  articleDetails, clearIntegration, integrations, saveIntegration,
   AdminError, clearCookie, createSetupLink, setupInfo, setupKeyOk, setupOptions, setupVerify, deleteItem, leads, listCollection, passkeyList, passkeyLoginOptions, passkeyLoginVerify,
   passkeyRegisterOptions, passkeyRegisterVerify, passkeyRemove, saveItem, sendCode, sessionCookie, sessionFor, signOut,
   startSignIn, verifyCode,
@@ -10,6 +11,8 @@ import {
 import { COLLECTIONS } from "../lib/admin-schema.js";
 import { listArticles } from "../lib/articles.js";
 import { copyBlobPage } from "../lib/migrate.js";
+import { AGENT_TOOLS, logCounts, mcpSettings, removeTrustedAgent, setToolEnabled, toolLogs, trustedAgents } from "../lib/mcp-admin.js";
+import { TOOLS } from "./mcp.js";
 import { blobStore, mailer, store } from "../lib/runtime.js";
 
 const STAGING = "https://antigravityagentizedwebsite-git-staging-wasin23s-projects.vercel.app";
@@ -49,6 +52,24 @@ const GET = {
   leads: async (s, ctx) => ({ leads: await leads(ctx) }),
   articles: async (s, ctx) => ({ articles: await listArticles(ctx) }),
   list: async (s, ctx, q) => ({ items: await listCollection(q.get("col"), ctx) }),
+  "article-details": (s, ctx) => articleDetails(ctx),
+  integrations: async (s, ctx) => ({ integrations: await integrations(ctx) }),
+  general: async () => ({
+    email: { provider: "Nitrosend", configured: Boolean(process.env.NITROSEND_API_KEY), from: process.env.MAIL_FROM || null },
+    storage: { backend: store.backend, table: store.table || null },
+    environment: process.env.VERCEL_ENV || "local", branch: process.env.VERCEL_GIT_COMMIT_REF || null,
+    commit: (process.env.VERCEL_GIT_COMMIT_SHA || "").slice(0, 7) || null,
+    mcp_url: "https://www.agentized.com/api/mcp",
+  }),
+  mcp: async (s, ctx) => {
+    const names = TOOLS.map((t) => t.name), settings = await mcpSettings(ctx.store);
+    return {
+      tools: TOOLS.map((t) => ({ name: t.name, description: t.description, inputs: Object.keys(t.inputSchema?.properties || {}),
+        required: t.inputSchema?.required || [], enabled: !settings.disabled.includes(t.name), uses_agent: AGENT_TOOLS.includes(t.name) })),
+      counts: await logCounts(names, ctx), agents: await trustedAgents(ctx), changes: settings.changes.slice(0, 10),
+    };
+  },
+  "mcp-logs": async (s, ctx, q) => ({ logs: await toolLogs(q.get("tool"), ctx) }),
 };
 const POST = {
   save: (s, ctx, b) => saveItem(s, b, ctx),
@@ -59,6 +80,10 @@ const POST = {
   "totp-start": (s, ctx) => totpStart(s, ctx),
   "totp-confirm": (s, ctx, b) => totpConfirm(s, b, ctx),
   "totp-remove": (s, ctx) => totpRemove(s, ctx),
+  "integration-save": (s, ctx, b) => saveIntegration(s, b, ctx),
+  "integration-clear": (s, ctx, b) => clearIntegration(b, ctx),
+  "mcp-toggle": (s, ctx, b) => setToolEnabled(b, { ...ctx, session: s, tools: TOOLS.map((t) => t.name) }),
+  "mcp-remove-agent": (s, ctx, b) => removeTrustedAgent(b, ctx),
   "setup-link": (s, ctx, b) => createSetupLink(b, { ...ctx, by: s.email }),
   // One page of the Blob -> DynamoDB copy. The page calls it again with `next` until it is null.
   copy: (s, ctx, b) => copyBlobPage({ to: store, from: blobStore, cursor: b.cursor || undefined }),

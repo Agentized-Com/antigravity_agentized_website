@@ -6,6 +6,7 @@ import {
 } from "../lib/articles.js";
 import { GUIDELINES } from "../lib/guidelines.js";
 import { submitPresentation } from "../lib/pptx.js";
+import { logCall, mcpSettings } from "../lib/mcp-admin.js";
 import { CORS, json, mailer, store } from "../lib/runtime.js";
 
 const SUPPORTED = ["2025-06-18", "2025-03-26", "2024-11-05"];
@@ -34,7 +35,7 @@ delete (5 a day) that author's articles right away.
 If the user asks to go back to approving everything by email (manual approval), call reset_agent_key. Only call it
 when the user asks.`
 
-const TOOLS = [
+export const TOOLS = [
   {
     name: "get_writing_guidelines",
     description: "Read first. Rules for sourcing, what makes a good Agentized article, style, titles, images, and a pre-submit checklist.",
@@ -161,7 +162,7 @@ const RUN = {
 const rpc = (id, result) => ({ jsonrpc: "2.0", id, result });
 const rpcError = (id, code, message) => ({ jsonrpc: "2.0", id: id ?? null, error: { code, message } });
 
-async function handle(msg) {
+async function handle(msg, client) {
   const { id, method, params = {} } = msg || {};
   if (id === undefined) return null; // notifications (e.g. notifications/initialized) need no reply
   switch (method) {
@@ -174,17 +175,29 @@ async function handle(msg) {
       });
     case "ping":
       return rpc(id, {});
-    case "tools/list":
-      return rpc(id, { tools: TOOLS });
+    case "tools/list": {
+      // Tools switched off in the admin dashboard (MCP page) are hidden.
+      const { disabled } = await mcpSettings(store);
+      return rpc(id, { tools: TOOLS.filter((t) => !disabled.includes(t.name)) });
+    }
     case "tools/call": {
       const run = RUN[params.name];
       if (!run) return rpcError(id, -32602, `Unknown tool: ${params.name}`);
+      const args = params.arguments || {}, started = Date.now();
+      const log = (entry) => logCall(store, { tool: params.name, args, client, ms: Date.now() - started, ...entry })
+        .catch((e) => console.error("MCP log failed", e));
+      if ((await mcpSettings(store)).disabled.includes(params.name)) {
+        await log({ ok: false, error: "Tool is turned off." });
+        return rpc(id, { content: [{ type: "text", text: "This tool is turned off right now." }], isError: true });
+      }
       try {
-        const result = await run(params.arguments || {});
+        const result = await run(args);
+        await log({ ok: true, result });
         return rpc(id, { content: [{ type: "text", text: JSON.stringify(result, null, 2) }], structuredContent: result });
       } catch (err) {
         const message = err instanceof ApiError ? err.message : "Server error.";
         if (!(err instanceof ApiError)) console.error(err);
+        await log({ ok: false, error: err instanceof ApiError ? err.message : `Server error: ${err.message}` });
         return rpc(id, { content: [{ type: "text", text: message }], isError: true });
       }
     }
@@ -200,7 +213,7 @@ export default {
     let msg;
     try { msg = await request.json(); } catch { return json(rpcError(null, -32700, "Parse error"), 400); }
     if (Array.isArray(msg)) return json(rpcError(null, -32600, "Batch requests are not supported."), 400);
-    const reply = await handle(msg);
+    const reply = await handle(msg, request.headers.get("user-agent"));
     return reply ? json(reply) : new Response(null, { status: 202, headers: CORS });
   },
 };
