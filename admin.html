@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/admin.css?v=13">
+<link rel="stylesheet" href="/admin.css?v=14">
 </head>
 <body>
 
@@ -80,15 +80,16 @@
     <button class="icon-btn menu-btn" id="menuBtn" type="button" aria-label="Menu"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M3 5.5h14M3 10h14M3 14.5h14"/></svg></button>
     <a class="brand" href="#overview"><img src="/agentized-logo.webp" alt="Agentized" width="1138" height="168"></a>
     <div class="appbar-right">
-      <button class="avatar" id="meBtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Account"><span id="initials"></span></button>
+      <button class="avatar" id="meBtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Account"></button>
       <div class="me-menu" id="meMenu" role="menu" hidden>
-        <div class="me-email" id="who"></div>
+        <div class="me-head" id="who"></div>
+        <a href="#profile" role="menuitem">My profile</a>
         <a href="#account" role="menuitem">Sign-in &amp; security</a>
         <button id="signout" type="button" role="menuitem">Sign out</button>
       </div>
     </div>
   </header>
-  <aside class="side" id="side"><nav class="nav" id="nav"></nav></aside>
+  <aside class="side" id="side"><nav class="nav" id="nav"></nav><nav class="nav nav-bottom" id="navBottom"></nav></aside>
   <main class="main">
     <div class="page-head"><h1 id="pageTitle"></h1><div class="sub" id="pageSub"></div></div>
     <div class="cmdbar" id="pageActions"></div>
@@ -97,6 +98,6 @@
 </div>
 
 <div class="tip" id="tip" hidden></div>
-<script src="/admin-app.js?v=12"></script>
+<script src="/admin-app.js?v=13"></script>
 </body>
 </html>

@@ -1,0 +1,126 @@
+// Roles and permissions for the admin dashboard, with Vercel Blob faked in memory. Run from the site root:  npm test
+// The first test is the guard for new features: every admin API op must say which permission it needs.
+import { before, mock, test } from "node:test";
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+
+const blobs = new Map();
+mock.module("@vercel/blob", {
+  namedExports: {
+    async put(pathname, body, opts) {
+      blobs.set(pathname, { pathname, url: `https://x.${opts.access}.blob.vercel-storage.com/${pathname}`, data: Buffer.from(body), access: opts.access, uploadedAt: new Date() });
+      return { pathname };
+    },
+    async list({ prefix = "" } = {}) { return { blobs: [...blobs.values()].filter((b) => b.pathname.startsWith(prefix)).map(({ data, ...b }) => b), hasMore: false }; },
+    async get(pathname, { access }) { const b = blobs.get(pathname); return b && b.access === access ? { statusCode: 200, stream: new Response(b.data).body, blob: { pathname } } : null; },
+    async del(url) { for (const [k, b] of blobs) if (b.url === url) blobs.delete(k); },
+  },
+});
+
+const sha = (s) => createHash("sha256").update(String(s)).digest("hex");
+const SITE = "https://www.agentized.com";
+let api, perms, roles, store;
+before(async () => {
+  api = await import("../api/admin.js");
+  perms = await import("../lib/permissions.js");
+  roles = await import("../lib/roles.js");
+  ({ store } = await import("../lib/runtime.js"));
+});
+async function signIn(email) {
+  const token = `tok_${sha(email).slice(0, 30)}`;
+  await store.writeRecord(`admin/sessions/${sha(token)}.json`, { email, method: "code", exp: Date.now() + 3600e3 });
+  return token;
+}
+async function call(token, op, body) {
+  const r = new Request(`${SITE}/api/admin?op=${op}${body ? "" : ""}`, {
+    method: body ? "POST" : "GET", body: body ? JSON.stringify(body) : undefined,
+    headers: { "Content-Type": "application/json", cookie: `agz_admin=${token}`, origin: SITE },
+  });
+  const res = await api.default.fetch(r);
+  return { status: res.status, json: await res.json() };
+}
+
+test("every admin API op is mapped to a permission, and every mapped permission exists", () => {
+  for (const [method, table] of [["GET", api.GET], ["POST", api.POST]]) {
+    for (const op of Object.keys(table)) assert.ok(op in perms.OP_PERMS[method], `${method} ${op} has no entry in OP_PERMS (lib/permissions.js)`);
+    for (const op of Object.keys(perms.OP_PERMS[method])) assert.ok(op in table, `OP_PERMS lists ${method} ${op}, which api/admin.js doesn't have`);
+  }
+  const check = (need) => (Array.isArray(need) ? need : [need]).forEach((p) => assert.ok(perms.ALL_PERMS.includes(p), `unknown permission ${p}`));
+  for (const [method, table] of Object.entries(perms.OP_PERMS)) for (const need of Object.values(table)) if (need && typeof need !== "function") check(need);
+  // Every list the dashboard can edit has see / add / edit / delete switches.
+  return import("../lib/admin-schema.js").then(({ COLLECTIONS }) => {
+    for (const col of Object.keys(COLLECTIONS)) {
+      check(perms.requiredPerm("GET", "list", new URLSearchParams({ col })));
+      check(perms.requiredPerm("POST", "save", { col }));
+      check(perms.requiredPerm("POST", "save", { col, id: "x" }));
+      check(perms.requiredPerm("POST", "delete", { col }));
+    }
+  });
+});
+
+test("breakers and the main switch cut power without forgetting the switches", () => {
+  const role = { perms: ["customers.view", "customers.edit", "finance.view"], breakers_off: [], power: true };
+  assert.deepEqual([...roles.effectivePerms(role)].sort(), ["customers.edit", "customers.view", "finance.view"]);
+  assert.deepEqual([...roles.effectivePerms({ ...role, breakers_off: ["sales"] })], ["finance.view"]);
+  assert.equal(roles.effectivePerms({ ...role, power: false }).size, 0);
+  assert.equal(roles.effectivePerms({ all: true, perms: [] }).size, perms.ALL_PERMS.length);
+  assert.ok(!roles.effectivePerms({ all: true, perms: [], breakers_off: ["finance"] }).has("finance.view"));
+});
+
+test("existing accounts become Admin; new people get the default role; nobody can lock everyone out", async () => {
+  await store.writeRecord(`admin/users/${sha("cole@agentized.com")}.json`, { email: "cole@agentized.com", passkeys: [] });
+  const admin = await signIn("cole@agentized.com"), newbie = await signIn("new@agentized.com");
+
+  const me = await call(admin, "me");
+  assert.equal(me.status, 200);
+  assert.equal(me.json.role.id, "admin");
+  assert.ok(me.json.perms.includes("roles.manage"));
+
+  const nm = await call(newbie, "me");
+  assert.equal(nm.json.role.id, "viewer");
+  // Viewer can look but not change, and can't see people or roles.
+  assert.equal((await call(newbie, "list&col=customers")).status, 200);
+  assert.equal((await call(newbie, "save", { col: "customers", item: { name: "X", offer: "Starter Fix", status: "In delivery", start: "2026-12-01" } })).status, 403);
+  assert.equal((await call(newbie, "people")).status, 403);
+  // Their own profile is always theirs to edit; someone else's isn't.
+  assert.equal((await call(newbie, "profile-save", { name: "New Person", title: "Analyst" })).json.name, "New Person");
+  assert.equal((await call(newbie, "profile-save", { email: "cole@agentized.com", name: "Nope" })).status, 403);
+
+  // Admin saves a record: who added it is kept through later edits.
+  const saved = await call(admin, "save", { col: "customers", item: { name: "Sample Co", offer: "Starter Fix", status: "In delivery", start: "2026-12-01" } });
+  assert.equal(saved.json.created_by, "cole@agentized.com");
+  await call(admin, "person-update", { email: "new@agentized.com", role: "sales" });
+  const edited = await call(newbie, "save", { col: "customers", id: saved.json.id, item: { name: "Sample Co", offer: "Starter Fix", status: "On retainer", start: "2026-12-01" } });
+  assert.equal(edited.status, 200);
+  assert.equal(edited.json.created_by, "cole@agentized.com");
+  assert.equal(edited.json.updated_by, "new@agentized.com");
+  // Sales can't delete customers (Edit tier, not Full).
+  assert.equal((await call(newbie, "delete", { col: "customers", id: saved.json.id })).status, 403);
+
+  // Lockout guard: the only admin can't demote themself, switch Admin off, or delete the Admin role.
+  assert.equal((await call(admin, "person-update", { email: "cole@agentized.com", role: "viewer" })).status, 400);
+  const adminRole = (await call(admin, "roles")).json.roles.find((r) => r.id === "admin");
+  assert.equal((await call(admin, "role-save", { role: { ...adminRole, power: false } })).status, 400);
+  assert.equal((await call(admin, "role-save", { role: { ...adminRole, breakers_off: ["settings"] } })).status, 400);
+  assert.equal((await call(admin, "role-delete", { id: "admin", move_to: "viewer" })).status, 400);
+  // But Admin is still editable.
+  assert.equal((await call(admin, "role-save", { role: { ...adminRole, name: "Owner", description: "Runs everything." } })).json.name, "Owner");
+
+  // A custom role, then a breaker on it.
+  const custom = await call(admin, "role-save", { role: { name: "Bookkeeper", perms: ["finance.view", "finance.add", "nonsense.perm"] } });
+  assert.deepEqual(custom.json.perms, ["finance.view", "finance.add"]);
+  await call(admin, "person-update", { email: "new@agentized.com", role: custom.json.id });
+  assert.equal((await call(newbie, "list&col=finance")).status, 200);
+  await call(admin, "role-save", { role: { ...custom.json, breakers_off: ["finance"] } });
+  assert.equal((await call(newbie, "list&col=finance")).status, 403);
+
+  // Turning someone's access off ends their session.
+  await call(admin, "person-update", { email: "new@agentized.com", disabled: true });
+  assert.equal((await call(newbie, "me")).status, 401);
+
+  // Every change above is in the activity log, with who did it.
+  const log = (await call(admin, "activity")).json.activity;
+  assert.ok(log.some((a) => a.by === "cole@agentized.com" && a.text === "Added customer: Sample Co"));
+  assert.ok(log.some((a) => a.by === "new@agentized.com" && a.text === "Edited customer: Sample Co"));
+  assert.ok(log.some((a) => a.text.startsWith("Created role Bookkeeper")));
+});

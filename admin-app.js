@@ -150,6 +150,53 @@
   document.addEventListener("click", (e) => { if (!e.target.closest("#meMenu")) closeMe(); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeMe(); });
 
+  // ---------- who's who and what they may do ----------
+  // PERMS comes from the server (lib/permissions.js). The server checks every request too; this only hides what won't work.
+  let PERMS = new Set(), PEOPLE = {};
+  const can = (p) => PERMS.has(p);
+  async function loadPeople() { try { PEOPLE = Object.fromEntries((await api("profiles")).profiles.map((p) => [p.email, p])); } catch { PEOPLE = {}; } }
+  const nameOf = (email) => (PEOPLE[email] && PEOPLE[email].name) || (email ? String(email).split("@")[0] : "");
+  function initialsOf(email) {
+    const parts = ((PEOPLE[email] && PEOPLE[email].name) || "").trim().split(/\s+/).filter(Boolean);
+    return (parts.length >= 2 ? parts[0][0] + parts[parts.length - 1][0] : (parts[0] || email || "?").slice(0, 2)).toUpperCase();
+  }
+  function avatar(email, size = 24) {
+    const p = PEOPLE[email], st = `width:${size}px;height:${size}px;font-size:${Math.round(size * 0.4)}px`;
+    return p && p.photo ? `<img class="av" src="${esc(p.photo)}" alt="" style="${st}">` : `<span class="av" style="${st}">${esc(initialsOf(email))}</span>`;
+  }
+  const who = (email) => (email ? `<span class="who">${avatar(email)}<span>${esc(nameOf(email))}</span></span>` : '<span class="muted">—</span>');
+  // "Added by" for a saved record, with the last editor underneath when it's someone else.
+  function whoCell(item) {
+    const a = item.created_by || item.updated_by;
+    if (!a) return '<span class="muted">—</span>';
+    const other = item.updated_by && item.updated_by !== a;
+    const t = `Added by ${nameOf(a)}${item.created_at ? ` on ${dateLabel(item.created_at)}` : ""}${other ? ` · last edited by ${nameOf(item.updated_by)}${item.updated_at ? ` on ${dateLabel(item.updated_at)}` : ""}` : ""}`;
+    return `<span title="${esc(t)}">${who(a)}${other ? `<span class="muted edited">edited by ${esc(nameOf(item.updated_by))}</span>` : ""}</span>`;
+  }
+  function byLine(item) {
+    const a = item.created_by || item.updated_by;
+    if (!a) return "";
+    return `<p class="by">Added by ${who(a)}${item.created_at ? ` on ${dateLabel(item.created_at)}` : ""}${item.updated_by && item.updated_at && (item.updated_by !== a || item.updated_at !== item.created_at) ? ` · Last edited by ${who(item.updated_by)} on ${dateLabel(item.updated_at)}` : ""}</p>`;
+  }
+  // Square-crops a picked image to 192px and returns a JPEG data URL (small enough to store with the profile).
+  function readPhoto(file) {
+    return new Promise((res, rej) => {
+      const img = new Image();
+      img.onload = () => {
+        const S = 192, c = document.createElement("canvas"); c.width = c.height = S;
+        const k = Math.max(S / img.width, S / img.height), w = img.width * k, h = img.height * k;
+        c.getContext("2d").drawImage(img, (S - w) / 2, (S - h) / 2, w, h); URL.revokeObjectURL(img.src);
+        res(c.toDataURL("image/jpeg", 0.85));
+      };
+      img.onerror = () => rej(new Error("That file isn't a picture this browser can open."));
+      img.src = URL.createObjectURL(file);
+    });
+  }
+  function drawMe(me) {
+    $("meBtn").innerHTML = avatar(me.email, 32);
+    $("who").innerHTML = `${avatar(me.email, 40)}<span><b>${esc(nameOf(me.email))}</b><span class="muted">${esc(me.email)}</span>${me.role ? `<span class="muted">${esc(me.role.name)}</span>` : ""}</span>`;
+  }
+
   // ---------- data cache ----------
   const cache = {};
   async function col(name, fresh) { if (fresh || !cache[name]) cache[name] = (await api("list", { col: name }, "GET")).items; return cache[name]; }
@@ -198,7 +245,7 @@
     document.body.appendChild(bg); return bg;
   }
   function editForm(name, item, onSaved) {
-    const def = schema[name];
+    const def = schema[name], canEdit = item ? can(`${name}.edit`) : can(`${name}.add`), canDel = item && can(`${name}.delete`);
     const fields = def.fields.map((f) => {
       const v = item ? item[f.name] ?? "" : "";
       const input = f.type === "textarea" ? `<textarea name="${f.name}">${esc(v)}</textarea>`
@@ -206,10 +253,11 @@
         : `<input name="${f.name}" type="${f.type === "number" ? "number" : f.type === "date" ? "date" : "text"}"${f.type === "number" ? ' step="any"' : ""} value="${esc(v)}"${f.required ? " required" : ""}>`;
       return `<label class="field"><span>${esc(f.label)}${f.required ? " *" : ""}</span>${input}</label>`;
     }).join("");
-    const bg = modal(`<h2>${item ? "Edit" : "Add"}: ${esc(def.title)}</h2><div class="msg msg-err" hidden></div><form>${fields}
-      <div class="actions">${item ? '<button type="button" class="btn btn-ghost" data-del>Delete</button>' : "<span></span>"}
-      <span style="display:flex;gap:8px"><button type="button" class="btn btn-ghost" data-cancel>Cancel</button><button class="btn btn-primary">Save</button></span></div></form>`);
+    const bg = modal(`<h2>${!item ? "Add" : canEdit ? "Edit" : "View"}: ${esc(def.title)}</h2><div class="msg msg-err" hidden></div><form>${fields}${item ? byLine(item) : ""}
+      <div class="actions">${canDel ? '<button type="button" class="btn btn-ghost" data-del>Delete</button>' : "<span></span>"}
+      <span style="display:flex;gap:8px"><button type="button" class="btn btn-ghost" data-cancel>${canEdit ? "Cancel" : "Close"}</button>${canEdit ? '<button class="btn btn-primary">Save</button>' : ""}</span></div></form>`);
     const form = bg.querySelector("form"), box = bg.querySelector(".msg");
+    if (!canEdit) form.querySelectorAll("input, select, textarea").forEach((e) => (e.disabled = true));
     bg.querySelector("[data-cancel]").onclick = () => bg.remove();
     const del = bg.querySelector("[data-del]");
     if (del) del.onclick = async () => { if (!confirm("Delete this entry?")) return; await api("delete", { col: name, id: item.id }); bg.remove(); cache[name] = null; onSaved(); };
@@ -220,14 +268,14 @@
       catch (x) { box.textContent = x.message; box.hidden = false; }
     };
   }
-  const addBtn = (name, label) => `<button class="btn btn-primary btn-sm" data-add="${name}">${esc(label || "Add")}</button>`;
+  const addBtn = (name, label) => !can(`${name}.add`) ? "" : `<button class="btn btn-primary btn-sm" data-add="${name}">${esc(label || "Add")}</button>`;
   function wire(root, rerender) {
     root.querySelectorAll("[data-add]").forEach((b) => (b.onclick = () => editForm(b.dataset.add, null, rerender)));
     root.querySelectorAll("[data-edit]").forEach((b) => (b.onclick = async () => {
       const [name, id] = b.dataset.edit.split("|"); const item = (await col(name)).find((x) => String(x.id) === id); editForm(name, item, rerender);
     }));
   }
-  const editBtn = (name, id) => `<button class="btn btn-ghost btn-sm" data-edit="${name}|${esc(id)}">Edit</button>`;
+  const editBtn = (name, id) => `<button class="btn btn-ghost btn-sm" data-edit="${name}|${esc(id)}">${can(`${name}.edit`) ? "Edit" : "View"}</button>`;
   const empty = (m) => `<div class="empty">${m}</div>`;
 
   // ---------- derived numbers ----------
@@ -244,7 +292,8 @@
   // ---------- pages ----------
   const PAGES = {
     overview: { title: "Overview", sub: "Real records only. Sections without a data source say so.", async render(el) {
-      const [leads, customers, finance, articles, meetings] = await Promise.all([leadsData(), col("customers"), col("finance"), articlesData(), col("meetings")]);
+      const opt = (perm, load) => (can(perm) ? load() : Promise.resolve([]));
+      const [leads, customers, finance, articles, meetings] = await Promise.all([opt("leads.view", leadsData), opt("customers.view", () => col("customers")), opt("finance.view", () => col("finance")), opt("articles.view", articlesData), opt("meetings.view", () => col("meetings"))]);
       const now = Date.now(), d30 = leads.filter((l) => now - new Date(l.at) < 30 * 864e5).length;
       const active = customers.filter((c) => c.status === "In delivery" || c.status === "On retainer");
       const mrr = customers.filter((c) => c.status === "On retainer").reduce((a, c) => a + Number(c.monthly || 0), 0);
@@ -254,20 +303,20 @@
       const fin = [{ name: "Income", color: "#2F5D45", values: fm.map((x) => x.income) }, { name: "Costs", color: "#EE5F27", values: fm.map((x) => x.costs) }];
       const upcoming = meetings.slice().sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 5);
       el.innerHTML = `<div class="grid tiles">
-          ${tile("Leads, last 30 days", d30, "All website forms")}
-          ${tile("Active customers", active.length, `${customers.filter((c) => c.status === "In delivery").length} in delivery · ${customers.filter((c) => c.status === "On retainer").length} on retainer`)}
-          ${tile("Retainer revenue a month", money(mrr) || "$0", "Customers on retainer")}
-          ${tile(`Income, ${monthLabel(thisMonth.k)}`, money(thisMonth.income) || "$0", `Margin ${money(thisMonth.margin) || "$0"}`)}
-          ${tile("Articles live", articles.length, "agentized.com/articles")}
+          ${can("leads.view") ? tile("Leads, last 30 days", d30, "All website forms") : ""}
+          ${!can("customers.view") ? "" : tile("Active customers", active.length, `${customers.filter((c) => c.status === "In delivery").length} in delivery · ${customers.filter((c) => c.status === "On retainer").length} on retainer`)}
+          ${can("customers.view") ? tile("Retainer revenue a month", money(mrr) || "$0", "Customers on retainer") : ""}
+          ${!can("finance.view") ? "" : tile(`Income, ${monthLabel(thisMonth.k)}`, money(thisMonth.income) || "$0", `Margin ${money(thisMonth.margin) || "$0"}`)}
+          ${can("articles.view") ? tile("Articles live", articles.length, "agentized.com/articles") : ""}
         </div>
         <div class="grid two">
-          <div class="card"><h2>Leads by week</h2><p class="hint">Last 12 weeks, all sources.</p>${lineChart([{ name: "Leads", color: "#2F5D45", values: perWeek }], weeks.map((w) => w.label))}</div>
-          <div class="card"><h2>Income and costs</h2><p class="hint">Last 6 months, from Income &amp; costs.</p>${legend(fin)}${finance.length ? lineChart(fin, months.map(monthLabel), { fmt: shortMoney }) : empty('No entries yet. <a href="#money">Add income and costs</a>.')}</div>
+          ${!can("leads.view") ? "" : `<div class="card"><h2>Leads by week</h2><p class="hint">Last 12 weeks, all sources.</p>${lineChart([{ name: "Leads", color: "#2F5D45", values: perWeek }], weeks.map((w) => w.label))}</div>`}
+          ${!can("finance.view") ? "" : `<div class="card"><h2>Income and costs</h2><p class="hint">Last 6 months, from Income &amp; costs.</p>${legend(fin)}${finance.length ? lineChart(fin, months.map(monthLabel), { fmt: shortMoney }) : empty('No entries yet. <a href="#money">Add income and costs</a>.')}</div>`}
         </div>
         <div class="grid two">
-          <div class="card"><div class="card-head"><div><h2>Newest leads</h2></div><a class="btn btn-ghost btn-sm" href="#leads">All leads</a></div><div class="table-wrap">${leadTable(leads.slice(0, 6))}</div></div>
-          <div class="card"><div class="card-head"><div><h2>Latest meetings</h2></div><a class="btn btn-ghost btn-sm" href="#meetings">Calendar</a></div>
-            ${upcoming.length ? `<table><tbody>${upcoming.map((m) => `<tr><td class="muted" style="white-space:nowrap">${dateLabel(m.date)}</td><td><b>${esc(m.with)}</b><div class="muted pre">${esc((m.goals || "").split("\n")[0])}</div></td></tr>`).join("")}</tbody></table>` : empty("No meetings logged yet.")}</div>
+          ${!can("leads.view") ? "" : `<div class="card"><div class="card-head"><div><h2>Newest leads</h2></div><a class="btn btn-ghost btn-sm" href="#leads">All leads</a></div><div class="table-wrap">${leadTable(leads.slice(0, 6))}</div></div>`}
+          ${!can("meetings.view") ? "" : `<div class="card"><div class="card-head"><div><h2>Latest meetings</h2></div><a class="btn btn-ghost btn-sm" href="#meetings">Calendar</a></div>
+            ${upcoming.length ? `<table><tbody>${upcoming.map((m) => `<tr><td class="muted" style="white-space:nowrap">${dateLabel(m.date)}</td><td><b>${esc(m.with)}</b><div class="muted pre">${esc((m.goals || "").split("\n")[0])}</div></td></tr>`).join("")}</tbody></table>` : empty("No meetings logged yet.")}</div>`}
         </div>`;
     } },
 
@@ -290,9 +339,9 @@
       const ret = cs.filter(isRetainer), sixAgo = months[0];
       const base = ret.filter((c) => activeIn(c, sixAgo)), kept = base.filter((c) => c.status === "On retainer");
       const stayed = (c) => { const s = new Date(c.start + "T12:00:00"), e = c.end ? new Date(c.end + "T12:00:00") : new Date(); return Math.max(1, (e.getFullYear() - s.getFullYear()) * 12 + e.getMonth() - s.getMonth() + 1); };
-      el.innerHTML = `<div class="card"><div class="table-wrap">${rows.length ? `<table><thead><tr><th>Customer</th><th>Offer</th><th>Status</th><th>Start</th><th>End</th><th class="num">Value</th><th class="num">Monthly</th><th></th></tr></thead><tbody>
+      el.innerHTML = `<div class="card"><div class="table-wrap">${rows.length ? `<table><thead><tr><th>Customer</th><th>Offer</th><th>Status</th><th>Start</th><th>End</th><th class="num">Value</th><th class="num">Monthly</th><th>Added by</th><th></th></tr></thead><tbody>
           ${rows.map((c) => `<tr><td><b>${esc(c.name)}</b></td><td>${esc(c.offer)}</td><td>${statusBadge(c.status)}</td><td>${dateLabel(c.start)}</td><td>${c.end ? dateLabel(c.end) : '<span class="muted">Ongoing</span>'}</td>
-            <td class="num">${money(c.value)}</td><td class="num">${money(c.monthly)}</td><td class="row-actions">${c.timeline ? `<button class="btn btn-ghost btn-sm" data-tl="${esc(c.id)}">Timeline</button> ` : ""}${editBtn("customers", c.id)}</td></tr>`).join("")}
+            <td class="num">${money(c.value)}</td><td class="num">${money(c.monthly)}</td><td>${whoCell(c)}</td><td class="row-actions">${c.timeline ? `<button class="btn btn-ghost btn-sm" data-tl="${esc(c.id)}">Timeline</button> ` : ""}${editBtn("customers", c.id)}</td></tr>`).join("")}
           </tbody></table>` : empty("No customers yet. Add each one with its offer, dates and fee; jobs and retention are worked out from these.")}</div></div>
         <div class="grid two" style="margin-top:18px">
           <div class="card"><h2>Jobs by month</h2><p class="hint">Engagements running each month, by offer.</p>${cs.length ? `<div class="table-wrap"><table class="keep"><thead><tr><th>Offer</th>${months.map((k) => `<th class="num">${monthLabel(k)}</th>`).join("")}</tr></thead><tbody>
@@ -314,9 +363,9 @@
       const cs = (await col("outreach")).slice().sort((a, b) => String(b.month).localeCompare(String(a.month)));
       const pct = (a, b) => (b ? `${((100 * (a || 0)) / b).toFixed(1)}%` : "");
       const tot = (k) => cs.reduce((a, c) => a + Number(c[k] || 0), 0);
-      el.innerHTML = `<div class="card"><div class="table-wrap">${cs.length ? `<table><thead><tr><th>Campaign</th><th>Started</th><th class="num">Sent</th><th class="num">Replies</th><th class="num">Meetings</th><th class="num">Proposals</th><th class="num">Won</th><th class="num">Reply rate</th><th class="num">Win rate</th><th>Sent by</th><th></th></tr></thead><tbody>
-        ${cs.map((c) => `<tr><td><b>${esc(c.campaign)}</b></td><td>${dateLabel(c.month)}</td>${["sent", "replies", "meetings", "proposals", "won"].map((k) => `<td class="num">${c[k] ?? ""}</td>`).join("")}<td class="num">${pct(c.replies, c.sent)}</td><td class="num">${pct(c.won, c.sent)}</td><td>${esc(c.sender)}</td><td class="row-actions">${editBtn("outreach", c.id)}</td></tr>`).join("")}
-        <tr><td><b>Total</b></td><td></td>${["sent", "replies", "meetings", "proposals", "won"].map((k) => `<td class="num"><b>${tot(k)}</b></td>`).join("")}<td class="num"><b>${pct(tot("replies"), tot("sent"))}</b></td><td class="num"><b>${pct(tot("won"), tot("sent"))}</b></td><td></td><td></td></tr></tbody></table>`
+      el.innerHTML = `<div class="card"><div class="table-wrap">${cs.length ? `<table><thead><tr><th>Campaign</th><th>Started</th><th class="num">Sent</th><th class="num">Replies</th><th class="num">Meetings</th><th class="num">Proposals</th><th class="num">Won</th><th class="num">Reply rate</th><th class="num">Win rate</th><th>Sent by</th><th>Added by</th><th></th></tr></thead><tbody>
+        ${cs.map((c) => `<tr><td><b>${esc(c.campaign)}</b></td><td>${dateLabel(c.month)}</td>${["sent", "replies", "meetings", "proposals", "won"].map((k) => `<td class="num">${c[k] ?? ""}</td>`).join("")}<td class="num">${pct(c.replies, c.sent)}</td><td class="num">${pct(c.won, c.sent)}</td><td>${esc(c.sender)}</td><td>${whoCell(c)}</td><td class="row-actions">${editBtn("outreach", c.id)}</td></tr>`).join("")}
+        <tr><td><b>Total</b></td><td></td>${["sent", "replies", "meetings", "proposals", "won"].map((k) => `<td class="num"><b>${tot(k)}</b></td>`).join("")}<td class="num"><b>${pct(tot("replies"), tot("sent"))}</b></td><td class="num"><b>${pct(tot("won"), tot("sent"))}</b></td><td></td><td></td><td></td></tr></tbody></table>`
         : empty("No campaigns yet. Add each campaign's numbers here.")}</div></div>
         <div class="card" style="margin-top:18px"><h2>Each outreach email</h2><p class="hint">Not connected yet. When the outreach bot writes every send to a log (date, campaign, recipient, result), it can show here email by email.</p></div>`;
       wire(el, rerender);
@@ -329,8 +378,8 @@
       el.innerHTML = `<div class="card"><h2>By month</h2>${legend(series)}${es.length ? lineChart(series, fm.map((x) => monthLabel(x.k)), { fmt: shortMoney, height: 220 }) : ""}
           <div class="table-wrap" style="margin-top:10px">${es.length ? `<table class="keep"><thead><tr><th>Month</th><th class="num">Income</th><th class="num">Fixed</th><th class="num">Variable</th><th class="num">Total costs</th><th class="num">Margin</th></tr></thead><tbody>
           ${fm.map((x) => `<tr><td>${monthLabel(x.k)}</td><td class="num">${money(x.income)}</td><td class="num">${money(x.fixed)}</td><td class="num">${money(x.variable)}</td><td class="num">${money(x.costs)}</td><td class="num"><b style="color:${x.margin < 0 ? "var(--red)" : "inherit"}">${money(x.margin)}</b></td></tr>`).join("")}</tbody></table>` : empty("No entries yet. Add each payment received and each cost; fixed costs are the ones that repeat every month.")}</div></div>
-        <div class="card" style="margin-top:18px"><h2>Entries</h2><div class="table-wrap">${es.length ? `<table><thead><tr><th>Date</th><th>Type</th><th class="num">Amount</th><th>Category</th><th>Customer</th><th>Note</th><th></th></tr></thead><tbody>
-          ${es.map((x) => `<tr><td>${dateLabel(x.date)}</td><td>${x.kind === "Income" ? '<span class="badge good">Income</span>' : `<span class="badge">${esc(x.kind)}</span>`}</td><td class="num">${money(x.amount)}</td><td>${esc(x.category)}</td><td>${esc(x.customer)}</td><td class="muted">${esc(x.note)}</td><td class="row-actions">${editBtn("finance", x.id)}</td></tr>`).join("")}</tbody></table>` : empty("Nothing yet.")}</div></div>`;
+        <div class="card" style="margin-top:18px"><h2>Entries</h2><div class="table-wrap">${es.length ? `<table><thead><tr><th>Date</th><th>Type</th><th class="num">Amount</th><th>Category</th><th>Customer</th><th>Note</th><th>Added by</th><th></th></tr></thead><tbody>
+          ${es.map((x) => `<tr><td>${dateLabel(x.date)}</td><td>${x.kind === "Income" ? '<span class="badge good">Income</span>' : `<span class="badge">${esc(x.kind)}</span>`}</td><td class="num">${money(x.amount)}</td><td>${esc(x.category)}</td><td>${esc(x.customer)}</td><td class="muted">${esc(x.note)}</td><td>${whoCell(x)}</td><td class="row-actions">${editBtn("finance", x.id)}</td></tr>`).join("")}</tbody></table>` : empty("Nothing yet.")}</div></div>`;
       wire(el, rerender);
     } },
 
@@ -381,6 +430,8 @@
           : `<p class="hint" style="margin:0">This tool doesn't use an agent token. Any connected agent can call it.</p>`}</div>
         <div class="card"><div class="card-head"><div><h2>Logs</h2><p class="hint" style="margin:0">The last 100 calls to <code>${esc(cur.name)}</code>. Agent IDs, files and article text are never logged.</p></div></div><div class="table-wrap" id="mcpLogs"><div class="muted">Loading…</div></div></div>`;
       el.querySelectorAll("[data-tool]").forEach((b) => (b.onclick = () => { PAGES.mcp._tool = b.dataset.tool; rerender(); }));
+      if (!can("mcp.toggle")) $("mcpOn").disabled = true;
+      if (!can("mcp.revoke")) el.querySelectorAll("[data-rmagent]").forEach((b) => b.remove());
       $("mcpRefresh").onclick = rerender;
       $("mcpOn").onchange = async (e) => {
         const on = e.target.checked;
@@ -404,10 +455,11 @@
 
     settings: { title: "Settings", sub: "General setup, integration keys, email and security.", async render(el, rerender) {
       if (sessionStorage.getItem("stab")) { PAGES.settings._tab = sessionStorage.getItem("stab"); sessionStorage.removeItem("stab"); }
-      const tabs = [["general", "General"], ["map", "Data map"], ["integrations", "Integrations"], ["email", "Email"], ["security", "Sign-in & security"]];
-      const cur = tabs.some(([k]) => k === PAGES.settings._tab) ? PAGES.settings._tab : "general";
+      const tabs = [["general", "General", "general.view"], ["map", "Data map", "datamap.view"], ["integrations", "Integrations", "integrations.view"], ["email", "Email", "email.view"],
+        ["people", "People", "people.view"], ["roles", "Roles & permissions", "roles.view"], ["activity", "Activity", "activity.view"], ["security", "Sign-in & security", null]].filter(([, , p]) => !p || can(p));
+      const cur = tabs.some(([k]) => k === PAGES.settings._tab) ? PAGES.settings._tab : tabs[0][0];
       el.innerHTML = `<div class="tabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" class="tab${k === cur ? " on" : ""}" data-stab="${k}">${l}</button>`).join("")}</div><div id="stabBody"><div class="muted">Loading…</div></div>`;
-      el.querySelectorAll("[data-stab]").forEach((b) => (b.onclick = () => { PAGES.settings._tab = b.dataset.stab; rerender(); }));
+      el.querySelectorAll("[data-stab]").forEach((b) => (b.onclick = () => { PAGES.settings._tab = b.dataset.stab; PAGES.settings._role = undefined; rerender(); }));
       const body = $("stabBody"), row = (k, v) => `<tr><td class="muted" style="width:220px">${k}</td><td>${v}</td></tr>`;
       if (cur === "general" || cur === "email") {
         const [g, me] = await Promise.all([api("general"), api("me")]);
@@ -470,8 +522,9 @@
               <p style="margin:0 0 6px;font-size:.9rem"><b>Used for:</b> ${esc(i.uses)}</p><p class="hint" style="margin:0 0 12px">${esc(i.needs)} <a href="${esc(i.docs)}" target="_blank" rel="noopener">Docs</a></p>
               <form data-integ="${esc(i.id)}">${i.fields.map((f) => { const v = i.values[f.name];
                 return `<label class="field"><span>${esc(f.label)}${f.required ? " *" : ""}</span><input name="${esc(f.name)}" type="${f.secret ? "password" : "text"}" autocomplete="off" spellcheck="false" ${f.secret ? `placeholder="${v ? `Saved ${esc(v.hint)}. Type to replace` : ""}"` : `value="${esc(v?.value || "")}"`}></label>`; }).join("")}
-              <div class="actions" style="margin-top:4px">${any ? '<button type="button" class="btn btn-ghost btn-sm" data-clear>Remove keys</button>' : "<span></span>"}<button class="btn btn-primary btn-sm">Save</button></div>
-              <div class="msg" hidden></div>${i.updated_at ? `<p class="muted" style="font-size:.78rem;margin:8px 0 0">Last changed ${dateLabel(i.updated_at)} by ${esc(i.updated_by)}</p>` : ""}</form></div>`; }).join("")}</div>`).join("");
+              <div class="actions" style="margin-top:4px">${any && can("integrations.clear") ? '<button type="button" class="btn btn-ghost btn-sm" data-clear>Remove keys</button>' : "<span></span>"}${can("integrations.edit") ? '<button class="btn btn-primary btn-sm">Save</button>' : ""}</div>
+              <div class="msg" hidden></div>${i.updated_at ? `<p class="by">Last changed ${dateLabel(i.updated_at)} by ${who(i.updated_by)}</p>` : ""}</form></div>`; }).join("")}</div>`).join("");
+        if (!can("integrations.edit")) body.querySelectorAll("form[data-integ] input").forEach((i) => (i.disabled = true));
         body.querySelectorAll("form[data-integ]").forEach((f) => {
           const id = f.dataset.integ, def = list.find((i) => i.id === id), msg = f.querySelector(".msg");
           f.onsubmit = async (e) => {
@@ -482,6 +535,12 @@
           const clr = f.querySelector("[data-clear]");
           if (clr) clr.onclick = async () => { if (!confirm(`Remove all saved ${def.name} keys?`)) return; await api("integration-clear", { id }); rerender(); };
         });
+      } else if (cur === "people") {
+        await renderPeople(body, rerender);
+      } else if (cur === "roles") {
+        await renderRoles(body, rerender);
+      } else if (cur === "activity") {
+        await renderActivity(body);
       } else {
         await PAGES.account.render(body, rerender);
         body.insertAdjacentHTML("beforeend", `<div class="card" style="margin-top:16px"><h2>How sign-in works</h2><table><tbody>${row("Who can sign in", "Only @agentized.com addresses")}${row("Sign-in methods", "Passkey, authenticator app, or emailed code (backup)")}${row("Sessions", "12 hours, then sign in again")}${row("New teammates", "One-time setup links, valid 24 hours")}</tbody></table></div>`);
@@ -517,8 +576,8 @@
       const list = ms.slice().sort((a, b) => String(b.date).localeCompare(String(a.date)));
       el.innerHTML = `<div class="card"><div class="card-head"><h2>${MON[m]} ${y}</h2><span style="display:flex;gap:6px"><button class="btn btn-ghost btn-sm" id="prevM">‹</button><button class="btn btn-ghost btn-sm" id="todayM">Today</button><button class="btn btn-ghost btn-sm" id="nextM">›</button></span></div><div class="cal">${cal}</div></div>
         <div class="card" style="margin-top:18px"><h2>Notes and goals</h2><p class="hint">Calendar and transcript connections aren't set up yet, so meetings are added here. Summaries can be generated from transcripts once one is connected.</p>
-        <div class="table-wrap">${list.length ? `<table><thead><tr><th>Date</th><th>Meeting</th><th>What was discussed</th><th>Potential goals</th><th></th></tr></thead><tbody>
-        ${list.map((x) => `<tr><td style="white-space:nowrap">${dateLabel(x.date)}</td><td><b>${esc(x.with)}</b></td><td class="pre">${esc(x.discussed)}</td><td class="pre">${esc(x.goals)}</td><td class="row-actions">${editBtn("meetings", x.id)}</td></tr>`).join("")}</tbody></table>` : empty("No meetings yet.")}</div></div>`;
+        <div class="table-wrap">${list.length ? `<table><thead><tr><th>Date</th><th>Meeting</th><th>What was discussed</th><th>Potential goals</th><th>Added by</th><th></th></tr></thead><tbody>
+        ${list.map((x) => `<tr><td style="white-space:nowrap">${dateLabel(x.date)}</td><td><b>${esc(x.with)}</b></td><td class="pre">${esc(x.discussed)}</td><td class="pre">${esc(x.goals)}</td><td>${whoCell(x)}</td><td class="row-actions">${editBtn("meetings", x.id)}</td></tr>`).join("")}</tbody></table>` : empty("No meetings yet.")}</div></div>`;
       const go = (dm) => { const d = new Date(y, m + dm, 1); PAGES.meetings._y = d.getFullYear(); PAGES.meetings._m = d.getMonth(); rerender(); };
       $("prevM").onclick = () => go(-1); $("nextM").onclick = () => go(1); $("todayM").onclick = () => { PAGES.meetings._y = PAGES.meetings._m = undefined; rerender(); };
       wire(el, rerender);
@@ -528,8 +587,8 @@
       const ks = await col("agents"), bots = [...new Set(ks.map((k) => k.bot))];
       const seeded = ks.some((k) => k.seed);
       el.innerHTML = (seeded ? `<div class="banner"><span>These are from the Grok Bot KPI report for the week of Dec 14, 2026. Change a figure or approve a target with Edit; the first change saves the list.</span></div>` : "")
-        + bots.map((b) => `<div class="card" style="margin-bottom:14px"><h2>${esc(b)}</h2><div class="table-wrap"><table><thead><tr><th style="width:44%">KPI</th><th>This week</th><th>Target</th><th>Status</th><th></th></tr></thead><tbody>
-          ${ks.filter((k) => k.bot === b).map((k) => `<tr><td>${esc(k.kpi)}</td><td>${esc(k.current) || '<span class="muted">—</span>'}</td><td>${esc(k.target)}</td><td>${k.status === "Approved" ? '<span class="badge good">Approved</span>' : '<span class="badge warn">Proposed</span>'}</td><td class="row-actions">${editBtn("agents", k.id)}</td></tr>`).join("")}
+        + bots.map((b) => `<div class="card" style="margin-bottom:14px"><h2>${esc(b)}</h2><div class="table-wrap"><table><thead><tr><th style="width:44%">KPI</th><th>This week</th><th>Target</th><th>Status</th><th>Added by</th><th></th></tr></thead><tbody>
+          ${ks.filter((k) => k.bot === b).map((k) => `<tr><td>${esc(k.kpi)}</td><td>${esc(k.current) || '<span class="muted">—</span>'}</td><td>${esc(k.target)}</td><td>${k.status === "Approved" ? '<span class="badge good">Approved</span>' : '<span class="badge warn">Proposed</span>'}</td><td>${whoCell(k)}</td><td class="row-actions">${editBtn("agents", k.id)}</td></tr>`).join("")}
           </tbody></table></div></div>`).join("");
       wire(el, rerender);
     } },
@@ -538,7 +597,7 @@
       const ps = await col("product"), order = ["In progress", "Decided", "On staging", "Live", "Dropped"];
       el.innerHTML = `<div class="card"><div class="toolbar"><select id="pf"><option value="">All (${ps.length})</option>${order.map((s) => `<option>${s}</option>`).join("")}</select></div><div class="table-wrap" id="pt"></div></div>`;
       const draw = () => { const f = $("pf").value, rows = ps.filter((p) => !f || p.status === f).sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status) || String(b.decided).localeCompare(String(a.decided)));
-        $("pt").innerHTML = rows.length ? `<table><thead><tr><th>Item</th><th>Status</th><th>Owner</th><th>Decided</th><th>Notes</th><th></th></tr></thead><tbody>${rows.map((p) => `<tr><td><b>${esc(p.item)}</b></td><td>${statusBadge(p.status)}</td><td>${esc(p.owner)}</td><td>${dateLabel(p.decided)}</td><td class="muted pre">${esc(p.notes)}</td><td class="row-actions">${editBtn("product", p.id)}</td></tr>`).join("")}</tbody></table>` : empty("Nothing here yet.");
+        $("pt").innerHTML = rows.length ? `<table><thead><tr><th>Item</th><th>Status</th><th>Owner</th><th>Decided</th><th>Notes</th><th>Added by</th><th></th></tr></thead><tbody>${rows.map((p) => `<tr><td><b>${esc(p.item)}</b></td><td>${statusBadge(p.status)}</td><td>${esc(p.owner)}</td><td>${dateLabel(p.decided)}</td><td class="muted pre">${esc(p.notes)}</td><td>${whoCell(p)}</td><td class="row-actions">${editBtn("product", p.id)}</td></tr>`).join("")}</tbody></table>` : empty("Nothing here yet.");
         wire($("pt"), rerender); };
       $("pf").onchange = draw; draw(); wire(el, rerender);
     } },
@@ -554,10 +613,11 @@
             ${me.storage === "dynamodb" ? `<p style="font-size:.88rem;margin:0 0 10px">Copy articles, images, leads and records from Vercel Blob into DynamoDB. Safe to run again: anything already copied is skipped.</p>
             <button class="btn btn-primary btn-sm" id="copyBtn">Copy from Vercel Blob</button><div class="progress" hidden id="copyBar"><i></i></div><div class="muted" id="copyMsg" style="font-size:.82rem"></div>` : `<p class="muted" style="font-size:.85rem">DynamoDB isn't connected to this deployment.</p>`}</div>
         </div>
-        <div class="card"><h2>Developer notes</h2><div class="table-wrap">${list.length ? `<table><thead><tr><th>Note</th><th>Link</th><th>By</th><th>Updated</th><th></th></tr></thead><tbody>
-          ${list.map((n) => `<tr><td><b>${esc(n.title)}</b><div class="muted pre">${esc(n.body)}</div></td><td>${n.link ? `<a href="${esc(/^https?:\/\//.test(n.link) ? n.link : "#")}" target="_blank" rel="noopener">${esc(n.link)}</a>` : ""}</td><td class="muted">${esc(n.updated_by)}</td><td class="muted">${dateLabel(n.updated_at)}</td><td class="row-actions">${editBtn("devnotes", n.id)}</td></tr>`).join("")}</tbody></table>` : empty("No notes yet.")}</div></div>`;
+        <div class="card"><h2>Developer notes</h2><div class="table-wrap">${list.length ? `<table><thead><tr><th>Note</th><th>Link</th><th>Added by</th><th>Updated</th><th></th></tr></thead><tbody>
+          ${list.map((n) => `<tr><td><b>${esc(n.title)}</b><div class="muted pre">${esc(n.body)}</div></td><td>${n.link ? `<a href="${esc(/^https?:\/\//.test(n.link) ? n.link : "#")}" target="_blank" rel="noopener">${esc(n.link)}</a>` : ""}</td><td>${whoCell(n)}</td><td class="muted">${dateLabel(n.updated_at)}</td><td class="row-actions">${editBtn("devnotes", n.id)}</td></tr>`).join("")}</tbody></table>` : empty("No notes yet.")}</div></div>`;
       const btn = $("copyBtn");
-      if (btn) btn.onclick = async () => {
+      if (btn && !can("devnotes.copy")) btn.replaceWith(Object.assign(document.createElement("p"), { className: "muted", textContent: "Your role doesn't include running the copy." }));
+      else if (btn) btn.onclick = async () => {
         if (!confirm("Copy everything from Vercel Blob into DynamoDB now?")) return;
         btn.disabled = true; $("copyBar").hidden = false;
         let cursor = null, copied = 0, skipped = 0, failed = [], pages = 0;
@@ -573,7 +633,13 @@
       wire(el, rerender);
     } },
 
-    account: { title: "Sign-in & security", sub: "Your authenticator app, passkeys, and setup links for teammates.", async render(el, rerender) {
+    profile: { title: "My profile", sub: "How you appear to the team, next to everything you add or change.", async render(el, rerender) {
+      const me = await api("me");
+      el.innerHTML = `<div class="card" style="max-width:820px">${profileForm(me.profile, true)}</div>`;
+      wireProfile(el, me.profile, null, async () => { await loadPeople(); drawMe(await api("me")); rerender(); });
+    } },
+
+    account: { title: "Sign-in & security", sub: "Your authenticator app and passkeys.", async render(el, rerender) {
       const me = await api("me"), how = { authenticator: "your authenticator app", passkey: "a passkey", code: "an emailed code" }[me.method] || "a code";
       const a = me.authenticator;
       el.innerHTML = `<div class="card" style="margin-bottom:18px"><div class="card-head"><div><h2>Authenticator app</h2><p class="hint">Signed in as ${esc(me.email)} with ${how}. ${a ? `Set up ${dateLabel(a.created)}${a.last_used ? `, last used ${dateLabel(a.last_used)}` : ""}. It works on staging and the live site.` : "Not set up yet. Add it so you can sign in with a 6-digit code from Apple Passwords, Google Authenticator or Microsoft Authenticator."}</p></div>
@@ -593,19 +659,6 @@
       const btn = $("addPk");
       if (btn) btn.onclick = () => addPasskey().then(rerender).catch((x) => { const m = $("pkMsg"); m.className = "msg msg-err"; m.textContent = x.name === "NotAllowedError" ? "The passkey prompt was closed." : x.message; m.hidden = false; });
       el.querySelectorAll("[data-rm]").forEach((b) => (b.onclick = async () => { if (!confirm("Remove this passkey?")) return; await api("passkey-remove", { id: b.dataset.rm }); rerender(); }));
-      el.insertAdjacentHTML("beforeend", `<div class="card" style="margin-top:18px"><h2>Set up a teammate</h2>
-        <p class="hint">Makes a one-time link for an @agentized.com address. Opening it lets them set up their authenticator app and signs them in. It works once and expires in 24 hours. Send it to them directly.</p>
-        <form id="inviteForm" class="toolbar"><input id="inviteEmail" type="email" placeholder="name@agentized.com" required style="min-width:260px"><button class="btn btn-primary btn-sm">Make setup link</button></form>
-        <div class="msg" id="inviteMsg" hidden></div></div>`);
-      $("inviteForm").onsubmit = async (e) => {
-        e.preventDefault(); const m = $("inviteMsg");
-        try {
-          const r = await api("setup-link", { email: $("inviteEmail").value });
-          m.className = "msg msg-ok"; m.hidden = false;
-          m.innerHTML = `Setup link for <b>${esc(r.email)}</b> (expires ${dateLabel(r.expires)}):<br><input readonly value="${esc(r.url)}" style="width:100%;margin:8px 0;padding:6px 8px;font-size:.8rem"><button type="button" class="btn btn-ghost btn-sm" id="copyLink">Copy link</button>`;
-          $("copyLink").onclick = () => navigator.clipboard.writeText(r.url).then(() => ($("copyLink").textContent = "Copied"));
-        } catch (x) { m.className = "msg msg-err"; m.textContent = x.message; m.hidden = false; }
-      };
     } },
   };
 
@@ -623,6 +676,196 @@
   }
   const notConnected = (items) => `<div class="grid two">${items.map(([h, p]) => `<div class="card"><div class="card-head"><h2>${esc(h)}</h2><span class="badge warn">Not connected</span></div><p style="margin:0;color:var(--soft);font-size:.92rem">${esc(p)}</p></div>`).join("")}</div><p style="margin-top:14px"><a class="btn btn-ghost btn-sm" href="#settings" onclick="sessionStorage.setItem('stab','integrations')">Add keys in Settings → Integrations</a></p>`;
   const draftBadge = (d) => d.status === "pending" ? '<span class="badge warn">Waiting</span>' : d.status === "published" || d.status === "updated" || d.status === "deleted" ? `<span class="badge good">${esc(d.status.charAt(0).toUpperCase() + d.status.slice(1))}${d.auto ? " (auto)" : ""}</span>` : `<span class="badge">${esc(d.status || "")}</span>`;
+
+  // ---------- profiles ----------
+  function profileForm(p, editable) {
+    const f = (k, label, n) => `<label class="field"><span>${label}</span><input name="${k}" maxlength="${n}" value="${esc(p[k] || "")}"${editable ? "" : " disabled"}></label>`;
+    return `<form class="profile-form"><div class="pf-photo"><span class="pf-pic">${avatar(p.email, 88)}</span>
+        <div><b>Profile picture</b><p class="hint" style="margin:2px 0 8px">JPEG, PNG or WebP. It's cropped to a square.</p>
+        ${editable ? `<span style="display:flex;gap:8px;flex-wrap:wrap"><label class="btn btn-ghost btn-sm">Upload picture<input type="file" accept="image/*" hidden data-photo></label><button type="button" class="btn btn-ghost btn-sm" data-nophoto>Remove</button></span>` : ""}</div></div>
+      <div class="form-2">${f("name", "Name", 80)}${f("title", "Job title", 80)}${f("department", "Department", 80)}${f("phone", "Phone", 40)}${f("location", "Location", 80)}</div>
+      <label class="field"><span>About</span><textarea name="about" maxlength="600"${editable ? "" : " disabled"}>${esc(p.about || "")}</textarea></label>
+      <p class="by">Signs in as <b>${esc(p.email)}</b>${p.joined ? ` · joined ${dateLabel(p.joined)}` : ""}. The email can't be changed here because it's how they sign in.</p>
+      <div class="msg" hidden></div>
+      ${editable ? '<div class="actions" style="display:flex;justify-content:flex-end"><button class="btn btn-primary">Save profile</button></div>' : ""}</form>`;
+  }
+  // email: null for your own profile, or the address of the person being edited (needs people.manage).
+  function wireProfile(root, p, email, onSaved) {
+    const form = root.querySelector(".profile-form"), msg = form.querySelector(".msg"), pic = form.querySelector(".pf-pic");
+    let photo; // undefined = unchanged
+    const show = (m, ok) => { msg.className = `msg ${ok ? "msg-ok" : "msg-err"}`; msg.textContent = m; msg.hidden = !m; };
+    const input = form.querySelector("[data-photo]");
+    if (input) input.onchange = async () => {
+      const file = input.files[0]; if (!file) return;
+      try { photo = await readPhoto(file); pic.innerHTML = `<img class="av" src="${photo}" alt="" style="width:88px;height:88px">`; show(""); } catch (x) { show(x.message); }
+    };
+    const rm = form.querySelector("[data-nophoto]");
+    if (rm) rm.onclick = () => { photo = ""; pic.innerHTML = `<span class="av" style="width:88px;height:88px;font-size:35px">${esc(initialsOf(p.email))}</span>`; };
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      const body = Object.fromEntries(["name", "title", "department", "phone", "location", "about"].map((k) => [k, form.elements[k].value]));
+      if (photo !== undefined) body.photo = photo;
+      if (email) body.email = email;
+      const b = form.querySelector("button.btn-primary"); b.disabled = true;
+      try { await api("profile-save", body); show("Saved.", true); await onSaved(); } catch (x) { show(x.message); } finally { b.disabled = false; }
+    };
+  }
+
+  // ---------- Settings -> People ----------
+  async function renderPeople(body, rerender) {
+    const [{ people }, r] = await Promise.all([api("people"), api("roles"), loadPeople()]);
+    const roleName = (id) => (r.roles.find((x) => x.id === id) || {}).name || id;
+    const manage = can("people.manage");
+    body.innerHTML = `<div class="card"><h2>People</h2><p class="hint">Everyone who has signed in or been sent a setup link. New people get the <b>${esc(roleName(r.default_role))}</b> role${can("roles.view") ? ", which you can change under Roles &amp; permissions" : ""}.</p>
+      <div class="table-wrap"><table><thead><tr><th>Person</th><th>Title</th><th>Role</th><th>Sign-in</th><th>Last seen</th><th>Access</th><th></th></tr></thead><tbody>
+      ${people.map((p) => `<tr><td><span class="who">${avatar(p.email, 32)}<span><b>${esc(p.name || p.email.split("@")[0])}</b><span class="muted sub2">${esc(p.email)}</span></span></span></td>
+        <td>${esc(p.title)}${p.department ? `<span class="muted sub2">${esc(p.department)}</span>` : ""}</td>
+        <td>${manage ? `<select class="inline" data-role="${esc(p.email)}" aria-label="Role">${r.roles.map((x) => `<option value="${esc(x.id)}"${x.id === p.role ? " selected" : ""}>${esc(x.name)}</option>`).join("")}</select>` : esc(roleName(p.role))}</td>
+        <td class="muted">${[p.passkeys ? `${p.passkeys} passkey${p.passkeys > 1 ? "s" : ""}` : "", p.authenticator ? "Authenticator app" : ""].filter(Boolean).join(" · ") || "Emailed code"}</td>
+        <td class="muted">${p.last_seen ? dateLabel(p.last_seen) : "Not yet"}</td>
+        <td>${manage ? `<label class="switch"><input type="checkbox" data-access="${esc(p.email)}"${p.disabled ? "" : " checked"}><span></span>${p.disabled ? "Off" : "On"}</label>` : p.disabled ? '<span class="badge bad">Off</span>' : '<span class="badge good">On</span>'}</td>
+        <td class="row-actions"><button class="btn btn-ghost btn-sm" data-prof="${esc(p.email)}">${manage ? "Edit profile" : "Profile"}</button></td></tr>`).join("")}
+      </tbody></table></div></div>`
+      + (can("people.invite") ? `<div class="card" style="margin-top:16px"><h2>Set up a teammate</h2>
+        <p class="hint">Makes a one-time link for an @agentized.com address. Opening it lets them set up their authenticator app and signs them in. It works once and expires in 24 hours. Send it to them directly.</p>
+        <form id="inviteForm" class="toolbar"><input id="inviteEmail" type="email" placeholder="name@agentized.com" required style="min-width:260px">
+          <select id="inviteRole" class="inline" aria-label="Role">${(manage ? r.roles : r.roles.filter((x) => x.id === r.default_role)).map((x) => `<option value="${esc(x.id)}"${x.id === r.default_role ? " selected" : ""}>${esc(x.name)}</option>`).join("")}</select>
+          <button class="btn btn-primary btn-sm">Make setup link</button></form><div class="msg" id="inviteMsg" hidden></div></div>` : "");
+    const fail = (x) => { alert(x.message); rerender(); };
+    body.querySelectorAll("[data-role]").forEach((sel) => (sel.onchange = () => api("person-update", { email: sel.dataset.role, role: sel.value }).then(rerender, fail)));
+    body.querySelectorAll("[data-access]").forEach((cb) => (cb.onchange = () => {
+      if (!cb.checked && !confirm(`Turn off ${cb.dataset.access}'s access? They're signed out and can't sign in until it's turned back on.`)) { cb.checked = true; return; }
+      api("person-update", { email: cb.dataset.access, disabled: !cb.checked }).then(rerender, fail);
+    }));
+    body.querySelectorAll("[data-prof]").forEach((b) => (b.onclick = () => {
+      const p = people.find((x) => x.email === b.dataset.prof);
+      const bg = modal(`<h2>${esc(p.name || p.email)}</h2>${profileForm(p, manage)}<div class="actions"><span></span><button class="btn btn-ghost" data-x>Close</button></div>`);
+      bg.querySelector("[data-x]").onclick = () => bg.remove();
+      if (manage) wireProfile(bg, p, p.email, async () => { bg.remove(); rerender(); });
+    }));
+    const inv = $("inviteForm");
+    if (inv) inv.onsubmit = async (e) => {
+      e.preventDefault(); const m = $("inviteMsg");
+      try {
+        const res = await api("setup-link", { email: $("inviteEmail").value, role: $("inviteRole").value });
+        m.className = "msg msg-ok"; m.hidden = false;
+        m.innerHTML = `Setup link for <b>${esc(res.email)}</b> (expires ${dateLabel(res.expires)}):<br><input readonly value="${esc(res.url)}" style="width:100%;margin:8px 0;padding:6px 8px;font-size:.8rem"><button type="button" class="btn btn-ghost btn-sm" id="copyLink">Copy link</button>`;
+        $("copyLink").onclick = () => navigator.clipboard.writeText(res.url).then(() => ($("copyLink").textContent = "Copied"));
+      } catch (x) { m.className = "msg msg-err"; m.textContent = x.message; m.hidden = false; }
+    };
+  }
+
+  // ---------- Settings -> Roles & permissions ----------
+  // A role works like a breaker box: a main switch, one breaker per group, and a switch per permission.
+  // Picking a level for a page (No access / View / Edit / Full) sets that page's switches; Advanced shows each one.
+  async function renderRoles(body, rerender) {
+    const r = await api("roles"), manage = can("roles.manage");
+    if (PAGES.settings._role !== undefined) return roleEditor(body, r, rerender);
+    const total = r.groups.reduce((n, g) => n + g.areas.reduce((m, a) => m + a.perms.length, 0), 0);
+    body.innerHTML = `<div class="card"><div class="card-head"><div><h2>Roles</h2><p class="hint" style="margin:0">Each person has one role, set under People. Every role can be changed or deleted, as long as someone can still manage people and roles.</p></div>
+        ${manage ? '<button class="btn btn-primary btn-sm" id="newRole">New role</button>' : ""}</div>
+      <div class="toolbar"><span>New people get</span><select id="defRole" class="inline"${manage ? "" : " disabled"}>${r.roles.map((x) => `<option value="${esc(x.id)}"${x.id === r.default_role ? " selected" : ""}>${esc(x.name)}</option>`).join("")}</select></div>
+      <div class="table-wrap"><table><thead><tr><th>Role</th><th>Allows</th><th class="num">People</th><th>Main switch</th><th></th></tr></thead><tbody>
+      ${r.roles.map((x) => `<tr><td><b>${esc(x.name)}</b><span class="muted sub2">${esc(x.description)}</span></td>
+        <td>${x.all ? "Everything, including new features" : `${x.perms.length} of ${total} switches`}${(x.breakers_off || []).length ? `<span class="muted sub2">${x.breakers_off.length} breaker${x.breakers_off.length > 1 ? "s" : ""} off</span>` : ""}</td>
+        <td class="num">${x.people}</td><td>${x.power === false ? '<span class="badge bad">Off</span>' : '<span class="badge good">On</span>'}</td>
+        <td class="row-actions">${manage ? `<button class="btn btn-ghost btn-sm" data-dup="${esc(x.id)}">Duplicate</button> ` : ""}<button class="btn btn-ghost btn-sm" data-open="${esc(x.id)}">${manage ? "Edit" : "View"}</button></td></tr>`).join("")}
+      </tbody></table></div></div>`;
+    if ($("newRole")) $("newRole").onclick = () => { PAGES.settings._role = null; PAGES.settings._dup = false; rerender(); };
+    body.querySelectorAll("[data-open]").forEach((b) => (b.onclick = () => { PAGES.settings._role = b.dataset.open; PAGES.settings._dup = false; rerender(); }));
+    body.querySelectorAll("[data-dup]").forEach((b) => (b.onclick = () => { PAGES.settings._role = b.dataset.dup; PAGES.settings._dup = true; rerender(); }));
+    $("defRole").onchange = (e) => api("role-default", { role: e.target.value }).then(rerender, (x) => { alert(x.message); rerender(); });
+  }
+  function roleEditor(body, r, rerender) {
+    const manage = can("roles.manage"), dup = PAGES.settings._dup, src = r.roles.find((x) => x.id === PAGES.settings._role) || null;
+    const d = { id: src && !dup ? src.id : undefined, name: src ? (dup ? `${src.name} (copy)` : src.name) : "", description: src ? src.description || "" : "",
+      all: Boolean(src && src.all), power: src ? src.power !== false : true, perms: new Set(src ? src.perms : []), off: new Set(src ? src.breakers_off || [] : []) };
+    let advanced = false;
+    const tierName = Object.fromEntries(r.tiers.map((t) => [t.level, t.name]));
+    const key = (a, p) => `${a.id}.${p.id}`;
+    const has = (k) => d.all || d.perms.has(k);
+    const levelsOf = (a) => [0, ...new Set(a.perms.map((p) => p.tier))].sort();
+    const levelOf = (a) => { for (const L of levelsOf(a)) if (a.perms.every((p) => has(key(a, p)) === p.tier <= L)) return L; return -1; };
+    const setLevel = (a, L) => a.perms.forEach((p) => (p.tier <= L ? d.perms.add(key(a, p)) : d.perms.delete(key(a, p))));
+    const dis = manage ? "" : " disabled";
+    body.innerHTML = `<p style="margin:0 0 12px"><button class="link-btn" id="backRoles">← All roles</button></p>
+      <div class="card"><h2 style="margin-bottom:12px">${d.id ? esc(d.name) : "New role"}</h2>
+        <div class="form-2"><label class="field"><span>Role name *</span><input id="rName" maxlength="60" value="${esc(d.name)}"${dis}></label>
+        <label class="field"><span>Description</span><input id="rDesc" maxlength="300" value="${esc(d.description)}"${dis}></label></div>
+        <div class="mains">
+          <div><label class="switch"><input type="checkbox" id="rPower"${d.power ? " checked" : ""}${dis}><span></span><b>Main switch</b></label>
+            <p class="hint">Off cuts every switch below for everyone with this role, without forgetting how they're set.</p></div>
+          <div><label class="switch"><input type="checkbox" id="rAll"${d.all ? " checked" : ""}${dis}><span></span><b>Everything</b></label>
+            <p class="hint">Allows every permission, including ones for features added later. Breakers below still apply.</p></div>
+        </div></div>
+      <div class="card-head" style="margin:20px 0 10px;flex-wrap:wrap"><div><h2 style="font-size:16px">Breaker panel</h2><p class="hint" style="margin:0">Each group has a breaker. Pick a level for each page, or turn on Advanced to flip single switches.</p></div>
+        <span style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><span class="muted">Set every page to</span><span class="seg">${r.tiers.map((t) => `<button type="button" data-all="${t.level}"${dis}>${esc(t.name)}</button>`).join("")}</span>
+        <label class="switch"><input type="checkbox" id="rAdv"><span></span>Advanced</label></span></div>
+      <div id="panel"></div>
+      <div class="msg msg-err" id="rErr" hidden></div>
+      <div class="role-foot">${d.id && manage ? '<button class="btn btn-ghost" id="rDel">Delete role</button>' : "<span></span>"}
+        <span style="display:flex;gap:8px"><button class="btn btn-ghost" id="rCancel">${manage ? "Cancel" : "Back"}</button>${manage ? '<button class="btn btn-primary" id="rSave">Save role</button>' : ""}</span></div>`;
+    const draw = () => {
+      $("panel").className = `panel${d.power ? "" : " cut"}`;
+      $("panel").innerHTML = r.groups.map((g) => {
+        const ks = g.areas.flatMap((a) => a.perms.map((p) => key(a, p))), on = ks.filter(has).length, off = d.off.has(g.id);
+        return `<section class="breaker${off ? " tripped" : ""}"><header><div><b>${esc(g.name)}</b><span class="muted">${off ? "Breaker off" : `${on} of ${ks.length} on`}</span></div>
+          <label class="switch" title="${esc(g.name)} breaker"><input type="checkbox" data-brk="${esc(g.id)}"${off ? "" : " checked"}${dis}><span></span></label></header>
+          ${g.areas.map((a) => { const L = levelOf(a);
+            return `<div class="circuit"><div class="c-row"><span>${esc(a.name)}</span><span class="seg">${levelsOf(a).map((l) => `<button type="button" data-lv="${esc(a.id)}:${l}" class="${L === l ? "on" : ""}"${d.all || !manage ? " disabled" : ""}>${esc(tierName[l])}</button>`).join("")}${L === -1 ? '<span class="custom">Custom</span>' : ""}</span></div>
+              ${advanced ? `<div class="c-sw">${a.perms.map((p) => `<label class="switch sm"><input type="checkbox" data-pm="${esc(key(a, p))}"${has(key(a, p)) ? " checked" : ""}${d.all || !manage ? " disabled" : ""}><span></span>${esc(p.name)}</label>`).join("")}</div>` : ""}</div>`; }).join("")}
+        </section>`;
+      }).join("");
+    };
+    draw();
+    const areas = r.groups.flatMap((g) => g.areas);
+    $("panel").onclick = (e) => { const b = e.target.closest("[data-lv]"); if (!b || b.disabled) return; const [id, l] = b.dataset.lv.split(":"); setLevel(areas.find((a) => a.id === id), Number(l)); draw(); };
+    $("panel").onchange = (e) => {
+      const t = e.target;
+      if (t.dataset.brk) { t.checked ? d.off.delete(t.dataset.brk) : d.off.add(t.dataset.brk); draw(); }
+      if (t.dataset.pm) { t.checked ? d.perms.add(t.dataset.pm) : d.perms.delete(t.dataset.pm); draw(); }
+    };
+    body.querySelectorAll("[data-all]").forEach((b) => (b.onclick = () => { if (d.all) return; areas.forEach((a) => setLevel(a, Math.min(Number(b.dataset.all), Math.max(...levelsOf(a))))); draw(); }));
+    $("rPower").onchange = (e) => { d.power = e.target.checked; draw(); };
+    $("rAll").onchange = (e) => { d.all = e.target.checked; draw(); };
+    $("rAdv").onchange = (e) => { advanced = e.target.checked; draw(); };
+    const back = () => { PAGES.settings._role = undefined; rerender(); };
+    $("backRoles").onclick = back; $("rCancel").onclick = back;
+    const err = (m) => { $("rErr").textContent = m; $("rErr").hidden = !m; if (m) $("rErr").scrollIntoView({ block: "center" }); };
+    if ($("rSave")) $("rSave").onclick = async () => {
+      err(""); $("rSave").disabled = true;
+      try {
+        await api("role-save", { role: { id: d.id, name: $("rName").value, description: $("rDesc").value, all: d.all, power: d.power, perms: [...d.perms], breakers_off: [...d.off] } });
+        const me = await api("me"); PERMS = new Set(me.perms); back();
+      } catch (x) { err(x.message); } finally { if ($("rSave")) $("rSave").disabled = false; }
+    };
+    if ($("rDel")) $("rDel").onclick = () => {
+      const others = r.roles.filter((x) => x.id !== d.id), count = src.people;
+      const bg = modal(`<h2>Delete ${esc(src.name)}?</h2><div class="msg msg-err" hidden></div>
+        ${count ? `<label class="field"><span>Move its ${count} ${count === 1 ? "person" : "people"} to</span><select id="moveTo">${others.map((x) => `<option value="${esc(x.id)}"${x.id === r.default_role ? " selected" : ""}>${esc(x.name)}</option>`).join("")}</select></label>` : "<p>Nobody has this role.</p>"}
+        <div class="actions"><button class="btn btn-ghost" data-x>Cancel</button><button class="btn btn-primary" data-go>Delete role</button></div>`);
+      bg.querySelector("[data-x]").onclick = () => bg.remove();
+      bg.querySelector("[data-go]").onclick = async () => {
+        try { await api("role-delete", { id: d.id, move_to: count ? bg.querySelector("#moveTo").value : undefined }); bg.remove(); back(); }
+        catch (x) { const m = bg.querySelector(".msg"); m.textContent = x.message; m.hidden = false; }
+      };
+    };
+  }
+
+  // ---------- Settings -> Activity ----------
+  async function renderActivity(body) {
+    const [{ activity }] = await Promise.all([api("activity"), loadPeople()]);
+    const people = [...new Set(activity.map((a) => a.by))];
+    body.innerHTML = `<div class="card"><h2>Activity</h2><p class="hint">Every change made in this dashboard, newest first.</p>
+      <div class="toolbar"><select id="actWho" class="inline"><option value="">Everyone (${activity.length})</option>${people.map((e) => `<option value="${esc(e)}">${esc(nameOf(e))}</option>`).join("")}</select>
+      <input id="actQ" placeholder="Search what changed"></div><div class="table-wrap" id="actT"></div></div>`;
+    const draw = () => {
+      const w = $("actWho").value, q = $("actQ").value.toLowerCase();
+      const rows = activity.filter((a) => (!w || a.by === w) && (!q || a.text.toLowerCase().includes(q)));
+      $("actT").innerHTML = rows.length ? `<table><thead><tr><th>When</th><th>Who</th><th>What</th></tr></thead><tbody>${rows.map((a) => `<tr><td style="white-space:nowrap">${dateLabel(a.at)} <span class="muted">${new Date(a.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</span></td><td>${who(a.by)}</td><td>${esc(a.text)}</td></tr>`).join("")}</tbody></table>` : empty("Nothing yet. Changes show up here as people make them.");
+    };
+    $("actWho").onchange = draw; $("actQ").oninput = draw; draw();
+  }
 
   // ---------- navigation ----------
   // Simple 20px outline icons for the nav.
@@ -643,14 +886,23 @@
     settings: '<circle cx="10" cy="10" r="2.5"/><path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M4.7 15.3l1.4-1.4M13.9 6.1l1.4-1.4"/>',
   };
   const NAV = [["", ["overview"]], ["Sales", ["leads", "customers", "outreach"]], ["Finance", ["money"]], ["Marketing", ["articles", "social", "website"]],
-    ["Operations", ["meetings", "agents", "product"]], ["Build", ["mcp", "developer"]], ["", ["settings"]]];
+    ["Operations", ["meetings", "agents", "product"]], ["Build", ["mcp", "developer"]]];
+  // The permission each page needs to show up (null: everyone). Add new pages here.
+  const PAGE_PERM = { overview: "overview.view", leads: "leads.view", customers: "customers.view", outreach: "outreach.view", money: "finance.view", articles: "articles.view",
+    social: "social.view", website: "website.view", meetings: "meetings.view", agents: "agents.view", product: "product.view", mcp: "mcp.view", developer: "devnotes.view",
+    settings: null, account: null, profile: null };
+  const canSee = (id) => !PAGE_PERM[id] || can(PAGE_PERM[id]);
+  const firstPage = () => NAV.flatMap(([, ids]) => ids).find(canSee) || "settings";
   function drawNav(current) {
-    $("nav").innerHTML = NAV.map(([g, ids]) => (g ? `<div class="nav-group">${g}</div>` : `<div class="nav-group" aria-hidden="true"></div>`) + ids.map((id) => `<a href="#${id}" class="${id === current ? "on" : ""}"${id === current ? ' aria-current="page"' : ""}><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">${ICON[id]}</svg>${esc(PAGES[id].title)}${["social", "website"].includes(id) ? '<span class="soon">Soon</span>' : ""}</a>`).join("")).join("");
+    const link = (id) => `<a href="#${id}" class="${id === current ? "on" : ""}"${id === current ? ' aria-current="page"' : ""}><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">${ICON[id]}</svg>${esc(PAGES[id].title)}${["social", "website"].includes(id) ? '<span class="soon">Soon</span>' : ""}</a>`;
+    $("nav").innerHTML = NAV.map(([g, ids]) => [g, ids.filter(canSee)]).filter(([, ids]) => ids.length)
+      .map(([g, ids]) => (g ? `<div class="nav-group">${g}</div>` : `<div class="nav-group" aria-hidden="true"></div>`) + ids.map(link).join("")).join("");
+    $("navBottom").innerHTML = link("settings");
   }
   let routeSeq = 0;
   async function route() {
     if (location.hash === "#account") { PAGES.settings._tab = "security"; history.replaceState(null, "", "#settings"); }
-    const id = PAGES[location.hash.slice(1)] ? location.hash.slice(1) : "overview", page = PAGES[id];
+    const want = location.hash.slice(1), id = PAGES[want] ? want : firstPage(), page = PAGES[id];
     closeMe();
     drawNav(id); $("side").classList.remove("open");
     $("pageTitle").textContent = page.title; $("pageSub").textContent = page.sub || "";
@@ -658,6 +910,7 @@
     const rerender = () => route();
     $("pageActions").querySelectorAll("[data-add]").forEach((b) => (b.onclick = () => editForm(b.dataset.add, null, rerender)));
     const el = $("content"), seq = ++routeSeq; el.innerHTML = `<div class="muted">Loading…</div>`;
+    if (!canSee(id)) { $("pageActions").innerHTML = ""; el.innerHTML = empty("Your role doesn't include this page. Ask an admin if you need it."); return; }
     // If another page was opened while this one loaded, drop this one's result.
     try { await page.render(el, rerender); if (seq === routeSeq) { labelCells(el); paginate(el); } }
     catch (x) { if (seq === routeSeq && x.message !== "Sign in first.") el.innerHTML = `<div class="msg msg-err">${esc(x.message)}</div>`; }
@@ -705,9 +958,10 @@
   async function boot() {
     try {
       const me = await api("me");
-      schema = (await api("schema")).collections;
+      PERMS = new Set(me.perms);
+      [schema] = await Promise.all([api("schema").then((x) => x.collections), loadPeople()]);
       $("signin").hidden = true; $("app").hidden = false;
-      $("who").textContent = me.email; $("initials").textContent = me.email.slice(0, 2).toUpperCase();
+      drawMe(me);
       route();
       if (!me.authenticator && !me.passkeys.length && !sessionStorage.getItem("totpAsked")) { sessionStorage.setItem("totpAsked", "1"); location.hash = "#account"; }
     } catch (x) { if (x.message !== "Sign in first.") showSignin(); }

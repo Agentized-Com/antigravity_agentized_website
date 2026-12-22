@@ -1,5 +1,6 @@
 // /api/admin?op=... (vercel.json rewrites /api/admin/:op here). The admin dashboard's API; see lib/admin.js.
-// Sign-in ops are open (they only accept @agentized.com addresses); everything else needs the session cookie.
+// Sign-in ops are open (they only accept @agentized.com addresses); everything else needs the session cookie,
+// and the person's role must allow the op (lib/permissions.js OP_PERMS; every op below must be listed there).
 // POSTs must be JSON from this same site (Origin check), and nothing here sends CORS headers.
 import {
   selfPasskeyOptions, selfPasskeyVerify, selfTotpFinish, selfTotpStart, setupTotpFinish, setupTotpStart, totpConfirm, totpLogin, totpRemove, totpStart, totpStatus,
@@ -15,6 +16,11 @@ import { AGENT_TOOLS, logCounts, mcpSettings, removeTrustedAgent, setToolEnabled
 import { TOOLS } from "./mcp.js";
 import { DATA_MAP, dataMapCounts } from "../lib/data-map.js";
 import { blobStore, mailer, store } from "../lib/runtime.js";
+import { PERMISSION_GROUPS, TIERS, allowed, requiredPerm } from "../lib/permissions.js";
+import {
+  accessFor, deleteRole, listActivity, listPeople, listRoles, logActivity, presetPerson, profiles, publicPerson, rolesConfig, saveProfile, saveRole,
+  setDefaultRole, updatePerson,
+} from "../lib/roles.js";
 
 const STAGING = "https://antigravityagentizedwebsite-git-staging-wasin23s-projects.vercel.app";
 
@@ -44,9 +50,10 @@ const SIGN_IN = { verify: verifyCode, "passkey-login-verify": passkeyLoginVerify
   "totp-login": totpLogin, "setup-totp-finish": setupTotpFinish, "self-totp-finish": selfTotpFinish,
   "self-passkey-verify": selfPasskeyVerify };
 
-const GET = {
-  me: async (s, ctx) => ({
-    email: s.email, method: s.method, passkeys: await passkeyList(s, ctx), authenticator: await totpStatus(s, ctx), storage: store.backend, table: store.table || null,
+export const GET = {
+  me: async (s, ctx, q, access) => ({
+    email: s.email, method: s.method, profile: publicPerson(access.person),
+    role: access.role ? { id: access.role.id, name: access.role.name } : null, perms: [...access.perms], passkeys: await passkeyList(s, ctx), authenticator: await totpStatus(s, ctx), storage: store.backend, table: store.table || null,
     staging_url: STAGING, live_url: "https://www.agentized.com",
   }),
   schema: async () => ({ collections: COLLECTIONS }),
@@ -72,8 +79,12 @@ const GET = {
   },
   "data-map": async (s, ctx) => ({ map: DATA_MAP, counts: await dataMapCounts(ctx) }),
   "mcp-logs": async (s, ctx, q) => ({ logs: await toolLogs(q.get("tool"), ctx) }),
+  profiles: async (s, ctx) => ({ profiles: await profiles(ctx) }),
+  people: async (s, ctx) => ({ people: await listPeople(ctx) }),
+  roles: async (s, ctx) => ({ ...(await listRoles(ctx)), groups: PERMISSION_GROUPS, tiers: TIERS }),
+  activity: async (s, ctx) => ({ activity: await listActivity(ctx) }),
 };
-const POST = {
+export const POST = {
   save: (s, ctx, b) => saveItem(s, b, ctx),
   delete: (s, ctx, b) => deleteItem(b, ctx),
   "passkey-register-options": (s, ctx) => passkeyRegisterOptions(s, ctx),
@@ -86,10 +97,50 @@ const POST = {
   "integration-clear": (s, ctx, b) => clearIntegration(b, ctx),
   "mcp-toggle": (s, ctx, b) => setToolEnabled(b, { ...ctx, session: s, tools: TOOLS.map((t) => t.name) }),
   "mcp-remove-agent": (s, ctx, b) => removeTrustedAgent(b, ctx),
-  "setup-link": (s, ctx, b) => createSetupLink(b, { ...ctx, by: s.email }),
+  // A setup link can preset the new person's role; anything but the default role needs people.manage.
+  "setup-link": async (s, ctx, b, access) => {
+    const link = await createSetupLink(b, { ...ctx, by: s.email });
+    if (b.role) {
+      const cfg = await rolesConfig(ctx.store);
+      if (b.role !== cfg.default_role && !access.perms.has("people.manage")) throw new AdminError(403, "Only people who can change roles can pick a role other than the default.");
+      await presetPerson(link.email, b.role, ctx);
+    }
+    return link;
+  },
+  "profile-save": (s, ctx, b) => saveProfile(s, b, ctx),
+  "person-update": (s, ctx, b) => updatePerson(s, b, ctx),
+  "role-save": (s, ctx, b) => saveRole(s, b, ctx),
+  "role-delete": (s, ctx, b) => deleteRole(s, b, ctx),
+  "role-default": (s, ctx, b) => setDefaultRole(b, ctx),
   // One page of the Blob -> DynamoDB copy. The page calls it again with `next` until it is null.
   copy: (s, ctx, b) => copyBlobPage({ to: store, from: blobStore, cursor: b.cursor || undefined }),
 };
+
+// One line for the activity log per change. Return null for ops that change nothing worth logging.
+const ONE = { customers: "customer", finance: "income or cost entry", meetings: "meeting", outreach: "campaign", agents: "KPI", devnotes: "developer note", product: "tracker item" };
+function activityText(op, b, r, me) {
+  const col = COLLECTIONS[b.col], one = ONE[b.col] || col?.title.toLowerCase(), label = (item) => (item && col ? String(item[col.fields[0].name] ?? "") : "");
+  switch (op) {
+    case "save": return `${b.id ? "Edited" : "Added"} ${one}: ${label(r)}`;
+    case "delete": return `Deleted ${one}${r.item ? `: ${label(r.item)}` : ""}`;
+    case "passkey-register-verify": return "Added a passkey";
+    case "passkey-remove": return "Removed a passkey";
+    case "totp-confirm": return "Set up an authenticator app";
+    case "totp-remove": return "Removed their authenticator app";
+    case "profile-save": return r.email === me ? "Updated their profile" : `Edited ${r.email}'s profile`;
+    case "integration-save": return `Saved ${b.id} keys`;
+    case "integration-clear": return `Removed ${b.id} keys`;
+    case "mcp-toggle": return `Turned MCP tool ${b.tool} ${b.enabled ? "on" : "off"}`;
+    case "mcp-remove-agent": return `Removed an agent's access (${String(b.id || "").split("/")[0]})`;
+    case "setup-link": return `Made a setup link for ${r.email}${b.role ? ` (role: ${b.role})` : ""}`;
+    case "copy": return b.cursor ? null : "Started copying storage from Vercel Blob to DynamoDB";
+    case "person-update": return b.role !== undefined ? `Changed ${r.email}'s role to ${r.role}` : `Turned ${r.email}'s access ${r.disabled ? "off" : "on"}`;
+    case "role-save": return `${b.role?.id ? "Edited" : "Created"} role ${r.name}`;
+    case "role-delete": return `Deleted role ${b.id}${r.moved ? ` (moved ${r.moved} ${r.moved === 1 ? "person" : "people"} to ${b.move_to})` : ""}`;
+    case "role-default": return `Made ${b.role} the role new people get`;
+    default: return null;
+  }
+}
 
 export default {
   async fetch(request) {
@@ -124,7 +175,15 @@ export default {
       if (!session) return reply({ error: "Sign in first." }, 401);
       const table = request.method === "GET" ? GET : POST;
       if (!table[op]) throw new AdminError(404, "Unknown request.");
-      return reply(await table[op](session, ctx, request.method === "GET" ? url.searchParams : body));
+      const input = request.method === "GET" ? url.searchParams : body;
+      const access = await accessFor(session, ctx);
+      if (!allowed(access.perms, requiredPerm(request.method, op, input, session))) throw new AdminError(403, "Your role doesn't allow this. Ask an admin to change your role.");
+      const result = await table[op](session, ctx, input, access);
+      if (request.method === "POST") {
+        const text = activityText(op, body, result, session.email);
+        if (text) await logActivity(store, { by: session.email, op, text }).catch((e) => console.error("activity log", e));
+      }
+      return reply(result);
     } catch (err) {
       if (err instanceof AdminError) return reply({ error: err.message }, err.status);
       console.error(err);
