@@ -340,6 +340,7 @@
     });
   }
   let MY_EMAIL = "", MY_ROLE = "";
+  let moneyRange = (() => { try { return localStorage.getItem("agz-money-range") || "12"; } catch { return "12"; } })();
   function drawMe(me) {
     MY_EMAIL = me.email; MY_ROLE = me.role ? me.role.id : "";
     $("meBtn").innerHTML = avatar(me.email, 32);
@@ -372,6 +373,38 @@
     });
     labels.forEach((lab, i) => {
       const t = `${lab} · ` + series.map((s) => `${s.name}: ${fmt(s.values[i] || 0)}`).join(" · ");
+      svg += `<g class="col"><line class="cross" x1="${x(i)}" x2="${x(i)}" y1="${T}" y2="${H - B}"/><rect x="${L + i * step}" y="${T}" width="${step}" height="${H - T - B}" fill="transparent" data-tip="${esc(t)}"/></g>`;
+    });
+    return svg + "</svg>";
+  }
+  // Income vs costs: two lines, with the space between them green where income is ahead and translucent red where
+  // costs are ahead (split exactly where the lines cross).
+  const VS_GOOD = "rgba(47,158,98,.22)", VS_BAD = "rgba(179,38,30,.2)";
+  function vsChart(inc, cost, labels, { fmt = (v) => v, height = 220, every = 1 } = {}) {
+    const W = 560, H = height, L = 46, B = 22, T = 10, R = 8, n = labels.length;
+    const nice = niceMax(Math.max(1, ...inc, ...cost));
+    const step = (W - L - R) / n, x = (i) => L + i * step + step / 2, y = (v) => T + (H - T - B) * (1 - (v || 0) / nice);
+    let svg = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img">`;
+    for (let i = 0; i <= 4; i++) {
+      const gy = T + (H - T - B) * (1 - i / 4);
+      svg += `<line class="grid-line" x1="${L}" x2="${W - R}" y1="${gy}" y2="${gy}"/><text x="${L - 6}" y="${gy + 4}" text-anchor="end">${esc(fmt((nice * i) / 4, true))}</text>`;
+    }
+    labels.forEach((lab, i) => { if (i % every === 0) svg += `<text x="${x(i)}" y="${H - 6}" text-anchor="middle">${esc(lab)}</text>`; });
+    const poly = (pts, d) => `<polygon points="${pts.map((p) => p.join(",")).join(" ")}" fill="${d < 0 ? VS_BAD : VS_GOOD}"/>`;
+    for (let i = 0; i < n - 1; i++) {
+      const d0 = inc[i] - cost[i], d1 = inc[i + 1] - cost[i + 1];
+      if (!d0 && !d1) continue;
+      if (d0 * d1 < 0) {
+        const t = d0 / (d0 - d1), m = [x(i) + t * step, y(inc[i] + t * (inc[i + 1] - inc[i]))];
+        svg += poly([[x(i), y(inc[i])], m, [x(i), y(cost[i])]], d0) + poly([m, [x(i + 1), y(inc[i + 1])], [x(i + 1), y(cost[i + 1])]], d1);
+      } else svg += poly([[x(i), y(inc[i])], [x(i + 1), y(inc[i + 1])], [x(i + 1), y(cost[i + 1])], [x(i), y(cost[i])]], d0 || d1);
+    }
+    [[cost, "#EE5F27"], [inc, "#2F5D45"]].forEach(([vals, color]) => {
+      svg += `<polyline points="${vals.map((v, i) => `${x(i)},${y(v)}`).join(" ")}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+      if (n <= 24) vals.forEach((v, i) => (svg += `<circle cx="${x(i)}" cy="${y(v)}" r="4" fill="${color}" stroke="#fff" stroke-width="2"/>`));
+    });
+    labels.forEach((lab, i) => {
+      const t = `${lab} · Income: ${fmt(inc[i])} · Costs: ${fmt(cost[i])} · ${inc[i] >= cost[i] ? "Ahead" : "Behind"}: ${fmt(Math.abs(inc[i] - cost[i]))}`;
       svg += `<g class="col"><line class="cross" x1="${x(i)}" x2="${x(i)}" y1="${T}" y2="${H - B}"/><rect x="${L + i * step}" y="${T}" width="${step}" height="${H - T - B}" fill="transparent" data-tip="${esc(t)}"/></g>`;
     });
     return svg + "</svg>";
@@ -708,13 +741,21 @@
 
     money: { title: "Income & costs", sub: "Cash in and out by month, with margin.", actions: () => addBtn("finance", "Add entry"), async render(el, rerender) {
       const es = (await col("finance")).slice().sort((a, b) => String(b.date).localeCompare(String(a.date)));
-      const months = lastMonths(12), fm = financeByMonth(es, months).filter((x, i, a) => x.income || x.costs || i >= a.length - 6);
-      const series = [{ name: "Income", color: "#2F5D45", values: fm.map((x) => x.income) }, { name: "Fixed costs", color: "#8A9A8F", values: fm.map((x) => x.fixed) }, { name: "Variable costs", color: "#EE5F27", values: fm.map((x) => x.variable) }];
-      el.innerHTML = `<div class="card"><h2>By month</h2>${legend(series)}${es.length ? lineChart(series, fm.map((x) => monthLabel(x.k)), { fmt: shortMoney, height: 220 }) : ""}
+      const RANGES = [["3", "3 months"], ["6", "6 months"], ["12", "12 months"], ["24", "2 years"], ["36", "3 years"], ["all", "All time"]];
+      const first = es.reduce((m, x) => (x.date && String(x.date).slice(0, 7) < m ? String(x.date).slice(0, 7) : m), monthKey(new Date()));
+      const [fy, fmo] = first.split("-").map(Number), now = new Date(), sinceFirst = (now.getFullYear() - fy) * 12 + now.getMonth() + 1 - fmo + 1;
+      const range = RANGES.some((r) => r[0] === moneyRange) ? moneyRange : "12";
+      const months = lastMonths(range === "all" ? Math.max(6, sinceFirst) : Number(range)), fm = financeByMonth(es, months);
+      const every = Math.ceil(fm.length / 12);
+      const keyLegend = `<div class="legend"><span><i style="background:#2F5D45"></i>Income</span><span><i style="background:#EE5F27"></i>Costs</span><span><i style="background:${VS_GOOD}"></i>Income ahead</span><span><i style="background:${VS_BAD}"></i>Costs ahead</span></div>`;
+      el.innerHTML = `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><h2 style="margin:0">Income vs costs</h2>
+          <span class="seg" role="radiogroup" aria-label="Time period">${RANGES.map(([v, t]) => `<button type="button" role="radio" aria-checked="${v === range}" class="${v === range ? "on" : ""}" data-range="${v}">${t}</button>`).join("")}</span></div>
+          ${es.length ? keyLegend + vsChart(fm.map((x) => x.income), fm.map((x) => x.costs), fm.map((x) => monthLabel(x.k)), { fmt: shortMoney, height: 240, every }) : ""}
           <div class="table-wrap" style="margin-top:10px">${es.length ? `<table class="keep"><thead><tr><th>Month</th><th class="num">Income</th><th class="num">Fixed</th><th class="num">Variable</th><th class="num">Total costs</th><th class="num">Margin</th></tr></thead><tbody>
           ${fm.map((x) => `<tr><td>${monthLabel(x.k)}</td><td class="num">${money(x.income)}</td><td class="num">${money(x.fixed)}</td><td class="num">${money(x.variable)}</td><td class="num">${money(x.costs)}</td><td class="num"><b style="color:${x.margin < 0 ? "var(--red)" : "inherit"}">${money(x.margin)}</b></td></tr>`).join("")}</tbody></table>` : empty("No entries yet. Add each payment received and each cost. Set Repeats for ones that come back (a monthly subscription, a retainer), and each repeat counts in its month.")}</div></div>
         <div class="card" style="margin-top:18px"><h2>Entries</h2><div class="table-wrap">${es.length ? `<table><thead><tr><th>Date</th><th>Type</th><th class="num">Amount</th><th>Repeats</th><th>Category</th><th>Customer</th><th>Note</th><th>Added by</th><th></th></tr></thead><tbody>
           ${es.map((x) => `<tr><td>${dateLabel(x.date)}</td><td>${x.kind === "Income" ? '<span class="badge good">Income</span>' : `<span class="badge">${esc(x.kind)}</span>`}</td><td class="num">${money(x.amount)}</td><td class="muted">${esc(repeatLabel(x))}</td><td>${esc(x.category)}</td><td>${esc(x.customer)}</td><td class="muted">${esc(x.note)}</td><td>${whoCell(x)}</td><td class="row-actions">${editBtn("finance", x.id)}</td></tr>`).join("")}</tbody></table>` : empty("Nothing yet.")}</div></div>`;
+      el.querySelectorAll("[data-range]").forEach((b) => (b.onclick = () => { moneyRange = b.dataset.range; try { localStorage.setItem("agz-money-range", moneyRange); } catch {} PAGES.money.render(el, rerender); }));
       wire(el, rerender);
     } },
 
