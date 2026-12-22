@@ -4,7 +4,7 @@
 // POSTs must be JSON from this same site (Origin check), and nothing here sends CORS headers.
 import {
   selfPasskeyOptions, selfPasskeyVerify, selfTotpFinish, selfTotpStart, setupTotpFinish, setupTotpStart, totpConfirm, totpLogin, totpRemove, totpStart, totpStatus,
-  articleDetails, draftDetails, clearIntegration, integrations, saveIntegration,
+  articleDetails, draftDetails, itemImage, saveItemImage, clearIntegration, integrations, saveIntegration,
   AdminError, clearCookie, createSetupLink, setupInfo, setupKeyOk, setupOptions, setupVerify, deleteItem, leads, listCollection, passkeyList, passkeyLoginOptions, passkeyLoginVerify,
   passkeyRegisterOptions, passkeyRegisterVerify, passkeyRemove, saveItem, sendCode, sessionCookie, sessionFor, signOut,
   startSignIn, verifyCode,
@@ -68,6 +68,7 @@ export const GET = {
   list: async (s, ctx, q) => ({ items: await listCollection(q.get("col"), ctx) }),
   "article-details": (s, ctx) => articleDetails(ctx),
   draft: (s, ctx, q) => draftDetails(ctx, q.get("author"), q.get("id")),
+  "item-image": (s, ctx, q) => itemImage(ctx, q.get("col"), q.get("id"), q.get("field")),
   integrations: async (s, ctx) => ({ integrations: await integrations(ctx) }),
   general: async () => ({
     email: { provider: "Nitrosend", configured: Boolean(process.env.NITROSEND_API_KEY), from: process.env.MAIL_FROM || null },
@@ -124,6 +125,7 @@ export const POST = {
   "person-update": (s, ctx, b) => updatePerson(s, b, ctx),
   "log-settings-save": async (s, ctx, b, access) => { const r = await saveSettings(s, b.settings || {}, { ...ctx, perms: access.perms }); forgetLogSettings(); return r; },
   "log-cleanup-now": (s, ctx) => runCleanup(ctx.store, s.email),
+  "item-image-save": (s, ctx, b) => saveItemImage(s, b, ctx),
   "role-save": (s, ctx, b) => saveRole(s, b, ctx),
   "role-delete": (s, ctx, b) => deleteRole(s, b, ctx),
   "role-default": (s, ctx, b) => setDefaultRole(b, ctx),
@@ -148,12 +150,13 @@ async function runCleanup(store, by) {
 }
 
 // One line for the activity log per change. Return null for ops that change nothing worth logging.
-const ONE = { customers: "customer", finance: "income or cost entry", meetings: "meeting", outreach: "campaign", agents: "KPI", devnotes: "developer note", product: "tracker item" };
+const ONE = { customers: "customer", finance: "income or cost entry", meetings: "meeting", outreach: "campaign", agents: "KPI", devnotes: "developer note", product: "tracker item", solutions: "solution" };
 function activityText(op, b, r, me) {
   const col = COLLECTIONS[b.col], one = ONE[b.col] || col?.title.toLowerCase(), label = (item) => (item && col ? String(item[col.fields[0].name] ?? "") : "");
   switch (op) {
     case "save": return `${b.id ? "Edited" : "Added"} ${one}: ${label(r)}`;
     case "delete": return `Deleted ${one}${r.item ? `: ${label(r.item)}` : ""}`;
+    case "item-image-save": return `${b.remove ? "Removed the" : "Uploaded a"} ${(col?.fields.find((f) => f.name === b.field)?.label || "image").replace(/\s*\(.*\)$/, "").toLowerCase()} ${b.remove ? "from" : "for"} ${one}: ${label(r)}`;
     case "passkey-register-verify": return "Added a passkey";
     case "passkey-remove": return "Removed a passkey";
     case "totp-confirm": return "Set up an authenticator app";
@@ -186,7 +189,7 @@ export default traced("Admin dashboard", {
         if (origin && origin !== rp.origin) throw new AdminError(403, "Cross-site request refused.");
         if (!/application\/json/i.test(request.headers.get("content-type") || "")) throw new AdminError(415, "Send JSON.");
         const text = await request.text();
-        if (text.length > 64 * 1024) throw new AdminError(413, "Too large.");
+        if (text.length > (op === "item-image-save" ? 3 * 1024 * 1024 : 64 * 1024)) throw new AdminError(413, "Too large.");
         try { body = JSON.parse(text || "{}"); } catch { throw new AdminError(400, "Send JSON."); }
       } else if (request.method !== "GET") throw new AdminError(405, "Use GET or POST.");
 

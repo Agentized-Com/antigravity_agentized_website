@@ -179,6 +179,25 @@
     return `<p class="by">Added by ${who(a)}${item.created_at ? ` on ${dateLabel(item.created_at)}` : ""}${item.updated_by && item.updated_at && (item.updated_by !== a || item.updated_at !== item.created_at) ? ` · Last edited by ${who(item.updated_by)} on ${dateLabel(item.updated_at)}` : ""}</p>`;
   }
   // Square-crops a picked image to 192px and returns a JPEG data URL (small enough to store with the profile).
+  // Snapshots: at most 1600px wide, as JPEG (PNG kept as PNG when small, so screenshots of text stay sharp).
+  function readImage(file, max = 1600) {
+    return new Promise((res, rej) => {
+      const img = new Image();
+      img.onload = () => {
+        const k = Math.min(1, max / img.width), c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(img.src);
+        const png = file.type === "image/png" ? c.toDataURL("image/png") : null;
+        res(png && png.length < 1.5e6 ? png : c.toDataURL("image/jpeg", 0.85));
+      };
+      img.onerror = () => rej(new Error("That file isn't a picture this browser can open."));
+      img.src = URL.createObjectURL(file);
+    });
+  }
+  const imgCache = {};
+  const itemImg = (name, item, field) => {
+    const k = `${name}|${item.id}|${field}|${item[field]?.at}`;
+    return imgCache[k] || (imgCache[k] = api(`item-image?col=${name}&id=${encodeURIComponent(item.id)}&field=${field}`).then((r) => r.data_url).catch(() => null));
+  };
   function readPhoto(file) {
     return new Promise((res, rej) => {
       const img = new Image();
@@ -250,23 +269,36 @@
     const def = schema[name], canEdit = item ? can(`${name}.edit`) : can(`${name}.add`), canDel = item && can(`${name}.delete`);
     const fields = def.fields.map((f) => {
       const v = item ? item[f.name] ?? "" : "";
+      if (f.type === "image") return `<div class="field"><span>${esc(f.label)}</span><div class="img-field"><div class="img-prev" data-prev="${f.name}">${item && item[f.name] ? '<span class="muted">Loading…</span>' : '<span class="muted">No image yet</span>'}</div>
+        ${canEdit ? `<span style="display:flex;gap:8px;flex-wrap:wrap"><label class="btn btn-ghost btn-sm">Choose image<input type="file" accept="image/*" data-img="${f.name}" hidden></label>${item && item[f.name] ? `<button type="button" class="btn btn-ghost btn-sm" data-imgrm="${f.name}">Remove</button>` : ""}</span>` : ""}</div></div>`;
       const input = f.type === "textarea" ? `<textarea name="${f.name}">${esc(v)}</textarea>`
         : f.type === "select" ? `<select name="${f.name}">${f.required ? "" : '<option value=""></option>'}${f.options.map((o) => `<option${o === v ? " selected" : ""}>${esc(o)}</option>`).join("")}</select>`
-        : `<input name="${f.name}" type="${f.type === "number" ? "number" : f.type === "date" ? "date" : "text"}"${f.type === "number" ? ' step="any"' : ""} value="${esc(v)}"${f.required ? " required" : ""}>`;
+        : `<input name="${f.name}" type="${f.type === "number" ? "number" : f.type === "date" ? "date" : f.type === "url" ? "url" : "text"}"${f.type === "url" ? ' placeholder="https://github.com/owner/repo/tree/main/folder"' : ""}"${f.type === "number" ? ' step="any"' : ""} value="${esc(v)}"${f.required ? " required" : ""}>`;
       return `<label class="field"><span>${esc(f.label)}${f.required ? " *" : ""}</span>${input}</label>`;
     }).join("");
     const bg = modal(`<h2>${!item ? "Add" : canEdit ? "Edit" : "View"}: ${esc(def.title)}</h2><div class="msg msg-err" hidden></div><form>${fields}${item ? byLine(item) : ""}
       <div class="actions">${canDel ? '<button type="button" class="btn btn-ghost" data-del>Delete</button>' : "<span></span>"}
       <span style="display:flex;gap:8px"><button type="button" class="btn btn-ghost" data-cancel>${canEdit ? "Cancel" : "Close"}</button>${canEdit ? '<button class="btn btn-primary">Save</button>' : ""}</span></div></form>`);
-    const form = bg.querySelector("form"), box = bg.querySelector(".msg");
+    const form = bg.querySelector("form"), box = bg.querySelector(".msg"), pick = {};
     if (!canEdit) form.querySelectorAll("input, select, textarea").forEach((e) => (e.disabled = true));
+    const show = (field, src) => { const p = form.querySelector(`[data-prev="${field}"]`); if (p) p.innerHTML = src ? `<img src="${src}" alt="">` : '<span class="muted">No image</span>'; };
+    def.fields.filter((f) => f.type === "image").forEach((f) => { if (item && item[f.name]) itemImg(name, item, f.name).then((src) => show(f.name, src)); });
+    form.querySelectorAll("[data-img]").forEach((inp) => (inp.onchange = async () => {
+      const file = inp.files[0]; if (!file) return;
+      try { pick[inp.dataset.img] = await readImage(file); show(inp.dataset.img, pick[inp.dataset.img]); } catch (x) { box.textContent = x.message; box.hidden = false; }
+    }));
+    form.querySelectorAll("[data-imgrm]").forEach((b) => (b.onclick = () => { pick[b.dataset.imgrm] = "remove"; show(b.dataset.imgrm, null); b.remove(); }));
     bg.querySelector("[data-cancel]").onclick = () => bg.remove();
     const del = bg.querySelector("[data-del]");
     if (del) del.onclick = async () => { if (!confirm("Delete this entry?")) return; await api("delete", { col: name, id: item.id }); bg.remove(); cache[name] = null; onSaved(); };
     form.onsubmit = async (e) => {
       e.preventDefault(); box.hidden = true;
-      const data = {}; def.fields.forEach((f) => { const v = form.elements[f.name].value; if (v !== "") data[f.name] = f.type === "number" ? Number(v) : v; });
-      try { await api("save", { col: name, id: item && item.id, item: data }); bg.remove(); cache[name] = null; onSaved(); }
+      const data = {}; def.fields.forEach((f) => { if (f.type === "image") return; const v = form.elements[f.name].value; if (v !== "") data[f.name] = f.type === "number" ? Number(v) : v; });
+      try {
+        const rec = await api("save", { col: name, id: item && item.id, item: data });
+        for (const [field, v] of Object.entries(pick)) await api("item-image-save", v === "remove" ? { col: name, id: rec.id, field, remove: true } : { col: name, id: rec.id, field, data_url: v });
+        bg.remove(); cache[name] = null; onSaved();
+      }
       catch (x) { box.textContent = x.message; box.hidden = false; }
     };
   }
@@ -708,6 +740,37 @@
       $("pf").onchange = draw; draw(); wire(el, rerender);
     } },
 
+    solutions: { title: "Solutions", sub: "Templates for solutions we've built: what each solves, where the code is and how to use it.", actions: () => addBtn("solutions", "Add solution"), async render(el, rerender) {
+      const all = (await col("solutions")).slice().sort((a, b) => String(b.updated_at).localeCompare(String(a.updated_at)));
+      const tagsOf = (s) => String(s.tags || "").split(",").map((t) => t.trim()).filter(Boolean);
+      const tags = [...new Set(all.flatMap(tagsOf))].sort();
+      const st = PAGES.solutions._f || (PAGES.solutions._f = { q: "", tag: "" });
+      // "owner/repo › folder" from a GitHub link, so the card says where the code is.
+      const gh = (u) => { const m = /github\.com\/([^/]+)\/([^/#?]+)(?:\/(?:tree|blob)\/[^/]+\/?(.*))?/i.exec(u || ""); return m ? `${m[1]}/${m[2]}${m[3] ? ` › ${decodeURIComponent(m[3]).replace(/\/$/, "")}` : ""}` : u; };
+      el.innerHTML = `<div class="toolbar" style="margin-bottom:14px"><input id="solQ" placeholder="Search solutions" value="${esc(st.q)}">${tags.length ? `<select class="inline" id="solT"><option value="">All tags</option>${tags.map((t) => `<option${t === st.tag ? " selected" : ""}>${esc(t)}</option>`).join("")}</select>` : ""}<span class="muted" id="solC"></span></div><div id="solG"></div>`;
+      const draw = () => {
+        const q = st.q.toLowerCase(), rows = all.filter((s) => (!st.tag || tagsOf(s).includes(st.tag)) && (!q || `${s.name} ${s.summary || ""} ${s.setup || ""} ${s.tags || ""} ${s.github || ""}`.toLowerCase().includes(q)));
+        $("solC").textContent = `${rows.length} of ${all.length}`;
+        $("solG").innerHTML = rows.length ? `<div class="sol-grid">${rows.map((s) => `<div class="card sol">
+            <button type="button" class="sol-shot" data-shot="${esc(s.id)}"${s.snapshot ? "" : " disabled"}>${s.snapshot ? '<span class="muted">Loading…</span>' : '<span class="muted">No snapshot</span>'}</button>
+            <h2>${esc(s.name)}</h2>${s.summary ? `<p class="sol-sum">${esc(s.summary)}</p>` : ""}
+            ${tagsOf(s).length ? `<p class="sol-tags">${tagsOf(s).map((t) => `<span>${esc(t)}</span>`).join("")}</p>` : ""}
+            ${s.github ? `<p class="sol-gh"><a href="${esc(s.github)}" target="_blank" rel="noopener">${esc(gh(s.github))}</a></p>` : ""}
+            <div class="sol-foot">${whoCell(s)}<span class="row-actions">${editBtn("solutions", s.id)}</span></div></div>`).join("")}</div>`
+          : empty(all.length ? "No solution matches." : can("solutions.add") ? 'No solutions yet. Use <b>Add solution</b> to submit the first template.' : "No solutions yet.");
+        rows.filter((s) => s.snapshot).forEach((s) => itemImg("solutions", s, "snapshot").then((src) => {
+          const b = el.querySelector(`[data-shot="${CSS.escape(s.id)}"]`); if (b) b.innerHTML = src ? `<img src="${src}" alt="Snapshot of ${esc(s.name)}">` : '<span class="muted">Snapshot missing</span>';
+        }));
+        el.querySelectorAll("[data-shot]").forEach((b) => (b.onclick = () => { const img = b.querySelector("img"); if (!img) return;
+          const m = modal(`<img src="${img.src}" alt="" style="width:100%;display:block"><div class="actions"><span></span><button class="btn btn-ghost" data-x>Close</button></div>`);
+          m.querySelector(".modal").classList.add("modal-wide"); m.querySelector("[data-x]").onclick = () => m.remove(); }));
+        wire($("solG"), rerender);
+      };
+      $("solQ").oninput = (e) => { st.q = e.target.value; draw(); };
+      if ($("solT")) $("solT").onchange = (e) => { st.tag = e.target.value; draw(); };
+      draw();
+    } },
+
     developer: { title: "Developer", sub: "Notes, the staging site and storage.", actions: () => addBtn("devnotes", "Add note"), async render(el, rerender) {
       const [notes, me] = await Promise.all([col("devnotes"), api("me")]);
       const list = notes.slice().sort((a, b) => String(b.updated_at).localeCompare(String(a.updated_at)));
@@ -1132,13 +1195,14 @@
     product: '<path d="M8.5 5.5h8M8.5 10h8M8.5 14.5h8"/><path d="m3.5 5.5 1.2 1.2 2-2.2M3.5 10l1.2 1.2 2-2.2M3.5 14.5l1.2 1.2 2-2.2"/>',
     mcp: '<path d="M7 3v4M13 3v4"/><path d="M5 7h10v3a5 5 0 0 1-10 0z"/><path d="M10 15v2.5"/>',
     developer: '<path d="m7 6-4 4 4 4M13 6l4 4-4 4"/>',
+    solutions: '<rect x="3" y="3" width="6" height="6" rx="1"/><rect x="11" y="3" width="6" height="6" rx="1"/><rect x="3" y="11" width="6" height="6" rx="1"/><path d="M14 11v6M11 14h6"/>',
     settings: '<circle cx="10" cy="10" r="2.5"/><path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M4.7 15.3l1.4-1.4M13.9 6.1l1.4-1.4"/>',
   };
   const NAV = [["", ["overview"]], ["Sales", ["leads", "customers", "outreach"]], ["Finance", ["money"]], ["Marketing", ["articles", "engagement", "social", "website"]],
-    ["Operations", ["meetings", "agents", "product"]], ["Build", ["mcp", "developer"]]];
+    ["Operations", ["meetings", "agents", "product"]], ["Build", ["solutions", "mcp", "developer"]]];
   // The permission each page needs to show up (null: everyone). Add new pages here.
   const PAGE_PERM = { overview: "overview.view", leads: "leads.view", customers: "customers.view", outreach: "outreach.view", money: "finance.view", articles: "articles.view",
-    social: "social.view", engagement: "engagement.view", website: "website.view", meetings: "meetings.view", agents: "agents.view", product: "product.view", mcp: "mcp.view", developer: "devnotes.view",
+    social: "social.view", engagement: "engagement.view", website: "website.view", meetings: "meetings.view", agents: "agents.view", product: "product.view", mcp: "mcp.view", developer: "devnotes.view", solutions: "solutions.view",
     settings: null, account: null, profile: null };
   const canSee = (id) => !PAGE_PERM[id] || can(PAGE_PERM[id]);
   const firstPage = () => NAV.flatMap(([, ids]) => ids).find(canSee) || "settings";

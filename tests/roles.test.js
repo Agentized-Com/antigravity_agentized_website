@@ -216,3 +216,27 @@ test("engagement shows signups and quiz sessions, and the master log records who
   await call(admin, "role-save", { role: { ...vr, perms: vr.perms.filter((p) => p !== "engagement.view") } });
   assert.equal((await call(viewer, "engagement")).status, 403);
 });
+
+test("solutions: templates with a GitHub link and a snapshot, all in the master log and the data map", async () => {
+  const admin = await signIn("cole@agentized.com");
+  assert.equal((await call(admin, "save", { col: "solutions", item: { name: "Bad", github: "not a link" } })).status, 400);
+  const s = (await call(admin, "save", { col: "solutions", item: { name: "Inbox triage agent", summary: "Sorts support email", github: "https://github.com/agentized/solutions/tree/main/inbox-triage", tags: "email, support" } })).json;
+  assert.equal(s.created_by, "cole@agentized.com");
+  const png = "data:image/png;base64," + Buffer.from("fake-png-bytes").toString("base64");
+  const up = await call(admin, "item-image-save", { col: "solutions", id: s.id, field: "snapshot", data_url: png });
+  assert.equal(up.status, 200); assert.equal(up.json.snapshot.type, "image/png");
+  assert.equal((await call(admin, `item-image&col=solutions&id=${s.id}&field=snapshot`)).json.data_url, png);
+  // Editing the text keeps the snapshot.
+  const ed = (await call(admin, "save", { col: "solutions", id: s.id, item: { name: "Inbox triage agent", summary: "Sorts and drafts replies" } })).json;
+  assert.ok(ed.snapshot);
+  const log = (await call(admin, "master-log&days=1&unit=solutions&limit=500")).json.entries;
+  assert.ok(log.some((x) => x.what === "Added solution: Inbox triage agent"));
+  assert.ok(log.some((x) => x.path.startsWith("admin/files/solutions/") && x.what === "Uploaded a snapshot for solution: Inbox triage agent"));
+  const unit = (await call(admin, "data-map")).json.map.children.flatMap((g) => g.children).find((u) => u.id === "solutions");
+  assert.ok(unit.prefixes.includes("admin/files/solutions/"));
+  await call(admin, "delete", { col: "solutions", id: s.id });
+  assert.equal((await call(admin, `item-image&col=solutions&id=${s.id}&field=snapshot`)).json.data_url, null, "deleting removes the snapshot");
+  // A role without the edit switch can't upload.
+  const viewer = await signIn("look2@agentized.com"); await call(viewer, "me");
+  assert.equal((await call(viewer, "item-image-save", { col: "solutions", id: s.id, field: "snapshot", data_url: png })).status, 403);
+});
