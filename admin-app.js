@@ -647,7 +647,7 @@
     } },
 
     engagement: { title: "Engagement", sub: "Who signs up, takes the quiz and fills in forms on the site.", async render(el, rerender) {
-      const days = PAGES.engagement._days || 30, d = await api(`engagement?days=${days}`);
+      const days = PAGES.engagement._days || 30, tab = PAGES.engagement._tab || "site", d = await api(`engagement?days=${days}`);
       const done = d.quiz.filter((s) => s.completed === "Yes"), gave = d.quiz.filter((s) => s.email), forms = d.forms.length + d.readiness.length;
       const pct = (n, of) => (of ? `${Math.round((n / of) * 100)}%` : "–");
       // Last 12 weeks, one point a week (Monday start), whatever the range picked above.
@@ -672,19 +672,20 @@
         ...d.quiz.map((s) => ({ at: s.last_activity, what: s.completed === "Yes" ? "Finished the quiz" : `Quiz, stopped at ${s.last_step || "the start"}`, who: who(s.email, s.name), detail: [s.company, s.rung ? `Rung ${s.rung}` : "", s.booked === "Yes" ? "Clicked Book a call" : ""].filter(Boolean).join(" · ") })),
       ].filter((r) => r.at).sort((a, b) => String(b.at).localeCompare(String(a.at)));
       const t = (iso) => `${dateLabel(iso)} <span class="muted">${new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</span>`;
-      el.innerHTML = `<div class="toolbar" style="margin-bottom:14px"><select class="inline" id="engDays">${[[7, "Last 7 days"], [30, "Last 30 days"], [90, "Last 90 days"], [365, "Last year"]].map(([v, l]) => `<option value="${v}"${v === days ? " selected" : ""}>${l}</option>`).join("")}</select></div>
-        <div class="grid tiles">${tile("Newsletter signups", d.newsletter.length, "Emails typed into Subscribe")}${tile("Quiz started", d.quiz.length, `${gave.length} gave an email (${pct(gave.length, d.quiz.length)})`)}
+      el.innerHTML = `<div class="tabs" role="tablist">${[["site", "Frontend engagement"], ["web", "Vercel Analytics"]].map(([k, l]) => `<button role="tab" class="tab${k === tab ? " on" : ""}" data-etab="${k}">${l}</button>`).join("")}</div>
+        <div class="toolbar" style="margin-bottom:14px"><select class="inline" id="engDays">${[[7, "Last 7 days"], [30, "Last 30 days"], [90, "Last 90 days"], [365, "Last year"]].map(([v, l]) => `<option value="${v}"${v === days ? " selected" : ""}>${l}</option>`).join("")}</select></div>
+        ${tab === "web" ? webCard(d.web, days) : `<div class="grid tiles">${tile("Newsletter signups", d.newsletter.length, "Emails typed into Subscribe")}${tile("Quiz started", d.quiz.length, `${gave.length} gave an email (${pct(gave.length, d.quiz.length)})`)}
           ${tile("Quiz finished", done.length, `${pct(done.length, d.quiz.length)} of those who started`)}${tile("Forms & readiness requests", forms, `${d.forms.length} forms, ${d.readiness.length} readiness`)}</div>
-        ${webCard(d.web, days)}
         <div class="card" style="margin-bottom:18px"><h2>By week</h2><p class="hint">Last 12 weeks.</p>${legend(series)}<div style="max-width:760px">${lineChart(series, weeks.map(label))}</div></div>
         <div class="card" style="margin-bottom:18px"><h2>Recent engagement</h2><p class="hint">Everything visitors did in the range above, newest first. Quiz takers who didn't give an email show as anonymous.</p><div class="table-wrap">${feed.length ? `<table><thead><tr><th>When</th><th>What</th><th>Who</th><th>Detail</th></tr></thead><tbody>
           ${feed.map((r) => `<tr><td style="white-space:nowrap">${t(r.at)}</td><td>${esc(r.what)}</td><td>${r.who}</td><td class="muted">${esc(r.detail || "")}</td></tr>`).join("")}</tbody></table>` : empty("No engagement in this range yet.")}</div></div>
         <div class="grid two"><div class="card"><h2>Quiz funnel</h2><p class="hint">How many quiz sessions reached each step.</p><div class="table-wrap"><table><thead><tr><th>Step</th><th class="num">Sessions</th><th class="num">Of starts</th></tr></thead><tbody>
           ${d.funnel.map((f) => `<tr><td>${esc(STEP[f.step] || f.step)}</td><td class="num">${f.reached}</td><td class="num">${pct(f.reached, starts)}</td></tr>`).join("")}</tbody></table></div></div>
         <div class="card"><h2>Quiz sessions</h2><p class="hint">One row per visitor session.</p><div class="table-wrap">${d.quiz.length ? `<table><thead><tr><th>Started</th><th>Got to</th><th>Who</th><th>Rung</th><th>Booked</th></tr></thead><tbody>
-          ${d.quiz.map((s) => `<tr><td style="white-space:nowrap">${t(s.started)}</td><td>${s.completed === "Yes" ? '<span class="badge good">Finished</span>' : esc(s.last_step || "")}</td><td>${who(s.email, s.name)}</td><td>${esc(s.rung || "")}</td><td>${s.booked === "Yes" ? "Yes" : ""}</td></tr>`).join("")}</tbody></table>` : empty("No quiz sessions in this range.")}</div></div></div>`;
+          ${d.quiz.map((s) => `<tr><td style="white-space:nowrap">${t(s.started)}</td><td>${s.completed === "Yes" ? '<span class="badge good">Finished</span>' : esc(s.last_step || "")}</td><td>${who(s.email, s.name)}</td><td>${esc(s.rung || "")}</td><td>${s.booked === "Yes" ? "Yes" : ""}</td></tr>`).join("")}</tbody></table>` : empty("No quiz sessions in this range.")}</div></div></div>`}`;
       const gi = el.querySelector("[data-goint]"); if (gi) gi.onclick = () => sessionStorage.setItem("stab", "integrations");
       $("engDays").onchange = (e) => { PAGES.engagement._days = Number(e.target.value); rerender(); };
+      el.querySelectorAll("[data-etab]").forEach((x) => (x.onclick = () => { PAGES.engagement._tab = x.dataset.etab; rerender(); }));
     } },
 
     social: { title: "Social media", sub: "Instagram and X engagement and post conversion.", async render(el) {
