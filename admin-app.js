@@ -273,7 +273,7 @@
         ${canEdit ? `<span style="display:flex;gap:8px;flex-wrap:wrap"><label class="btn btn-ghost btn-sm">Choose image<input type="file" accept="image/*" data-img="${f.name}" hidden></label>${item && item[f.name] ? `<button type="button" class="btn btn-ghost btn-sm" data-imgrm="${f.name}">Remove</button>` : ""}</span>` : ""}</div></div>`;
       const input = f.type === "textarea" ? `<textarea name="${f.name}">${esc(v)}</textarea>`
         : f.type === "select" ? `<select name="${f.name}">${f.required ? "" : '<option value=""></option>'}${f.options.map((o) => `<option${o === v ? " selected" : ""}>${esc(o)}</option>`).join("")}</select>`
-        : `<input name="${f.name}" type="${f.type === "number" ? "number" : f.type === "date" ? "date" : f.type === "url" ? "url" : "text"}"${f.type === "url" ? ' placeholder="https://github.com/owner/repo/tree/main/folder"' : ""}"${f.type === "number" ? ' step="any"' : ""} value="${esc(v)}"${f.required ? " required" : ""}>`;
+        : `<input name="${f.name}" type="${f.type === "number" ? "number" : f.type === "date" ? "date" : f.type === "url" ? "url" : "text"}"${f.placeholder ? ` placeholder="${esc(f.placeholder)}"` : ""}"${f.type === "number" ? ' step="any"' : ""} value="${esc(v)}"${f.required ? " required" : ""}>`;
       return `<label class="field"><span>${esc(f.label)}${f.required ? " *" : ""}</span>${input}</label>`;
     }).join("");
     const bg = modal(`<h2>${!item ? "Add" : canEdit ? "Edit" : "View"}: ${esc(def.title)}</h2><div class="msg msg-err" hidden></div><form>${fields}${item ? byLine(item) : ""}
