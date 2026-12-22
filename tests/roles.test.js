@@ -146,3 +146,48 @@ test("the master log records every create, change and delete, with who and how",
   const viewer = await signIn("viewer@agentized.com");
   assert.equal((await call(viewer, "master-log")).status, 403);
 });
+
+test("log settings: buckets, locks, don't-keep and the cleanup", async () => {
+  const admin = await signIn("cole@agentized.com");
+  const ls = (await call(admin, "log-settings")).json;
+  assert.ok(ls.settings.buckets.length >= 3);
+  const every = ls.settings.buckets.flatMap((b) => b.units);
+  assert.equal(new Set(every).size, every.length, "each log type is in exactly one bucket");
+  assert.ok(ls.types.every((t) => every.includes(t.id)), "every log type is in a bucket");
+
+  // Move customers into the short-lived bucket and lock it.
+  const s = structuredClone(ls.settings), noisy = s.buckets.find((b) => b.id === "noisy");
+  s.buckets.forEach((b) => (b.units = b.units.filter((u) => u !== "customers")));
+  noisy.units.push("customers"); noisy.locked = true;
+  const saved = (await call(admin, "log-settings-save", { settings: s })).json;
+  assert.equal(saved.buckets.find((b) => b.id === "noisy").locked_by, "cole@agentized.com");
+  // Locked: can't change its period, move things out, or delete it.
+  const t1 = structuredClone(saved); t1.buckets.find((b) => b.id === "noisy").days = 7;
+  assert.equal((await call(admin, "log-settings-save", { settings: t1 })).status, 423);
+  const t2 = structuredClone(saved); t2.buckets = t2.buckets.filter((b) => b.id !== "noisy");
+  assert.equal((await call(admin, "log-settings-save", { settings: t2 })).status, 423);
+  const t3 = structuredClone(saved); t3.overrides = { customers: 0 };
+  assert.equal((await call(admin, "log-settings-save", { settings: t3 })).status, 423);
+  // Someone with Edit but not Lock can't unlock it.
+  const ed = await signIn("editor@agentized.com");
+  const role = (await call(admin, "role-save", { role: { name: "Log editor", perms: ["logsettings.view", "logsettings.edit"] } })).json;
+  await call(admin, "person-update", { email: "editor@agentized.com", role: role.id });
+  const t4 = structuredClone(saved); t4.buckets.find((b) => b.id === "noisy").locked = false;
+  assert.equal((await call(ed, "log-settings-save", { settings: t4 })).status, 403);
+  assert.equal((await call(ed, "log-cleanup-now", {})).status, 403);
+
+  // Unlock, set customers to "Don't keep": new customer saves aren't logged, and old entries are cleaned up.
+  const t5 = structuredClone(saved); t5.buckets.find((b) => b.id === "noisy").locked = false; t5.overrides = { customers: 0 };
+  assert.equal((await call(admin, "log-settings-save", { settings: t5 })).status, 200);
+  const before = (await call(admin, "master-log&days=1&unit=customers")).json.total;
+  assert.ok(before > 0);
+  await call(admin, "save", { col: "customers", item: { name: "Quiet Co", offer: "Starter Fix", status: "In delivery", start: "2026-12-01" } });
+  assert.equal((await call(admin, "master-log&days=1&unit=customers")).json.total, before, "not logged while set to Don't keep");
+  const run = (await call(admin, "log-cleanup-now", {})).json;
+  assert.ok(run.removed >= before);
+  assert.equal((await call(admin, "master-log&days=1&unit=customers")).json.total, 0);
+  assert.ok((await call(admin, "master-log&days=1&unit=people")).json.total > 0, "other types are kept");
+  // The nightly endpoint needs no session, and runs at most once an hour.
+  const res = await api.default.fetch(new Request(`${SITE}/api/admin?op=log-cleanup`));
+  assert.equal((await res.json()).skipped, "Ran less than an hour ago.");
+});

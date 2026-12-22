@@ -399,6 +399,9 @@
       "permanent": true
     }
   ],
+  "crons": [
+    { "path": "/api/admin/log-cleanup", "schedule": "30 8 * * *" }
+  ],
   "functions": {
     "api/article-page.js": {
       "includeFiles": "consulting.html"

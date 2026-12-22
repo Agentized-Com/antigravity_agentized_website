@@ -213,7 +213,7 @@ td .muted, .muted { color: var(--faint); }
 .tabs { display: flex; gap: 4px; overflow-x: auto; margin: -6px 0 16px; border-bottom: 1px solid var(--line); scrollbar-width: thin; }
 .tab { flex: none; position: relative; display: inline-flex; align-items: center; gap: 8px; padding: 10px 12px 12px; border: 0; background: none; font-size: 14px; color: var(--faint); cursor: pointer; white-space: nowrap; }
 .tab:hover { color: var(--ink); }
-.tab:hover::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 0; height: 3px; border-radius: 2px; background: var(--line-2); }
+@media (hover: hover) { .tab:hover::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 0; height: 3px; border-radius: 2px; background: var(--line-2); } }
 .tab.on { color: var(--ink); font-weight: 600; }
 .tab.on::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 0; height: 3px; border-radius: 2px; background: var(--green); }
 .tab .dot { width: 8px; height: 8px; border-radius: 50%; background: #B9B9B9; }
@@ -361,3 +361,41 @@ code.path { font-size: 12px; color: var(--faint); background: none; padding: 0; 
 #mlT td:first-child { box-shadow: inset 3px 0 0 var(--c); }
 .seg button.on:hover:not(:disabled) { background: var(--green); }
 .seg button.on[data-lv$=":0"]:hover:not(:disabled) { background: #E0E0E0; }
+/* Settings → Log settings: buckets you drag log types between */
+.buckets { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; align-items: start; }
+.bucket { background: #fff; border-radius: 8px; box-shadow: var(--shadow); overflow: hidden; transition: box-shadow .12s; }
+.bucket header { padding: 12px 14px; background: #F5F5F5; border-bottom: 1px solid var(--line); display: grid; gap: 8px; }
+.bucket.locked header { background: #F0F0F0; }
+.bucket.over { box-shadow: 0 0 0 2px var(--green), var(--shadow); }
+.bucket.over .b-zone { background: #EEF6F1; }
+.b-title { display: flex; align-items: center; gap: 6px; }
+.b-title b { flex: 1; font-size: 15px; }
+.b-name { flex: 1; min-width: 0; font: 600 15px var(--sans); border: 1px solid transparent; border-radius: 4px; padding: 3px 6px; margin-left: -7px; background: transparent; }
+.b-name:hover { border-color: var(--line-2); background: #fff; }
+.b-name:focus { outline: none; border-color: var(--line-2); border-bottom: 2px solid var(--green); background: #fff; }
+.icon-lock, .icon-del { display: inline-grid; place-items: center; width: 30px; height: 30px; border: 1px solid transparent; border-radius: 4px; background: none; color: var(--faint); cursor: pointer; font-size: 18px; line-height: 1; }
+.icon-lock:hover:not(:disabled), .icon-del:hover { background: #fff; border-color: var(--line-2); color: var(--ink); }
+.icon-lock.on { color: var(--orange-deep); background: #FFF4EC; border-color: #FDCFB4; }
+.icon-lock:disabled { cursor: default; opacity: .7; }
+.b-keep { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--faint); }
+.b-meta { font-size: 12px; color: var(--faint); display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
+.b-def { color: var(--green); font-weight: 600; }
+.b-meta .link-btn { font-size: 12px; }
+.b-lockline { display: inline-flex; align-items: center; gap: 4px; color: var(--orange-deep); font-weight: 600; }
+.b-lockline svg { width: 12px; height: 12px; }
+.warn-t { color: var(--amber); font-weight: 600; }
+.b-zone { padding: 8px; display: grid; gap: 6px; min-height: 64px; transition: background .12s; }
+.b-empty { border: 1px dashed var(--line-2); border-radius: 4px; padding: 16px; text-align: center; color: var(--faint); font-size: 13px; }
+.ltype { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; border: 1px solid var(--line); border-left: 3px solid var(--c); border-radius: 4px; background: #fff; }
+.ltype[draggable] { cursor: grab; }
+.ltype[draggable]:hover { border-color: #C7C7C7; border-left-color: var(--c); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+.ltype.dragging { opacity: .45; }
+.grip { color: #BDBDBD; font-size: 12px; letter-spacing: -2px; padding-top: 2px; user-select: none; }
+.lt-main { flex: 1; min-width: 0; }
+.lt-name { font-size: 14px; }
+.lt-name .muted { font-size: 12px; }
+.lt-row { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 4px; }
+.lt-row select.inline { min-height: 28px; padding: 2px 6px; font-size: 13px; }
+.lt-stat { font-size: 12px; }
+.saved { margin-left: 8px; padding: 1px 8px; border-radius: 4px; border: 1px solid #9FD89F; background: #F1FAF1; font-size: 12px; }
+@media (hover: hover) and (pointer: fine) { .ltype .mv { display: none; } .ltype:hover .mv, .ltype:focus-within .mv { display: inline-block; } }

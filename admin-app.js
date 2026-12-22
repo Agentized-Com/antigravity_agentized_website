@@ -456,10 +456,11 @@
     settings: { title: "Settings", sub: "General setup, integration keys, email and security.", async render(el, rerender) {
       if (sessionStorage.getItem("stab")) { PAGES.settings._tab = sessionStorage.getItem("stab"); sessionStorage.removeItem("stab"); }
       const tabs = [["general", "General", "general.view"], ["map", "Data map", "datamap.view"], ["integrations", "Integrations", "integrations.view"], ["email", "Email", "email.view"],
-        ["people", "People", "people.view"], ["roles", "Roles & permissions", "roles.view"], ["activity", "Activity", "activity.view"], ["security", "Sign-in & security", null]].filter(([, , p]) => !p || can(p));
+        ["people", "People", "people.view"], ["roles", "Roles & permissions", "roles.view"], ["activity", "Activity", "activity.view"], ["logs", "Log settings", "logsettings.view"], ["security", "Sign-in & security", null]].filter(([, , p]) => !p || can(p));
       const cur = tabs.some(([k]) => k === PAGES.settings._tab) ? PAGES.settings._tab : tabs[0][0];
       el.innerHTML = `<div class="tabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" class="tab${k === cur ? " on" : ""}" data-stab="${k}">${l}</button>`).join("")}</div><div id="stabBody"><div class="muted">Loading…</div></div>`;
       el.querySelectorAll("[data-stab]").forEach((b) => (b.onclick = () => { PAGES.settings._tab = b.dataset.stab; PAGES.settings._role = undefined; rerender(); }));
+      const onTab = el.querySelector(".tab.on"); if (onTab) onTab.parentElement.scrollLeft = onTab.offsetLeft - 16;
       const body = $("stabBody"), row = (k, v) => `<tr><td class="muted" style="width:220px">${k}</td><td>${v}</td></tr>`;
       if (cur === "general" || cur === "email") {
         const [g, me] = await Promise.all([api("general"), api("me")]);
@@ -600,6 +601,8 @@
         await renderRoles(body, rerender);
       } else if (cur === "activity") {
         await renderActivity(body);
+      } else if (cur === "logs") {
+        await renderLogSettings(body, rerender);
       } else {
         await PAGES.account.render(body, rerender);
         body.insertAdjacentHTML("beforeend", `<div class="card" style="margin-top:16px"><h2>How sign-in works</h2><table><tbody>${row("Who can sign in", "Only @agentized.com addresses")}${row("Sign-in methods", "Passkey, authenticator app, or emailed code (backup)")}${row("Sessions", "12 hours, then sign in again")}${row("New teammates", "One-time setup links, valid 24 hours")}</tbody></table></div>`);
@@ -924,6 +927,96 @@
       $("actT").innerHTML = rows.length ? `<table><thead><tr><th>When</th><th>Who</th><th>What</th></tr></thead><tbody>${rows.map((a) => `<tr><td style="white-space:nowrap">${dateLabel(a.at)} <span class="muted">${new Date(a.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</span></td><td>${who(a.by)}</td><td>${esc(a.text)}</td></tr>`).join("")}</tbody></table>` : empty("Nothing yet. Changes show up here as people make them.");
     };
     $("actWho").onchange = draw; $("actQ").oninput = draw; draw();
+  }
+
+  // ---------- Settings -> Log settings ----------
+  // Log types (Data map units) sit in buckets. Drag a type to another bucket (or use its Move to menu); each bucket has a
+  // keep-for period and a lock; a type can override its bucket. Every change saves straight away.
+  const LOCK = (closed) => `<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><rect x="4" y="9" width="12" height="8" rx="1.5"/><path d="${closed ? "M7 9V6.5a3 3 0 0 1 6 0V9" : "M7 9V6.5a3 3 0 0 1 5.8-1.1"}"/></svg>`;
+  async function renderLogSettings(body, rerender) {
+    const d = await api("log-settings");
+    let st = d.settings;
+    const types = Object.fromEntries(d.types.map((t) => [t.id, t]));
+    const dur = (days) => (d.durations.find((x) => x.days === days) || { name: days === null ? "Forever" : `${days} days` }).name;
+    const durOpts = (sel, withDefault) => (withDefault ? `<option value="inherit">Bucket's (${esc(withDefault)})</option>` : "") + d.durations.map((x) => `<option value="${x.days === null ? "null" : x.days}"${sel === x.days ? " selected" : ""}>${esc(x.name)}</option>`).join("");
+    const parseDays = (v) => (v === "null" ? null : Number(v));
+    const edit = can("logsettings.edit"), lock = can("logsettings.lock"), del = can("logsettings.delete");
+    const stat = (u) => d.stats[u] || { total: 0, expired: 0 };
+    const last = d.last_cleanup;
+    const save = async (next) => {
+      try { st = await api("log-settings-save", { settings: next }); draw(); flash("Saved."); }
+      catch (x) { alert(x.message); rerender(); }
+    };
+    const clone = () => JSON.parse(JSON.stringify(st));
+    const flash = (m) => { const el = $("lsSaved"); if (!el) return; el.textContent = m; el.hidden = false; clearTimeout(flash.t); flash.t = setTimeout(() => (el.hidden = true), 1600); };
+    const move = (unit, to) => {
+      const n = clone(), from = n.buckets.find((b) => b.units.includes(unit)), dest = n.buckets.find((b) => b.id === to);
+      if (!dest || from === dest) return;
+      if (from.locked || dest.locked) { alert(`"${(from.locked ? from : dest).name}" is locked. Unlock it first.`); return; }
+      from.units = from.units.filter((u) => u !== unit); dest.units.push(unit); save(n);
+    };
+    function draw() {
+      body.innerHTML = `<div class="card" style="margin-bottom:16px"><div class="card-head"><div><h2>Log settings</h2>
+          <p class="hint" style="margin:0">How long the master log keeps each type of entry. Drag a type into another bucket, or use its <b>Move to</b> menu. A type can keep its bucket's period or have its own. A locked bucket can't be changed until it's unlocked.</p></div>
+          <span style="display:flex;gap:8px;flex-wrap:wrap">${edit ? '<button class="btn btn-ghost btn-sm" id="lsAdd">Add bucket</button>' : ""}${del ? '<button class="btn btn-ghost btn-sm" id="lsRun">Clean up now</button>' : ""}</span></div>
+        <p class="by" style="margin:0">Expired entries are deleted every night (8:30 UTC, live site only). ${last ? `Last cleanup ${dateLabel(last.at)} by ${esc(last.by)}: removed ${last.removed}${last.left ? `, ${last.left} left for the next run` : ""}.` : "No cleanup has run yet."} ${st.updated_at ? `Settings last changed ${dateLabel(st.updated_at)} by ${who(st.updated_by)}.` : ""}
+          <span class="msg-ok saved" id="lsSaved" hidden></span></p></div>
+        <div class="buckets">${st.buckets.map((b) => {
+          const units = b.units.filter((u) => types[u]), total = units.reduce((n, u) => n + stat(u).total, 0), expired = units.reduce((n, u) => n + stat(u).expired, 0);
+          const ro = b.locked || !edit;
+          return `<section class="bucket${b.locked ? " locked" : ""}" data-bucket="${esc(b.id)}">
+            <header>
+              <div class="b-title">${ro ? `<b>${esc(b.name)}</b>` : `<input class="b-name" data-bname="${esc(b.id)}" value="${esc(b.name)}" maxlength="60" aria-label="Bucket name">`}
+                <button type="button" class="icon-lock${b.locked ? " on" : ""}" data-lock="${esc(b.id)}" title="${b.locked ? `Locked${b.locked_by ? ` by ${esc(nameOf(b.locked_by))}` : ""}${b.locked_at ? ` on ${dateLabel(b.locked_at)}` : ""}. ${lock ? "Click to unlock." : ""}` : lock ? "Lock this bucket" : "Unlocked"}"${lock ? "" : " disabled"} aria-label="${b.locked ? "Unlock" : "Lock"} ${esc(b.name)}">${LOCK(b.locked)}</button>
+                ${del && !b.locked && !b.default ? `<button type="button" class="icon-del" data-bdel="${esc(b.id)}" title="Delete bucket" aria-label="Delete ${esc(b.name)}">×</button>` : ""}</div>
+              <label class="b-keep"><span>Keep for</span><select class="inline" data-bdays="${esc(b.id)}"${ro ? " disabled" : ""}>${durOpts(b.days)}</select></label>
+              <div class="b-meta">${units.length} type${units.length === 1 ? "" : "s"} · ${total.toLocaleString("en-US")} entries${expired ? ` · <span class="warn-t">${expired.toLocaleString("en-US")} past their time</span>` : ""}
+                ${b.default ? '<span class="b-def">New log types land here</span>' : edit && !b.locked ? `<button type="button" class="link-btn" data-bdef="${esc(b.id)}">Make default</button>` : ""}
+                ${b.locked ? `<span class="b-lockline">${LOCK(true)} Locked${b.locked_by ? ` by ${esc(nameOf(b.locked_by))}` : ""}</span>` : ""}</div>
+            </header>
+            <div class="b-zone">${units.map((u) => { const t = types[u], o = u in st.overrides ? st.overrides[u] : undefined, sx = stat(u);
+              return `<div class="ltype"${ro ? "" : ` draggable="true"`} data-unit="${esc(u)}" style="--c:${t.color || "#BDBDBD"}">
+                ${ro ? "" : '<span class="grip" aria-hidden="true">⋮⋮</span>'}<div class="lt-main"><div class="lt-name"><i class="sw" style="--c:${t.color || "#BDBDBD"}"></i>${esc(t.name)}<span class="muted"> · ${esc(t.group_name)}</span></div>
+                <div class="lt-row"><select class="inline" data-ov="${esc(u)}"${ro ? " disabled" : ""} aria-label="Keep ${esc(t.name)} for">${durOpts(o, dur(b.days)).replace(o === undefined ? 'value="inherit"' : "\u0000", 'value="inherit" selected')}</select>
+                ${ro ? "" : `<select class="inline mv" data-mv="${esc(u)}" aria-label="Move ${esc(t.name)} to"><option value="">Move to…</option>${st.buckets.filter((x) => x.id !== b.id).map((x) => `<option value="${esc(x.id)}"${x.locked ? " disabled" : ""}>${esc(x.name)}${x.locked ? " (locked)" : ""}</option>`).join("")}</select>`}</div>
+                <div class="lt-stat muted">${sx.total.toLocaleString("en-US")} entries${sx.expired ? ` · <span class="warn-t">${sx.expired} past their time</span>` : ""}${o !== undefined ? ` · own period` : ""}</div></div></div>`; }).join("") || '<div class="b-empty">Drop log types here</div>'}</div>
+          </section>`; }).join("")}</div>`;
+      wireLogs();
+    }
+    function wireLogs() {
+      let dragging = null;
+      body.querySelectorAll(".ltype[draggable]").forEach((el) => {
+        el.addEventListener("dragstart", (e) => { dragging = el.dataset.unit; e.dataTransfer.setData("text/plain", dragging); e.dataTransfer.effectAllowed = "move"; el.classList.add("dragging"); });
+        el.addEventListener("dragend", () => { el.classList.remove("dragging"); body.querySelectorAll(".bucket.over").forEach((b) => b.classList.remove("over")); });
+      });
+      body.querySelectorAll(".bucket").forEach((zone) => {
+        const b = st.buckets.find((x) => x.id === zone.dataset.bucket);
+        zone.addEventListener("dragover", (e) => { if (!dragging || b.locked || !edit) return; e.preventDefault(); e.dataTransfer.dropEffect = "move"; zone.classList.add("over"); });
+        zone.addEventListener("dragleave", (e) => { if (!zone.contains(e.relatedTarget)) zone.classList.remove("over"); });
+        zone.addEventListener("drop", (e) => { e.preventDefault(); zone.classList.remove("over"); const u = e.dataTransfer.getData("text/plain") || dragging; dragging = null; if (u) move(u, b.id); });
+      });
+      body.querySelectorAll("[data-mv]").forEach((sel) => (sel.onchange = () => sel.value && move(sel.dataset.mv, sel.value)));
+      body.querySelectorAll("[data-ov]").forEach((sel) => (sel.onchange = () => { const n = clone(); if (sel.value === "inherit") delete n.overrides[sel.dataset.ov]; else n.overrides[sel.dataset.ov] = parseDays(sel.value); save(n); }));
+      body.querySelectorAll("[data-bdays]").forEach((sel) => (sel.onchange = () => { const n = clone(); n.buckets.find((b) => b.id === sel.dataset.bdays).days = parseDays(sel.value); save(n); }));
+      body.querySelectorAll("[data-bname]").forEach((inp) => (inp.onchange = () => { const n = clone(); n.buckets.find((b) => b.id === inp.dataset.bname).name = inp.value; save(n); }));
+      body.querySelectorAll("[data-bdef]").forEach((b) => (b.onclick = () => { const n = clone(); n.buckets.forEach((x) => (x.default = x.id === b.dataset.bdef)); save(n); }));
+      body.querySelectorAll("[data-lock]").forEach((b) => (b.onclick = () => {
+        const n = clone(), bk = n.buckets.find((x) => x.id === b.dataset.lock);
+        if (!bk.locked && !confirm(`Lock "${bk.name}"? Nobody can change its period or move log types in or out until it's unlocked.`)) return;
+        bk.locked = !bk.locked; save(n);
+      }));
+      body.querySelectorAll("[data-bdel]").forEach((b) => (b.onclick = () => {
+        const n = clone(), bk = n.buckets.find((x) => x.id === b.dataset.bdel), def = n.buckets.find((x) => x.default);
+        if (!confirm(`Delete "${bk.name}"? Its ${bk.units.length} log type${bk.units.length === 1 ? "" : "s"} move to "${def.name}".`)) return;
+        def.units.push(...bk.units); n.buckets = n.buckets.filter((x) => x !== bk); save(n);
+      }));
+      if ($("lsAdd")) $("lsAdd").onclick = () => { const n = clone(); n.buckets.push({ name: "New bucket", days: 365, locked: false, units: [] }); save(n).then(() => { const ins = body.querySelectorAll(".b-name"); const last = ins[ins.length - 1]; if (last) { last.focus(); last.select(); } }); };
+      if ($("lsRun")) $("lsRun").onclick = async () => {
+        if (!confirm("Delete every master log entry that's past its keep-for period now?")) return;
+        try { const r = await api("log-cleanup-now", {}); alert(`Removed ${r.removed} entries${r.left ? `; ${r.left} more will go in the next run` : ""}.`); rerender(); } catch (x) { alert(x.message); }
+      };
+    }
+    draw();
   }
 
   // ---------- navigation ----------

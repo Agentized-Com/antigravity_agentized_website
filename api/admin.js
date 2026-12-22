@@ -21,7 +21,8 @@ import {
   accessFor, deleteRole, listActivity, listPeople, listRoles, logActivity, presetPerson, profiles, publicPerson, rolesConfig, saveProfile, saveRole,
   setDefaultRole, updatePerson,
 } from "../lib/roles.js";
-import { quiet, readLog, setActor, traced } from "../lib/master-log.js";
+import { forgetLogSettings, quiet, readLog, setActor, traced } from "../lib/master-log.js";
+import { DURATIONS, LogSettingsError, cleanup, loadSettings, logStats, logTypes, saveSettings } from "../lib/log-settings.js";
 
 const STAGING = "https://antigravityagentizedwebsite-git-staging-wasin23s-projects.vercel.app";
 
@@ -84,6 +85,10 @@ export const GET = {
   people: async (s, ctx) => ({ people: await listPeople(ctx) }),
   roles: async (s, ctx) => ({ ...(await listRoles(ctx)), groups: PERMISSION_GROUPS, tiers: TIERS }),
   activity: async (s, ctx) => ({ activity: await listActivity(ctx) }),
+  "log-settings": async (s, ctx) => {
+    const settings = await loadSettings(ctx.store);
+    return { settings, types: logTypes(), durations: DURATIONS, stats: await logStats(ctx.store, settings), last_cleanup: await ctx.store.readRecord("admin/log-cleanup-last.json") };
+  },
   "master-log": (s, ctx, q) => readLog(ctx, { days: Number(q.get("days")) || 7, unit: q.get("unit") || undefined, group: q.get("group") || undefined,
     action: q.get("action") || undefined, before: q.get("before") || undefined, limit: Number(q.get("limit")) || 200 }),
 };
@@ -112,12 +117,21 @@ export const POST = {
   },
   "profile-save": (s, ctx, b) => saveProfile(s, b, ctx),
   "person-update": (s, ctx, b) => updatePerson(s, b, ctx),
+  "log-settings-save": async (s, ctx, b, access) => { const r = await saveSettings(s, b.settings || {}, { ...ctx, perms: access.perms }); forgetLogSettings(); return r; },
+  "log-cleanup-now": (s, ctx) => runCleanup(ctx.store, s.email),
   "role-save": (s, ctx, b) => saveRole(s, b, ctx),
   "role-delete": (s, ctx, b) => deleteRole(s, b, ctx),
   "role-default": (s, ctx, b) => setDefaultRole(b, ctx),
   // One page of the Blob -> DynamoDB copy. The page calls it again with `next` until it is null.
   copy: (s, ctx, b) => copyBlobPage({ to: store, from: blobStore, cursor: b.cursor || undefined }),
 };
+
+// Deletes master-log entries past their keep-for period (lib/log-settings.js).
+async function runCleanup(store, by) {
+  const r = await cleanup(store);
+  await store.writeRecord("admin/log-cleanup-last.json", { at: new Date().toISOString(), by, ...r });
+  return r;
+}
 
 // One line for the activity log per change. Return null for ops that change nothing worth logging.
 const ONE = { customers: "customer", finance: "income or cost entry", meetings: "meeting", outreach: "campaign", agents: "KPI", devnotes: "developer note", product: "tracker item" };
@@ -140,6 +154,8 @@ function activityText(op, b, r, me) {
     case "person-update": return b.role !== undefined ? `Changed ${r.email}'s role to ${r.role}` : `Turned ${r.email}'s access ${r.disabled ? "off" : "on"}`;
     case "role-save": return `${b.role?.id ? "Edited" : "Created"} role ${r.name}`;
     case "role-delete": return `Deleted role ${b.id}${r.moved ? ` (moved ${r.moved} ${r.moved === 1 ? "person" : "people"} to ${b.move_to})` : ""}`;
+    case "log-settings-save": return "Changed log settings";
+    case "log-cleanup-now": return `Ran the master log cleanup (removed ${r.removed}${r.left ? `, ${r.left} left for the next run` : ""})`;
     case "role-default": return `Made ${b.role} the role new people get`;
     default: return null;
   }
@@ -160,6 +176,16 @@ export default traced("Admin dashboard", {
         try { body = JSON.parse(text || "{}"); } catch { throw new AdminError(400, "Send JSON."); }
       } else if (request.method !== "GET") throw new AdminError(405, "Use GET or POST.");
 
+      // Nightly cleanup (vercel.json cron). It only deletes what the log settings say has expired, so it is safe to call;
+      // it runs at most once an hour unless the request carries the CRON_SECRET.
+      if (request.method === "GET" && op === "log-cleanup") {
+        const secret = process.env.CRON_SECRET, authed = secret && request.headers.get("authorization") === `Bearer ${secret}`;
+        if (secret && !authed) throw new AdminError(401, "Not allowed.");
+        const last = await store.readRecord("admin/log-cleanup-last.json");
+        if (!authed && last && Date.now() - Date.parse(last.at) < 3600e3) return reply({ ok: true, skipped: "Ran less than an hour ago." });
+        setActor("Nightly cleanup");
+        return reply({ ok: true, ...(await runCleanup(store, "Nightly cleanup")) });
+      }
       // Bootstrap: make a setup link with the ADMIN_SETUP_KEY secret (header x-admin-setup-key), no session needed.
       if (request.method === "POST" && op === "setup-link" && request.headers.get("x-admin-setup-key")) {
         if (!setupKeyOk(request.headers.get("x-admin-setup-key"))) throw new AdminError(403, "Wrong setup key.");
@@ -191,7 +217,7 @@ export default traced("Admin dashboard", {
       }
       return reply(result);
     } catch (err) {
-      if (err instanceof AdminError) return reply({ error: err.message }, err.status);
+      if (err instanceof AdminError || err instanceof LogSettingsError) return reply({ error: err.message }, err.status);
       console.error(err);
       return reply({ error: err.message ? `Server error: ${err.message}` : "Server error." }, 500);
     }
