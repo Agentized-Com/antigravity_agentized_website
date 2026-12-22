@@ -4,7 +4,7 @@
 // POSTs must be JSON from this same site (Origin check), and nothing here sends CORS headers.
 import {
   selfPasskeyOptions, selfPasskeyVerify, selfTotpFinish, selfTotpStart, setupTotpFinish, setupTotpStart, totpConfirm, totpLogin, totpRemove, totpStart, totpStatus,
-  articleDetails, draftDetails, itemImage, saveItemImage, clearIntegration, integrations, saveIntegration,
+  articleDetails, draftDetails, itemImage, saveItemImage, clearIntegration, lockIntegration, integrations, saveIntegration,
   AdminError, clearCookie, createSetupLink, setupInfo, setupKeyOk, setupOptions, setupVerify, deleteItem, leads, listCollection, passkeyList, passkeyLoginOptions, passkeyLoginVerify,
   passkeyRegisterOptions, passkeyRegisterVerify, passkeyRemove, saveItem, sendCode, sessionCookie, sessionFor, signOut,
   startSignIn, verifyCode,
@@ -114,6 +114,7 @@ export const POST = {
   "totp-remove": (s, ctx) => totpRemove(s, ctx),
   "integration-save": (s, ctx, b) => saveIntegration(s, b, ctx),
   "integration-clear": (s, ctx, b) => clearIntegration(b, ctx),
+  "integration-lock": (s, ctx, b) => lockIntegration(s, b, ctx),
   "mcp-toggle": (s, ctx, b) => setToolEnabled(b, { ...ctx, session: s, tools: TOOLS.map((t) => t.name) }),
   "mcp-remove-agent": (s, ctx, b) => removeTrustedAgent(b, ctx),
   // A setup link can preset the new person's role; anything but the default role needs people.manage.
@@ -169,6 +170,7 @@ function activityText(op, b, r, me) {
     case "profile-save": return r.email === me ? "Updated their profile" : `Edited ${r.email}'s profile`;
     case "integration-save": return `Saved ${b.id} keys`;
     case "integration-clear": return `Removed ${b.id} keys`;
+    case "integration-lock": return `${b.locked ? "Locked" : "Unlocked"} the ${r.name} integration`;
     case "mcp-toggle": return `Turned MCP tool ${b.tool} ${b.enabled ? "on" : "off"}`;
     case "mcp-remove-agent": return `Removed an agent's access (${String(b.id || "").split("/")[0]})`;
     case "setup-link": return `Made a setup link for ${r.email}${b.role ? ` (role: ${b.role})` : ""}`;

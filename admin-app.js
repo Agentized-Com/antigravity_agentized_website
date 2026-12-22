@@ -614,16 +614,22 @@
       } else if (cur === "integrations") {
         const { integrations: list } = await api("integrations");
         const topics = [...new Set(list.map((i) => i.topic))];
-        body.innerHTML = `<p class="hint">Keys are stored on the server and never shown again in full. Saving keys doesn't pull data yet: each one gets hooked up once its keys are in.</p>`
+        body.innerHTML = `<p class="hint">Keys are stored on the server and never shown again in full. Vercel feeds the Engagement page; the others don't pull data yet. A locked integration's keys can't be changed or removed until it's unlocked.</p>`
           + topics.map((t) => `<h3 class="topic">${esc(t)}</h3><div class="grid two">${list.filter((i) => i.topic === t).map((i) => {
-            const any = Object.values(i.values).some(Boolean);
-            return `<div class="card integ"><div class="card-head"><h2>${esc(i.name)}</h2>${i.ready ? '<span class="badge good">Keys saved</span>' : any ? '<span class="badge warn">Missing required</span>' : '<span class="badge">Not set up</span>'}</div>
+            const any = Object.values(i.values).some(Boolean), lockBtn = can("integrations.lock");
+            return `<div class="card integ"><div class="card-head"><h2>${esc(i.name)}</h2><span style="display:flex;align-items:center;gap:10px">${i.ready ? '<span class="badge good">Keys saved</span>' : any ? '<span class="badge warn">Missing required</span>' : '<span class="badge">Not set up</span>'}
+              <button type="button" class="icon-lock${i.locked ? " on" : ""}" data-ilock="${esc(i.id)}" title="${i.locked ? "Locked. Click to unlock" : "Lock"}" aria-label="${i.locked ? `Unlock ${esc(i.name)}` : `Lock ${esc(i.name)}`}"${lockBtn ? "" : " disabled"}>${LOCK(i.locked)}</button></span></div>
               <p style="margin:0 0 6px;font-size:.9rem"><b>Used for:</b> ${esc(i.uses)}</p><p class="hint" style="margin:0 0 12px">${esc(i.needs)} <a href="${esc(i.docs)}" target="_blank" rel="noopener">Docs</a></p>
               <form data-integ="${esc(i.id)}">${i.fields.map((f) => { const v = i.values[f.name];
                 return `<label class="field"><span>${esc(f.label)}${f.required ? " *" : ""}</span><input name="${esc(f.name)}" type="${f.secret ? "password" : "text"}" autocomplete="off" spellcheck="false" ${f.secret ? `placeholder="${v ? `Saved ${esc(v.hint)}. Type to replace` : ""}"` : `value="${esc(v?.value || "")}"`}></label>`; }).join("")}
-              <div class="actions" style="margin-top:4px">${any && can("integrations.clear") ? '<button type="button" class="btn btn-ghost btn-sm" data-clear>Remove keys</button>' : "<span></span>"}${can("integrations.edit") ? '<button class="btn btn-primary btn-sm">Save</button>' : ""}</div>
+              ${i.locked ? `<p class="by">Locked by ${who(i.locked_by)}${i.locked_at ? ` on ${dateLabel(i.locked_at)}` : ""}. Unlock it to change or remove the keys.</p>` : `<div class="actions" style="margin-top:4px">${any && can("integrations.clear") ? '<button type="button" class="btn btn-ghost btn-sm" data-clear>Remove keys</button>' : "<span></span>"}${can("integrations.edit") ? '<button class="btn btn-primary btn-sm">Save</button>' : ""}</div>`}
               <div class="msg" hidden></div>${i.updated_at ? `<p class="by">Last changed ${dateLabel(i.updated_at)} by ${who(i.updated_by)}</p>` : ""}</form></div>`; }).join("")}</div>`).join("");
-        if (!can("integrations.edit")) body.querySelectorAll("form[data-integ] input").forEach((i) => (i.disabled = true));
+        body.querySelectorAll("form[data-integ]").forEach((f) => { if (!can("integrations.edit") || list.find((i) => i.id === f.dataset.integ).locked) f.querySelectorAll("input").forEach((i) => (i.disabled = true)); });
+        body.querySelectorAll("[data-ilock]").forEach((b) => (b.onclick = async () => {
+          const i = list.find((x) => x.id === b.dataset.ilock);
+          if (i.locked && !confirm(`Unlock ${i.name}? Its keys can then be changed or removed.`)) return;
+          try { await api("integration-lock", { id: i.id, locked: !i.locked }); rerender(); } catch (x) { alert(x.message); }
+        }));
         body.querySelectorAll("form[data-integ]").forEach((f) => {
           const id = f.dataset.integ, def = list.find((i) => i.id === id), msg = f.querySelector(".msg");
           f.onsubmit = async (e) => {

@@ -272,3 +272,22 @@ test("engagement reads Vercel Web Analytics with the saved Vercel key", async ()
   const bad = await webAnalytics({ store: st }, { fetchImpl: async () => new Response(JSON.stringify({ error: { message: "Not authorized" } }), { status: 403 }) });
   assert.equal(bad.error, "Not authorized");
 });
+
+test("a locked integration's keys can't be changed or removed until it's unlocked", async () => {
+  const admin = await signIn("cole@agentized.com");
+  assert.equal((await call(admin, "integration-save", { id: "x", values: { api_key: "abc123" } })).status, 200);
+  assert.equal((await call(admin, "integration-lock", { id: "x", locked: true })).status, 200);
+  const x = (await call(admin, "integrations")).json.integrations.find((i) => i.id === "x");
+  assert.equal(x.locked, true); assert.equal(x.locked_by, "cole@agentized.com"); assert.ok(x.ready || Object.values(x.values).some(Boolean), "keys kept");
+  assert.equal((await call(admin, "integration-clear", { id: "x" })).status, 423);
+  assert.equal((await call(admin, "integration-save", { id: "x", values: { api_key: "zzz" } })).status, 423);
+  // Without the lock switch you can't unlock it.
+  const dev = await signIn("devx@agentized.com"); await call(dev, "me");
+  const role = (await call(admin, "role-save", { role: { name: "Keys editor", perms: ["integrations.view", "integrations.edit", "integrations.clear"] } })).json;
+  await call(admin, "person-update", { email: "devx@agentized.com", role: role.id });
+  assert.equal((await call(dev, "integration-lock", { id: "x", locked: false })).status, 403);
+  assert.equal((await call(admin, "integration-lock", { id: "x", locked: false })).status, 200);
+  assert.equal((await call(dev, "integration-clear", { id: "x" })).status, 200);
+  const log = (await call(admin, "master-log&days=1&limit=500")).json.entries;
+  assert.ok(log.some((e) => e.what === "Locked the X (Twitter) integration"));
+});
