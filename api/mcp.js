@@ -165,8 +165,13 @@ const productProps = {
 };
 const accountKey = { type: "string", description: "Account key (agz_…) from agentized.com/admin → Sign-in & security → Agent keys. You act as that person, with their permissions. Keep it private." };
 TOOLS.push(
-  { name: "list_product_tracker", description: "List the Product tracker: everything decided to be done and where it stands, newest first. Needs an account_key whose person can see the Product tracker.",
-    inputSchema: { type: "object", properties: { status: { type: "string", enum: STATUSES, description: "Only items with this status." }, limit: { type: "number", description: "Most items to return (default 50)." } } } },
+  { name: "list_product_tracker", description: "List the Product tracker: everything decided to be done and where it stands, newest first. Filter by status and by a day (date) or range (from/to) to keep the result small. Needs an account_key whose person can see the Product tracker.",
+    inputSchema: { type: "object", properties: { status: { type: "string", enum: STATUSES, description: "Only items with this status." },
+      date: { type: "string", description: "Only items from this one day, YYYY-MM-DD." },
+      from: { type: "string", description: "Only items on or after this day, YYYY-MM-DD. Use with to for a range." },
+      to: { type: "string", description: "Only items on or before this day, YYYY-MM-DD." },
+      date_by: { type: "string", enum: ["added", "decided", "updated"], description: "Which date the date filters use: when it was added (default), its Decided on date, or when it was last changed." },
+      limit: { type: "number", description: "Most items to return (default 50)." } } } },
   { name: "add_product_tracker_item", description: "Add an item to the Product tracker. It shows as added by the account key's person, appears in the dashboard and News feed, and is recorded in the master log. Needs an account_key whose person can add tracker items.",
     inputSchema: { type: "object", properties: { ...productProps, status: { ...productProps.status, description: "Where it stands. Defaults to Decided." } }, required: ["item"] } },
   { name: "update_product_tracker_item", description: "Change a Product tracker item: send its id and only the fields to change. Needs an account_key whose person can edit tracker items.",
@@ -184,7 +189,14 @@ const pick = (a) => Object.fromEntries(Object.keys(productProps).filter((k) => a
 
 const RUN = {
   list_product_tracker: async (a) => {
+    const day = (v, name) => { if (v === undefined || v === "") return ""; if (!/^\d{4}-\d{2}-\d{2}$/.test(String(v))) throw new ApiError(400, `${name} must be a date like 2026-12-22.`); return String(v); };
+    const one = day(a.date, "date"), from = one || day(a.from, "from"), to = one || day(a.to, "to");
+    if (from && to && from > to) throw new ApiError(400, "from is after to.");
+    const by = a.date_by || "added";
+    if (!["added", "decided", "updated"].includes(by)) throw new ApiError(400, "date_by must be added, decided or updated.");
+    const when = (p) => String((by === "decided" ? p.decided : by === "updated" ? p.updated_at || p.created_at : p.created_at || p.decided) || "").slice(0, 10);
     const items = (await listCollection("product", { store })).filter((p) => !a.status || p.status === a.status)
+      .filter((p) => { const d = when(p); return (!from || (d && d >= from)) && (!to || (d && d <= to)); })
       .sort((x, y) => String(y.created_at || y.decided || "").localeCompare(String(x.created_at || x.decided || "")));
     return { items: items.slice(0, Math.min(Math.max(Number(a.limit) || 50, 1), 200)), total: items.length };
   },

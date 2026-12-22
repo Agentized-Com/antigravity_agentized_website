@@ -366,11 +366,20 @@ test("Agent keys: an agent acts as the key's person, with that person's permissi
   const id = added.structuredContent.item.id;
   const upd = await tool("update_product_tracker_item", { id, status: "Live" }, { Authorization: `Bearer ${made.json.key}` });
   assert.equal(upd.structuredContent.item.status, "Live"); assert.equal(upd.structuredContent.item.notes, "Through MCP");
+  // Date filters keep the list small.
+  await tool("add_product_tracker_item", { item: "Old one", decided: "2025-01-05", account_key: made.json.key });
+  const today = new Date().toISOString().slice(0, 10);
+  const byDay = await tool("list_product_tracker", { date: today, account_key: made.json.key });
+  assert.ok(byDay.structuredContent.items.some((p) => p.id === id));
+  const old = await tool("list_product_tracker", { from: "2025-01-01", to: "2025-01-31", date_by: "decided", account_key: made.json.key });
+  assert.deepEqual(old.structuredContent.items.map((p) => p.item), ["Old one"]);
+  assert.equal((await tool("list_product_tracker", { from: "2025-02-01", to: "2025-01-01", account_key: made.json.key })).isError, true);
+  assert.equal((await tool("list_product_tracker", { date: "Jan 5", account_key: made.json.key })).isError, true);
   // The key is never written to the call logs.
   for (const b of await store.list("mcp/logs/")) assert.ok(!JSON.stringify(await store.readRecord(b.pathname)).includes(made.json.key));
   // Removed: it stops working.
   const list = await call(cole, "agent-keys");
-  assert.ok(list.json.keys.some((k) => k.id === made.json.id && k.last_tool === "update_product_tracker_item"));
+  assert.ok(list.json.keys.some((k) => k.id === made.json.id && k.last_tool === "list_product_tracker"));
   await call(cole, "agent-key-remove", { id: made.json.id });
   assert.match((await tool("list_product_tracker", { account_key: made.json.key })).content[0].text, /removed/);
   // Someone whose role can't add tracker items gets a clear no.
