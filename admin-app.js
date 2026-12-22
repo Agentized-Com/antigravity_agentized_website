@@ -426,7 +426,8 @@
           <label class="switch"><input type="checkbox" id="mcpOn"${cur.enabled ? " checked" : ""}><span></span><b>${cur.enabled ? "On" : "Off"}</b></label></div>
           <p style="margin:0 0 12px;max-width:760px">${esc(cur.description)}</p>
           <p class="hint" style="margin:0">Inputs: ${cur.inputs.length ? cur.inputs.map((i) => `<code>${esc(i)}</code>${cur.required.includes(i) ? "*" : ""}`).join(", ") : "none"}${cur.required.length ? " (* required)" : ""}</p>
-          <div class="grid tiles" style="margin:16px 0 0">${tile("Calls, last 24 hours", c.day, "")}${tile("Calls logged", c.total, "Since logging started")}${tile("Last call", c.last ? dateLabel(c.last) : "None", c.last ? new Date(c.last).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : "")}</div></div>
+          ${d.environment !== "production" ? `<p class="hint" style="margin:12px 0 0;max-width:760px">AI agents call the MCP on the live site, and the live site doesn't log calls until the next "push live", so these counts stay at 0 here. The agent counts below come from records the live site already keeps, so they don't match yet.</p>` : ""}
+          <div class="grid tiles" style="margin:16px 0 0">${tile("Calls, last 24 hours", c.day, "")}${tile("Calls logged", c.total, d.environment === "production" ? "Since logging started" : "On this deployment only")}${tile("Last call", c.last ? dateLabel(c.last) : "None", c.last ? new Date(c.last).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : "")}</div></div>
         <div class="card" style="margin-bottom:18px"><h2>Agents with access</h2>${cur.uses_agent
           ? `<p class="hint">Agents an author allowed to publish, edit and delete without asking, by the author they represent. Removing one sends its future requests back to approval by email.</p><div class="table-wrap">${d.agents.length ? `<table><thead><tr><th>Representing</th><th>Agent</th><th>Allowed since</th><th class="num">Posts</th><th class="num">Edits</th><th class="num">Deletes</th><th>Last action</th><th></th></tr></thead><tbody>
             ${d.agents.map((a) => `<tr><td><b>${esc(a.author)}</b></td><td><code>${esc(a.agent.slice(0, 10))}</code></td><td>${a.granted_at ? dateLabel(a.granted_at) : ""}</td><td class="num">${a.posts}</td><td class="num">${a.edits}</td><td class="num">${a.deletes}</td><td class="muted">${a.last_action ? dateLabel(new Date(a.last_action).toISOString()) : ""}</td><td class="row-actions"><button class="btn btn-ghost btn-sm" data-rmagent="${esc(a.id)}">Remove</button></td></tr>`).join("")}</tbody></table>` : empty("No agent has been allowed to act without asking. Every request goes to the author by email.")}</div>`
@@ -459,7 +460,7 @@
     settings: { title: "Settings", sub: "General setup, integration keys, email and security.", async render(el, rerender) {
       if (sessionStorage.getItem("stab")) { PAGES.settings._tab = sessionStorage.getItem("stab"); sessionStorage.removeItem("stab"); }
       const tabs = [["general", "General", "general.view"], ["map", "Data map", "datamap.view"], ["integrations", "Integrations", "integrations.view"], ["email", "Email", "email.view"],
-        ["people", "People", "people.view"], ["roles", "Roles & permissions", "roles.view"], ["activity", "Activity", "activity.view"], ["logs", "Log settings", "logsettings.view"], ["security", "Sign-in & security", null]].filter(([, , p]) => !p || can(p));
+        ["people", "People", "people.view"], ["roles", "Roles & permissions", "roles.view"], ["logs", "Log settings", "logsettings.view"], ["security", "Sign-in & security", null]].filter(([, , p]) => !p || can(p));
       const cur = tabs.some(([k]) => k === PAGES.settings._tab) ? PAGES.settings._tab : tabs[0][0];
       el.innerHTML = `<div class="tabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" class="tab${k === cur ? " on" : ""}" data-stab="${k}">${l}</button>`).join("")}</div><div id="stabBody"><div class="muted">Loading…</div></div>`;
       el.querySelectorAll("[data-stab]").forEach((b) => (b.onclick = () => { PAGES.settings._tab = b.dataset.stab; PAGES.settings._role = undefined; rerender(); }));
@@ -475,7 +476,7 @@
               <p class="hint" style="margin:14px 0 0">The Nitrosend key and sender are set in Vercel (Settings → Environment Variables: <code>NITROSEND_API_KEY</code>, <code>MAIL_FROM</code>), and changes apply to the next deploy. If an address hard-bounces, Nitrosend stops all mail to it until their support lifts it.</p></div>`;
       } else if (cur === "map") {
         const { map, counts } = await api("data-map");
-        const st = PAGES.settings._map || (PAGES.settings._map = { closed: new Set(), open: new Set(), mode: "map", latest: {}, log: { days: 7, group: "", unit: "", action: "", q: "" } });
+        const st = PAGES.settings._map || (PAGES.settings._map = { closed: new Set(), open: new Set(), mode: "map", latest: {}, log: { days: 7, group: "", unit: "", action: "", who: "", q: "" } });
         const parent = {}, byId = {};
         (function index(n) { byId[n.id] = n; (n.children || []).forEach((c) => { parent[c.id] = n.id; index(c); }); })(map);
         // Colour coding: each group has a colour (lib/data-map.js); its units, links and log entries wear it.
@@ -509,14 +510,14 @@
           if (kids && open) kids.forEach((c, i) => { h += walk(c, depth + 1, g2, i === kids.length - 1); });
           return h;
         };
-        const ACT = { create: ["good", "Created"], update: ["warn", "Changed"], delete: ["bad", "Deleted"] };
-        const actorHtml = (a) => (!a ? '<span class="muted">—</span>' : /@/.test(a) && !/\s/.test(a) ? who(a) : esc(a));
+        const ACT = { create: ["good", "Created"], update: ["warn", "Changed"], delete: ["bad", "Deleted"], action: ["", "Action"] };
+        const actorHtml = (a) => (!a ? '<span class="muted">—</span>' : /@agentized\.com$/i.test(a) ? who(a) : esc(a));
         const when = (at) => `${dateLabel(at)} <span class="muted">${new Date(at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", second: "2-digit" })}</span>`;
         function latestHtml(id) {
           const l = st.latest[id];
           if (!l) return '<span class="muted">Loading…</span>';
           if (!l.length) return '<span class="muted">No changes in the last 30 days.</span>';
-          return l.map((e) => `<div class="ml-mini"><span class="badge ${ACT[e.action][0]}">${ACT[e.action][1]}</span> ${esc(e.label || e.path.split("/").pop())} <span class="muted">· ${actorHtml(e.actor)} · ${when(e.at)}</span></div>`).join("");
+          return l.map((e) => `<div class="ml-mini"><span class="badge ${ACT[e.action][0]}">${ACT[e.action][1]}</span> ${esc(e.what || e.label || e.path.split("/").pop())} <span class="muted">· ${actorHtml(e.actor)} · ${when(e.at)}</span></div>`).join("");
         }
         // Fetch the latest changes for units that are open and not loaded yet.
         const loadLatest = () => { if (!canLog) return;
@@ -531,18 +532,21 @@
               <select class="inline" data-f="days">${[[1, "Today"], [7, "Last 7 days"], [30, "Last 30 days"], [90, "Last 90 days"]].map(([v, l]) => `<option value="${v}"${f.days === v ? " selected" : ""}>${l}</option>`).join("")}</select>
               <select class="inline" data-f="group"><option value="">All groups</option>${map.children.map((g) => `<option value="${esc(g.id)}"${f.group === g.id ? " selected" : ""}>${esc(g.name)}</option>`).join("")}</select>
               <select class="inline" data-f="unit"><option value="">All units</option>${units.map((n) => `<option value="${esc(n.id)}"${f.unit === n.id ? " selected" : ""}>${esc(n.name)}</option>`).join("")}</select>
-              <select class="inline" data-f="action"><option value="">Created, changed and deleted</option>${Object.entries(ACT).map(([k, [, l]]) => `<option value="${k}"${f.action === k ? " selected" : ""}>${l} only</option>`).join("")}</select>
-              <input data-f="q" placeholder="Search label, person, path" value="${esc(f.q)}">
+              <select class="inline" data-f="action"><option value="">Every action</option>${Object.entries(ACT).map(([k, [, l]]) => `<option value="${k}"${f.action === k ? " selected" : ""}>${l} only</option>`).join("")}</select>
+              <select class="inline" data-f="who" id="mlWho"><option value="">Everyone</option></select>
+              <input data-f="q" placeholder="Search what, person, path" value="${esc(f.q)}">
               <button type="button" class="btn btn-ghost btn-sm" id="mlRefresh">Refresh</button></div>
             <p class="hint" id="mlSum">Loading…</p><div class="table-wrap" id="mlT"></div><div id="mlMoreBox"></div></div>`;
           const qs = (extra = "") => `master-log?days=${f.days}&limit=300${f.group ? `&group=${f.group}` : ""}${f.unit ? `&unit=${encodeURIComponent(f.unit)}` : ""}${f.action ? `&action=${f.action}` : ""}${extra}`;
           let rows = [], total = 0, more = null;
           const table = () => {
-            const q = f.q.toLowerCase(), shown = rows.filter((e) => !q || `${e.label} ${e.actor} ${e.via} ${e.path} ${e.op}`.toLowerCase().includes(q));
-            $("mlSum").textContent = `${total.toLocaleString("en-US")} ${total === 1 ? "entry" : "entries"} ${f.days === 1 ? "today" : `in the last ${f.days} days`}; ${rows.length.toLocaleString("en-US")} loaded${q ? `, ${shown.length} match the search` : ""}.`;
+            const people = [...new Set(rows.map((e) => e.actor || ""))].sort();
+            $("mlWho").innerHTML = `<option value="">Everyone</option>${people.map((a) => `<option value="${esc(a)}"${f.who === a ? " selected" : ""}>${esc(!a ? "Nobody recorded" : /@/.test(a) && !/\s/.test(a) ? nameOf(a) : a)}</option>`).join("")}`;
+            const q = f.q.toLowerCase(), shown = rows.filter((e) => (!f.who || (e.actor || "") === f.who) && (!q || `${e.what || ""} ${e.label} ${e.actor} ${e.via} ${e.path} ${e.op}`.toLowerCase().includes(q)));
+            $("mlSum").textContent = `${total.toLocaleString("en-US")} ${total === 1 ? "entry" : "entries"} ${f.days === 1 ? "today" : `in the last ${f.days} days`}; ${rows.length.toLocaleString("en-US")} loaded${q || f.who ? `, ${shown.length} match` : ""}.`;
             $("mlT").innerHTML = shown.length ? `<table><thead><tr><th>When</th><th>Unit</th><th>Action</th><th>What</th><th>Who</th><th>Via</th><th>Path</th></tr></thead><tbody>${shown.map((e) => `<tr style="--c:${colorOf(e.unit)}">
                 <td style="white-space:nowrap">${when(e.at)}</td><td>${unitChip(e.unit)}</td><td><span class="badge ${ACT[e.action] ? ACT[e.action][0] : ""}">${ACT[e.action] ? ACT[e.action][1] : esc(e.action)}</span></td>
-                <td>${esc(e.label || "")}</td><td>${actorHtml(e.actor)}</td><td class="muted">${esc(e.via)}${e.op ? `<span class="sub2">${esc(e.op)}</span>` : ""}</td><td><code class="path">${esc(e.path)}</code></td></tr>`).join("")}</tbody></table>`
+                <td>${e.what ? `${esc(e.what)}${e.label && !e.what.includes(e.label) ? `<span class="sub2">${esc(e.label)}</span>` : ""}` : esc(e.label || "")}</td><td>${actorHtml(e.actor)}</td><td class="muted">${esc(e.via)}${e.op ? `<span class="sub2">${esc(e.op)}</span>` : ""}</td><td>${e.path ? `<code class="path">${esc(e.path)}</code>` : ""}</td></tr>`).join("")}</tbody></table>`
               : empty("Nothing logged for this filter yet. Every create, change and delete from now on shows up here.");
             $("mlMoreBox").innerHTML = more ? '<p style="margin:12px 0 0"><button type="button" class="btn btn-ghost btn-sm" id="mlMore">Load older entries</button></p>' : "";
             if ($("mlMore")) $("mlMore").onclick = async () => { const r = await api(qs(`&before=${encodeURIComponent(more)}`)); rows = rows.concat(r.entries); more = r.more; table(); };
@@ -550,7 +554,7 @@
           body.querySelectorAll("[data-f]").forEach((el) => (el[el.tagName === "INPUT" ? "oninput" : "onchange"] = () => {
             const k = el.dataset.f; f[k] = k === "days" ? Number(el.value) : el.value;
             if (k === "group") f.unit = "";
-            if (k === "q") table(); else drawLog();
+            if (k === "q" || k === "who") table(); else drawLog();
           }));
           $("mlRefresh").onclick = () => drawLog();
           try { const r = await api(qs()); rows = r.entries; total = r.total; more = r.more; table(); } catch (x) { $("mlSum").textContent = x.message; }
@@ -602,14 +606,51 @@
         await renderPeople(body, rerender);
       } else if (cur === "roles") {
         await renderRoles(body, rerender);
-      } else if (cur === "activity") {
-        await renderActivity(body);
       } else if (cur === "logs") {
         await renderLogSettings(body, rerender);
       } else {
         await PAGES.account.render(body, rerender);
         body.insertAdjacentHTML("beforeend", `<div class="card" style="margin-top:16px"><h2>How sign-in works</h2><table><tbody>${row("Who can sign in", "Only @agentized.com addresses")}${row("Sign-in methods", "Passkey, authenticator app, or emailed code (backup)")}${row("Sessions", "12 hours, then sign in again")}${row("New teammates", "One-time setup links, valid 24 hours")}</tbody></table></div>`);
       }
+    } },
+
+    engagement: { title: "Engagement", sub: "Who signs up, takes the quiz and fills in forms on the site.", async render(el, rerender) {
+      const days = PAGES.engagement._days || 30, d = await api(`engagement?days=${days}`);
+      const done = d.quiz.filter((s) => s.completed === "Yes"), gave = d.quiz.filter((s) => s.email), forms = d.forms.length + d.readiness.length;
+      const pct = (n, of) => (of ? `${Math.round((n / of) * 100)}%` : "–");
+      // Last 12 weeks, one point a week (Monday start), whatever the range picked above.
+      const wk = (t) => { const x = new Date(t); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x.getTime(); };
+      const weeks = Array.from({ length: 12 }, (_, i) => wk(Date.now()) - (11 - i) * 7 * 864e5);
+      const per = (list, key = "at") => weeks.map((w) => list.filter((r) => r[key] && wk(r[key]) === w).length);
+      const series = [
+        { name: "Newsletter signups", color: "#257de0", values: per(d.newsletter) },
+        { name: "Quiz started", color: "#f47230", values: per(d.quiz, "started") },
+        { name: "Quiz finished", color: "#00b894", values: per(done, "completed_at") },
+        { name: "Forms & readiness requests", color: "#f2a600", values: per([...d.forms, ...d.readiness]) },
+      ];
+      const label = (t) => { const x = new Date(t); return `${MON[x.getMonth()]} ${x.getDate()}`; };
+      const STEP = { start: "Started", q1: "Question 1", q2: "Question 2", q3: "Question 3", q4: "Question 4", q5: "Question 5", q6: "Question 6", q7: "Question 7", q8: "Question 8",
+        gate: "Email screen", lead: "Gave email", result: "Saw result", fit_open: "Opened fit check", qualify: "Sent fit check", book_click: "Clicked Book a call" };
+      const starts = (d.funnel.find((f) => f.step === "start") || {}).reached || 0;
+      const who = (email, name) => email ? `${name ? `<b>${esc(name)}</b><div class="sub2">${esc(email)}</div>` : esc(email)}` : '<span class="muted">Anonymous visitor</span>';
+      const feed = [
+        ...d.newsletter.map((r) => ({ at: r.at, what: "Newsletter signup", who: who(r.email), detail: r.page })),
+        ...d.forms.map((r) => ({ at: r.at, what: r.form, who: who(r.email, r.name), detail: r.detail })),
+        ...d.readiness.map((r) => ({ at: r.at, what: "Agent Readiness request", who: who(r.email, r.name), detail: r.detail })),
+        ...d.quiz.map((s) => ({ at: s.last_activity, what: s.completed === "Yes" ? "Finished the quiz" : `Quiz, stopped at ${s.last_step || "the start"}`, who: who(s.email, s.name), detail: [s.company, s.rung ? `Rung ${s.rung}` : "", s.booked === "Yes" ? "Clicked Book a call" : ""].filter(Boolean).join(" · ") })),
+      ].filter((r) => r.at).sort((a, b) => String(b.at).localeCompare(String(a.at)));
+      const t = (iso) => `${dateLabel(iso)} <span class="muted">${new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</span>`;
+      el.innerHTML = `<div class="toolbar" style="margin-bottom:14px"><select class="inline" id="engDays">${[[7, "Last 7 days"], [30, "Last 30 days"], [90, "Last 90 days"], [365, "Last year"]].map(([v, l]) => `<option value="${v}"${v === days ? " selected" : ""}>${l}</option>`).join("")}</select></div>
+        <div class="grid tiles">${tile("Newsletter signups", d.newsletter.length, "Emails typed into Subscribe")}${tile("Quiz started", d.quiz.length, `${gave.length} gave an email (${pct(gave.length, d.quiz.length)})`)}
+          ${tile("Quiz finished", done.length, `${pct(done.length, d.quiz.length)} of those who started`)}${tile("Forms & readiness requests", forms, `${d.forms.length} forms, ${d.readiness.length} readiness`)}</div>
+        <div class="card" style="margin-bottom:18px"><h2>By week</h2><p class="hint">Last 12 weeks.</p>${legend(series)}<div style="max-width:760px">${lineChart(series, weeks.map(label))}</div></div>
+        <div class="card" style="margin-bottom:18px"><h2>Recent engagement</h2><p class="hint">Everything visitors did in the range above, newest first. Quiz takers who didn't give an email show as anonymous.</p><div class="table-wrap">${feed.length ? `<table><thead><tr><th>When</th><th>What</th><th>Who</th><th>Detail</th></tr></thead><tbody>
+          ${feed.map((r) => `<tr><td style="white-space:nowrap">${t(r.at)}</td><td>${esc(r.what)}</td><td>${r.who}</td><td class="muted">${esc(r.detail || "")}</td></tr>`).join("")}</tbody></table>` : empty("No engagement in this range yet.")}</div></div>
+        <div class="grid two"><div class="card"><h2>Quiz funnel</h2><p class="hint">How many quiz sessions reached each step.</p><div class="table-wrap"><table><thead><tr><th>Step</th><th class="num">Sessions</th><th class="num">Of starts</th></tr></thead><tbody>
+          ${d.funnel.map((f) => `<tr><td>${esc(STEP[f.step] || f.step)}</td><td class="num">${f.reached}</td><td class="num">${pct(f.reached, starts)}</td></tr>`).join("")}</tbody></table></div></div>
+        <div class="card"><h2>Quiz sessions</h2><p class="hint">One row per visitor session.</p><div class="table-wrap">${d.quiz.length ? `<table><thead><tr><th>Started</th><th>Got to</th><th>Who</th><th>Rung</th><th>Booked</th></tr></thead><tbody>
+          ${d.quiz.map((s) => `<tr><td style="white-space:nowrap">${t(s.started)}</td><td>${s.completed === "Yes" ? '<span class="badge good">Finished</span>' : esc(s.last_step || "")}</td><td>${who(s.email, s.name)}</td><td>${esc(s.rung || "")}</td><td>${s.booked === "Yes" ? "Yes" : ""}</td></tr>`).join("")}</tbody></table>` : empty("No quiz sessions in this range.")}</div></div></div>`;
+      $("engDays").onchange = (e) => { PAGES.engagement._days = Number(e.target.value); rerender(); };
     } },
 
     social: { title: "Social media", sub: "Instagram and X engagement and post conversion.", async render(el) {
@@ -981,20 +1022,6 @@
   }
 
   // ---------- Settings -> Activity ----------
-  async function renderActivity(body) {
-    const [{ activity }] = await Promise.all([api("activity"), loadPeople()]);
-    const people = [...new Set(activity.map((a) => a.by))];
-    body.innerHTML = `<div class="card"><h2>Activity</h2><p class="hint">Every change made in this dashboard, newest first.</p>
-      <div class="toolbar"><select id="actWho" class="inline"><option value="">Everyone (${activity.length})</option>${people.map((e) => `<option value="${esc(e)}">${esc(nameOf(e))}</option>`).join("")}</select>
-      <input id="actQ" placeholder="Search what changed"></div><div class="table-wrap" id="actT"></div></div>`;
-    const draw = () => {
-      const w = $("actWho").value, q = $("actQ").value.toLowerCase();
-      const rows = activity.filter((a) => (!w || a.by === w) && (!q || a.text.toLowerCase().includes(q)));
-      $("actT").innerHTML = rows.length ? `<table><thead><tr><th>When</th><th>Who</th><th>What</th></tr></thead><tbody>${rows.map((a) => `<tr><td style="white-space:nowrap">${dateLabel(a.at)} <span class="muted">${new Date(a.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</span></td><td>${who(a.by)}</td><td>${esc(a.text)}</td></tr>`).join("")}</tbody></table>` : empty("Nothing yet. Changes show up here as people make them.");
-    };
-    $("actWho").onchange = draw; $("actQ").oninput = draw; draw();
-  }
-
   // ---------- Settings -> Log settings ----------
   // Log types (Data map units) sit in buckets. Drag a type to another bucket (or use its Move to menu); each bucket has a
   // keep-for period and a lock; a type can override its bucket. Every change saves straight away.
@@ -1098,6 +1125,7 @@
     money: '<rect x="2.5" y="5" width="15" height="10" rx="1"/><circle cx="10" cy="10" r="2.2"/>',
     articles: '<path d="M5 2.5h7l3.5 3.5v11.5H5z"/><path d="M12 2.5V6h3.5M7.5 10h5M7.5 13h5"/>',
     social: '<path d="M3.5 4.5h13v9H9l-3.5 3v-3h-2z"/>',
+    engagement: '<path d="M2.5 10h3l2-5 3 10 2-6 1.5 1h3.5"/>',
     website: '<circle cx="10" cy="10" r="7"/><path d="M3 10h14M10 3c2 2 2.8 4.4 2.8 7S12 15 10 17c-2-2-2.8-4.4-2.8-7S8 5 10 3z"/>',
     meetings: '<rect x="3" y="4.5" width="14" height="12" rx="1"/><path d="M3 8h14M7 3v3M13 3v3"/>',
     agents: '<rect x="4" y="6.5" width="12" height="9" rx="2"/><path d="M10 3.5v3"/><circle cx="7.8" cy="11" r=".9"/><circle cx="12.2" cy="11" r=".9"/>',
@@ -1106,11 +1134,11 @@
     developer: '<path d="m7 6-4 4 4 4M13 6l4 4-4 4"/>',
     settings: '<circle cx="10" cy="10" r="2.5"/><path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M4.7 15.3l1.4-1.4M13.9 6.1l1.4-1.4"/>',
   };
-  const NAV = [["", ["overview"]], ["Sales", ["leads", "customers", "outreach"]], ["Finance", ["money"]], ["Marketing", ["articles", "social", "website"]],
+  const NAV = [["", ["overview"]], ["Sales", ["leads", "customers", "outreach"]], ["Finance", ["money"]], ["Marketing", ["articles", "engagement", "social", "website"]],
     ["Operations", ["meetings", "agents", "product"]], ["Build", ["mcp", "developer"]]];
   // The permission each page needs to show up (null: everyone). Add new pages here.
   const PAGE_PERM = { overview: "overview.view", leads: "leads.view", customers: "customers.view", outreach: "outreach.view", money: "finance.view", articles: "articles.view",
-    social: "social.view", website: "website.view", meetings: "meetings.view", agents: "agents.view", product: "product.view", mcp: "mcp.view", developer: "devnotes.view",
+    social: "social.view", engagement: "engagement.view", website: "website.view", meetings: "meetings.view", agents: "agents.view", product: "product.view", mcp: "mcp.view", developer: "devnotes.view",
     settings: null, account: null, profile: null };
   const canSee = (id) => !PAGE_PERM[id] || can(PAGE_PERM[id]);
   const firstPage = () => NAV.flatMap(([, ids]) => ids).find(canSee) || "settings";

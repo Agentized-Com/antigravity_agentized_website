@@ -18,10 +18,11 @@ import { DATA_MAP, dataMapCounts } from "../lib/data-map.js";
 import { blobStore, mailer, store } from "../lib/runtime.js";
 import { PERMISSION_GROUPS, TIERS, allowed, requiredPerm } from "../lib/permissions.js";
 import {
-  accessFor, deleteRole, listActivity, listPeople, listRoles, logActivity, presetPerson, profiles, publicPerson, rolesConfig, saveProfile, saveRole,
+  accessFor, deleteRole, listPeople, listRoles, presetPerson, profiles, publicPerson, rolesConfig, saveProfile, saveRole,
   setDefaultRole, updatePerson,
 } from "../lib/roles.js";
-import { forgetLogSettings, quiet, readLog, setActor, traced } from "../lib/master-log.js";
+import { describe, forgetLogSettings, quiet, readLog, setActor, traced } from "../lib/master-log.js";
+import { engagement } from "../lib/engagement.js";
 import { DURATIONS, LogSettingsError, cleanup, loadSettings, logStats, logTypes, saveSettings } from "../lib/log-settings.js";
 
 const STAGING = "https://antigravityagentizedwebsite-git-staging-wasin23s-projects.vercel.app";
@@ -80,7 +81,7 @@ export const GET = {
     return {
       tools: TOOLS.map((t) => ({ name: t.name, description: t.description, inputs: Object.keys(t.inputSchema?.properties || {}),
         required: t.inputSchema?.required || [], enabled: !settings.disabled.includes(t.name), uses_agent: AGENT_TOOLS.includes(t.name) })),
-      counts: await logCounts(names, ctx), agents: await trustedAgents(ctx), changes: settings.changes.slice(0, 10),
+      counts: await logCounts(names, ctx), agents: await trustedAgents(ctx), changes: settings.changes.slice(0, 10), environment: process.env.VERCEL_ENV || "local",
     };
   },
   "data-map": async (s, ctx) => ({ map: DATA_MAP, counts: await dataMapCounts(ctx) }),
@@ -88,7 +89,7 @@ export const GET = {
   profiles: async (s, ctx) => ({ profiles: await profiles(ctx) }),
   people: async (s, ctx) => ({ people: await listPeople(ctx) }),
   roles: async (s, ctx) => ({ ...(await listRoles(ctx)), groups: PERMISSION_GROUPS, tiers: TIERS }),
-  activity: async (s, ctx) => ({ activity: await listActivity(ctx) }),
+  engagement: (s, ctx, q) => engagement(ctx, { days: q.get("days") }),
   "log-settings": async (s, ctx) => {
     const settings = await loadSettings(ctx.store);
     return { settings, types: logTypes(), durations: DURATIONS, stats: await logStats(ctx.store, settings), last_cleanup: await ctx.store.readRecord("admin/log-cleanup-last.json") };
@@ -226,7 +227,7 @@ export default traced("Admin dashboard", {
       const result = await table[op](session, ctx, input, access);
       if (request.method === "POST") {
         const text = activityText(op, body, result, session.email);
-        if (text) await logActivity(store, { by: session.email, op, text }).catch((e) => console.error("activity log", e));
+        if (text) await describe(store, text, { "log-cleanup-now": "log_settings", copy: "copy_runs" }[op]);
       }
       return reply(result);
     } catch (err) {

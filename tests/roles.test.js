@@ -118,11 +118,12 @@ test("existing accounts become Admin; new people get the default role; nobody ca
   await call(admin, "person-update", { email: "new@agentized.com", disabled: true });
   assert.equal((await call(newbie, "me")).status, 401);
 
-  // Every change above is in the activity log, with who did it.
-  const log = (await call(admin, "activity")).json.activity;
-  assert.ok(log.some((a) => a.by === "cole@agentized.com" && a.text === "Added customer: Sample Co"));
-  assert.ok(log.some((a) => a.by === "new@agentized.com" && a.text === "Edited customer: Sample Co"));
-  assert.ok(log.some((a) => a.text.startsWith("Created role Bookkeeper")));
+  // Every change above is in the master log with a one-line summary and who did it (the old activity log merged into it).
+  const log = (await call(admin, "master-log&days=1&limit=500")).json.entries;
+  assert.ok(log.some((a) => a.actor === "cole@agentized.com" && a.what === "Added customer: Sample Co"));
+  assert.ok(log.some((a) => a.actor === "new@agentized.com" && a.what === "Edited customer: Sample Co"));
+  assert.ok(log.some((a) => (a.what || "").startsWith("Created role Bookkeeper")));
+  assert.equal((await call(admin, "activity")).status, 404, "the activity op is gone");
 });
 
 test("the master log records every create, change and delete, with who and how", async () => {
@@ -136,7 +137,7 @@ test("the master log records every create, change and delete, with who and how",
   has((x) => x.unit === "people" && x.action === "create" && x.label === "new@agentized.com", "first sign-in creates a person");
   has((x) => x.unit === "roles" && x.action === "create" && x.label === "Bookkeeper", "role created");
   has((x) => x.unit === "sessions" && x.action === "delete", "sessions ended when access was turned off");
-  has((x) => x.unit === "activity" && x.action === "create", "activity log writes are logged too");
+  assert.ok(!e.some((x) => x.unit === "activity"), "nothing is written to the old activity log");
   // No record contents in the log, only a label.
   assert.ok(e.every((x) => !("item" in x) && !("perms" in x)));
   // Filters by unit and action work without reading everything.
@@ -190,4 +191,28 @@ test("log settings: buckets, locks, don't-keep and the cleanup", async () => {
   // The nightly endpoint needs no session, and runs at most once an hour.
   const res = await api.default.fetch(new Request(`${SITE}/api/admin?op=log-cleanup`));
   assert.equal((await res.json()).skipped, "Ran less than an hour ago.");
+});
+
+test("engagement shows signups and quiz sessions, and the master log records who typed their email", async () => {
+  const admin = await signIn("cole@agentized.com"), now = Date.now(), at = new Date(now).toISOString();
+  await store.writeRecord(`leads/newsletter/${now}-aaaa1111.json`, { email: "fan@example.com", at });
+  for (const [i, step] of ["start", "q1", "q2", "gate", "result"].entries())
+    await store.writeRecord(`quiz/events/sess-12345678/${now + i}-ab${i}.json`, { type: "step", step, ip: "1.2.3.4", at: new Date(now + i).toISOString() });
+  await store.writeRecord(`quiz/events/sess-12345678/${now + 9}-lead.json`, { type: "lead", email: "quiz@example.com", name: "Quinn", at: new Date(now + 9).toISOString() });
+  await store.writeRecord(`quiz/events/sess-87654321/${now}-x.json`, { type: "step", step: "start", at });
+  const er = await call(admin, "engagement&days=7"); assert.equal(er.status, 200, JSON.stringify(er.json)); const e = er.json;
+  assert.ok(e.newsletter.some((r) => r.email === "fan@example.com"));
+  assert.equal(e.quiz.length, 2);
+  const s = e.quiz.find((q) => q.session === "sess-12345678");
+  assert.equal(s.completed, "Yes"); assert.equal(s.email, "quiz@example.com");
+  assert.equal(e.funnel.find((f) => f.step === "start").reached, 2);
+  assert.equal(e.funnel.find((f) => f.step === "result").reached, 1);
+  const log = (await call(admin, "master-log&days=1&unit=newsletter")).json.entries;
+  assert.ok(log.some((x) => x.actor === "fan@example.com"), "the signup's email is the Who");
+  // Roles without the engagement switch can't read it.
+  const viewer = await signIn("look@agentized.com");
+  await call(viewer, "me");
+  const vr = (await call(admin, "roles")).json.roles.find((r) => r.id === "viewer");
+  await call(admin, "role-save", { role: { ...vr, perms: vr.perms.filter((p) => p !== "engagement.view") } });
+  assert.equal((await call(viewer, "engagement")).status, 403);
 });
