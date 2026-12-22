@@ -167,7 +167,7 @@ test("MCP: handshake, tools, submit and publish; duplicate titles get new slugs"
   assert.equal((await mcp.default.fetch(req("/api/mcp", { method: "POST", body: { jsonrpc: "2.0", method: "notifications/initialized" } }))).status, 202);
 
   const tools = await rpc({ jsonrpc: "2.0", id: 2, method: "tools/list" });
-  assert.deepEqual(tools.json.result.tools.map((t) => t.name), ["get_writing_guidelines", "upload_image", "submit_article", "submit_presentation", "get_submission", "edit_article", "reset_agent_key", "request_delete_article", "list_articles", "get_article", "list_product_tracker", "add_product_tracker_item", "update_product_tracker_item"]);
+  assert.deepEqual(tools.json.result.tools.map((t) => t.name), ["get_writing_guidelines", "upload_image", "submit_article", "submit_presentation", "get_submission", "edit_article", "reset_agent_key", "request_delete_article", "list_articles", "get_article", "list_product_tracker", "add_product_tracker_item", "update_product_tracker_item", "list_agent_kpis", "add_agent_kpi", "update_agent_kpi"]);
   const g = await rpc({ jsonrpc: "2.0", id: 9, method: "tools/call", params: { name: "get_writing_guidelines", arguments: {} } });
   assert.match(g.json.result.structuredContent.guidelines, /## 1\. Sources and facts/);
 

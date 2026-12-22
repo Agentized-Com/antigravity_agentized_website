@@ -978,7 +978,7 @@
 
     settings: { title: "Settings", sub: "General setup, integration keys, email and security.", async render(el, rerender) {
       if (sessionStorage.getItem("stab")) { PAGES.settings._tab = sessionStorage.getItem("stab"); sessionStorage.removeItem("stab"); }
-      const tabs = [["general", "General", "general.view"], ["map", "Data map", "datamap.view"], ["integrations", "Integrations", "integrations.view"], ["email", "Email", "email.view"],
+      const tabs = [["general", "General", "general.view"], ["map", "Data map", "datamap.view"], ["integrations", "Integrations", "integrations.view"], ["firewall", "Firewall", "firewall.view"], ["email", "Email", "email.view"],
         ["people", "People", "people.view"], ["roles", "Roles & permissions", "roles.view"], ["logs", "Log settings", "logsettings.view"], ["news", "News feed", "newsfeed.view"], ["security", "Sign-in & security", null]].filter(([, , p]) => !p || can(p));
       const cur = tabs.some(([k]) => k === PAGES.settings._tab) ? PAGES.settings._tab : tabs[0][0];
       el.innerHTML = `<div class="tabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" class="tab${k === cur ? " on" : ""}" data-stab="${k}">${l}</button>`).join("")}</div><div id="stabBody"><div class="muted">Loading…</div></div>`;
@@ -993,6 +993,8 @@
               ${row("Storage", g.storage.backend === "dynamodb" ? `Amazon DynamoDB <code>${esc(g.storage.table)}</code>` : "Vercel Blob")}${row("MCP server", `<code>${esc(g.mcp_url)}</code>`)}</tbody></table></div>`
           : `<div class="card"><h2>Email</h2><table><tbody>${row("Provider", esc(g.email.provider))}${row("Status", g.email.configured ? '<span class="badge good">Connected</span>' : '<span class="badge bad">Not set up</span>')}${row("Sends from", g.email.from ? esc(g.email.from) : "Not set")}</tbody></table>
               <p class="hint" style="margin:14px 0 0">The Nitrosend key and sender are set in Vercel (Settings → Environment Variables: <code>NITROSEND_API_KEY</code>, <code>MAIL_FROM</code>), and changes apply to the next deploy. If an address hard-bounces, Nitrosend stops all mail to it until their support lifts it.</p></div>`;
+      } else if (cur === "firewall") {
+        body.innerHTML = firewallCard(await api("firewall"));
       } else if (cur === "map") {
         const { map, counts } = await api("data-map");
         const st = PAGES.settings._map || (PAGES.settings._map = { closed: new Set(), open: new Set(), mode: "map", latest: {}, log: { days: 7, group: "", unit: "", action: "", who: "", q: "" } });
@@ -1223,7 +1225,7 @@
       const seeded = ks.some((k) => k.seed);
       el.innerHTML = (seeded ? `<div class="banner"><span>These are from the Grok Bot KPI report for the week of Dec 14, 2026. Change a figure or approve a target with Edit; the first change saves the list.</span></div>` : "")
         + bots.map((b) => `<div class="card" style="margin-bottom:14px"><h2>${esc(b)}</h2><div class="table-wrap"><table><thead><tr><th style="width:44%">KPI</th><th>This week</th><th>Target</th><th>Status</th><th>Added by</th><th></th></tr></thead><tbody>
-          ${ks.filter((k) => k.bot === b).map((k) => `<tr><td>${esc(k.kpi)}</td><td>${esc(k.current) || '<span class="muted">—</span>'}</td><td>${esc(k.target)}</td><td>${k.status === "Approved" ? '<span class="badge good">Approved</span>' : '<span class="badge warn">Proposed</span>'}</td><td>${whoCell(k)}</td><td class="row-actions">${editBtn("agents", k.id)}</td></tr>`).join("")}
+          ${ks.filter((k) => k.bot === b).map((k) => `<tr><td>${esc(k.kpi)}</td><td>${esc(k.current) || '<span class="muted">—</span>'}</td><td>${esc(k.target)}</td><td>${k.status && k.status !== "Proposed" ? statusBadge(k.status) : '<span class="badge warn">Proposed</span>'}</td><td>${whoCell(k)}</td><td class="row-actions">${editBtn("agents", k.id)}</td></tr>`).join("")}
           </tbody></table></div></div>`).join("");
       wire(el, rerender);
     } },
@@ -1378,7 +1380,7 @@
   }
 
   const tile = (label, value, note) => `<div class="card tile"><div class="label">${esc(label)}</div><div class="value">${esc(value)}</div><div class="note">${esc(note || "")}</div></div>`;
-  function statusBadge(s) { const c = { "In delivery": "good", "On retainer": "good", Live: "good", "In progress": "warn", "On staging": "warn", Left: "bad", Dropped: "bad" }[s] || ""; return `<span class="badge ${c}">${esc(s)}</span>`; }
+  function statusBadge(s) { const c = { "In delivery": "good", "On retainer": "good", Live: "good", Done: "good", Approved: "good", "In progress": "warn", "On staging": "warn", Left: "bad", Dropped: "bad" }[s] || ""; return `<span class="badge ${c}">${esc(s)}</span>`; }
   function leadTable(rows) {
     return rows.length ? `<table><thead><tr><th>Date</th><th>Source</th><th>Name</th><th>Email</th><th>Detail</th></tr></thead><tbody>${rows.map((l) => `<tr><td style="white-space:nowrap">${dateLabel(l.at)}</td><td><span class="badge">${esc(l.source)}</span></td><td>${esc(l.name)}</td><td>${l.email ? `<a href="mailto:${esc(l.email)}">${esc(l.email)}</a>` : ""}</td><td class="muted">${esc(l.detail)}</td></tr>`).join("")}</tbody></table>` : empty("No leads yet.");
   }
@@ -1463,6 +1465,29 @@
     bg.querySelector("[data-x]").onclick = () => bg.remove();
   }
 
+  // Settings → Firewall: the Vercel Firewall's live status (lib/vercel-firewall.js).
+  function firewallCard(f) {
+    const vlink = '<a href="https://vercel.com/dashboard" target="_blank" rel="noopener">Vercel → your project → Firewall</a>';
+    if (!f.connected) return `<div class="card"><h2>Firewall</h2><p class="hint" style="margin:0">Read from Vercel. Save a Vercel access token and the project ID under ${can("integrations.view") ? '<a href="#settings" data-goint>Settings → Integrations → Vercel</a>' : "Settings → Integrations → Vercel"} first.</p></div>`;
+    if (f.error) return `<div class="card"><h2>Firewall</h2><div class="msg msg-err">Couldn't read the Firewall from Vercel: ${esc(f.error)}</div></div>`;
+    const on = (b, yes = "On", no = "Off") => (b ? `<span class="badge good">${yes}</span>` : `<span class="badge">${no}</span>`);
+    const ACTION = { deny: "Block", challenge: "Challenge", log: "Log only", bypass: "Allow", rate_limit: "Rate limit", redirect: "Redirect" };
+    const act = (a) => esc(ACTION[a] || a || "–");
+    const MANAGED = { bot_protection: "Bot protection", ai_bots: "AI bots", owasp: "OWASP core rules", vercel_ruleset: "Vercel ruleset", bot_filter: "Bot filter" };
+    const rules = f.rules.length ? `<table><thead><tr><th>Rule</th><th>Does</th><th>Rate limit</th><th>Status</th></tr></thead><tbody>${f.rules.map((r) => `<tr><td><b>${esc(r.name)}</b>${r.description ? `<div class="muted">${esc(r.description)}</div>` : ""}</td><td>${act(r.action)}</td><td>${r.rate_limit ? `${esc(String(r.rate_limit.limit))} requests / ${esc(String(r.rate_limit.window))} s` : "–"}</td><td>${on(r.active)}</td></tr>`).join("")}</tbody></table>` : empty("No custom rules.");
+    const managed = f.managed.length ? `<table><thead><tr><th>Ruleset</th><th>Does</th><th>Status</th></tr></thead><tbody>${f.managed.map((m) => `<tr><td>${esc(MANAGED[m.id] || m.id)}</td><td>${act(m.action)}</td><td>${on(m.active)}</td></tr>`).join("")}</tbody></table>` : empty("No managed rulesets turned on.");
+    const ips = f.ip_rules.length ? `<table><thead><tr><th>IP</th><th>Site</th><th>Does</th><th>Note</th></tr></thead><tbody>${f.ip_rules.map((i) => `<tr><td><code>${esc(i.ip)}</code></td><td>${esc(i.host)}</td><td>${act(i.action)}</td><td class="muted">${esc(i.notes)}</td></tr>`).join("")}</tbody></table>` : empty("No IP addresses blocked or allowed.");
+    const attacks = f.anomalies.length ? `<table><thead><tr><th>Seen</th><th>Details</th></tr></thead><tbody>${f.anomalies.map((a) => `<tr><td style="white-space:nowrap">${a.startTime || a.atMinute ? dateLabel(new Date(a.startTime || a.atMinute).toISOString()) : "–"}</td><td class="muted"><code>${esc(JSON.stringify(a).slice(0, 300))}</code></td></tr>`).join("")}</tbody></table>` : empty("No attacks spotted right now.");
+    return `${f.configured ? "" : `<div class="banner"><span>Vercel has no Firewall settings saved for this project yet, so only Vercel's built-in protection is running. Set rules in ${vlink} and publish them; they show up here.</span></div>`}
+      <div class="grid tiles">${tile("Firewall", f.firewall_enabled ? "On" : "Off", f.updated_at ? `Changed ${dateLabel(f.updated_at)}` : "Vercel's built-in protection always runs")}
+        ${tile("Custom rules", f.rules.filter((r) => r.active).length, `${f.rules.filter((r) => r.rate_limit && r.active).length} rate limits`)}
+        ${tile("Bot protection", (f.managed.find((m) => m.id === "bot_protection") || {}).active ? "On" : "Off", f.bot_id ? "BotID on" : "Managed ruleset")}
+        ${tile("Attack Challenge Mode", f.attack_mode ? "On" : "Off", f.attack_mode && f.attack_mode_until ? `Until ${dateLabel(f.attack_mode_until)}` : "Turn on during an attack")}</div>
+      <div class="card" style="margin-bottom:18px"><h2>Attacks</h2><p class="hint">Traffic spikes Vercel flagged as possible attacks, right now.</p><div class="table-wrap">${attacks}</div></div>
+      <div class="card" style="margin-bottom:18px"><h2>Custom rules</h2><p class="hint">Your own rules, in the order Vercel runs them. Change them in ${vlink}.</p><div class="table-wrap">${rules}</div></div>
+      <div class="grid two"><div class="card"><h2>Managed rulesets</h2><div class="table-wrap">${managed}</div></div><div class="card"><h2>IP rules</h2><div class="table-wrap">${ips}</div></div></div>
+      <p class="hint" style="margin-top:14px">Read live from Vercel${f.deployment_protection ? `. Preview deployments need a Vercel sign-in (${esc(f.deployment_protection.replace(/_/g, " "))})` : ""}.</p>`;
+  }
   function webCard(w, eb, range) {
     const head = `<div class="card" style="margin-bottom:18px"><h2>Website visits</h2>`;
     if (!w || !w.connected) return `${head}<p class="hint" style="margin:0">From Vercel Web Analytics. Save a Vercel access token and the project ID under ${can("integrations.view") ? '<a href="#settings" data-goint>Settings → Integrations → Vercel</a>' : "Settings → Integrations → Vercel"} to show page views here.</p></div>`;

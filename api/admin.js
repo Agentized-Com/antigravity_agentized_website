@@ -28,6 +28,7 @@ import { describe, forgetLogSettings, quiet, readLog, setActor, traced } from ".
 import { engagement } from "../lib/engagement.js";
 import { trackStats } from "../lib/track.js";
 import { saveTypeImage, typeImage, typeImages } from "../lib/type-images.js";
+import { firewallStatus } from "../lib/vercel-firewall.js";
 import { webAnalytics } from "../lib/vercel-analytics.js";
 import { DURATIONS, LogSettingsError, cleanup, loadSettings, logStats, logTypes, saveSettings } from "../lib/log-settings.js";
 
@@ -111,6 +112,7 @@ export const GET = {
     };
   },
   "data-map": async (s, ctx) => ({ map: DATA_MAP, counts: await dataMapCounts(ctx) }),
+  firewall: (s, ctx) => firewallStatus(ctx),
   "mcp-logs": async (s, ctx, q) => ({ logs: await toolLogs(q.get("tool"), ctx) }),
   profiles: async (s, ctx) => ({ profiles: await profiles(ctx) }),
   people: async (s, ctx) => ({ people: await listPeople(ctx) }),

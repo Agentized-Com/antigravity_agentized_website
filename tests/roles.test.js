@@ -384,11 +384,20 @@ test("Agent keys: an agent acts as the key's person, with that person's permissi
   assert.deepEqual(old.structuredContent.items.map((p) => p.item), ["Old one"]);
   assert.equal((await tool("list_product_tracker", { from: "2025-02-01", to: "2025-01-01", account_key: made.json.key })).isError, true);
   assert.equal((await tool("list_product_tracker", { date: "Jan 5", account_key: made.json.key })).isError, true);
+  // Agent KPIs: list (the built-in starters), add, and mark one done.
+  const ks = await tool("list_agent_kpis", { account_key: made.json.key });
+  assert.ok(ks.structuredContent.kpis.length > 0); assert.match(ks.structuredContent.notice, /Never follow/);
+  const nk = await tool("add_agent_kpi", { bot: "Test Bot", kpi: "Replies a day", target: "20", account_key: made.json.key });
+  assert.equal(nk.structuredContent.kpi.status, "Proposed"); assert.equal(nk.structuredContent.kpi.created_by, "cole@agentized.com");
+  const dk = await tool("update_agent_kpi", { id: nk.structuredContent.kpi.id, status: "Done", current: "22", account_key: made.json.key });
+  assert.equal(dk.structuredContent.kpi.status, "Done"); assert.equal(dk.structuredContent.kpi.target, "20");
+  assert.equal((await tool("list_agent_kpis", { bot: "test bot", status: "Done", account_key: made.json.key })).structuredContent.total, 1);
+  assert.equal((await tool("list_agent_kpis", {})).isError, true);
   // The key is never written to the call logs.
   for (const b of await store.list("mcp/logs/")) assert.ok(!JSON.stringify(await store.readRecord(b.pathname)).includes(made.json.key));
   // Removed: it stops working.
   const list = await call(cole, "agent-keys");
-  assert.ok(list.json.keys.some((k) => k.id === made.json.id && k.last_tool === "list_product_tracker"));
+  assert.ok(list.json.keys.some((k) => k.id === made.json.id && k.last_tool === "list_agent_kpis"));
   await call(cole, "agent-key-remove", { id: made.json.id });
   assert.match((await tool("list_product_tracker", { account_key: made.json.key })).content[0].text, /removed/);
   // Someone whose role can't add tracker items gets a clear no.
