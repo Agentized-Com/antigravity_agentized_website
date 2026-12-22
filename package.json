@@ -12,7 +12,8 @@
     "@simplewebauthn/server": "^14.2.1",
     "@vercel/blob": "^2.9.0",
     "@vercel/functions": "^4.0.7",
-    "marked": "^18.4.0"
+    "marked": "^18.4.0",
+    "qrcode": "^1.5.4"
   },
   "scripts": {
     "test": "node --test --experimental-test-module-mocks tests/articles.test.js"

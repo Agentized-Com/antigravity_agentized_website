@@ -158,6 +158,8 @@ td .muted, .muted { color: var(--faint); }
 .signin-links { margin: 16px 0 0; font-size: .82rem; }
 .signin .link { background: none; border: 0; padding: 0; color: var(--green); font: inherit; cursor: pointer; }
 .signin .link:hover { text-decoration: underline; }
+.signin-links .link { display: block; margin-bottom: 8px; }
+.signin-links .link[hidden] { display: none; }
 .signin-actions { display: flex; justify-content: flex-end; margin-top: 26px; }
 .signin-actions .btn { min-width: 108px; padding: 8px 20px; border-radius: 0; }
 .ident { display: inline-flex; align-items: center; gap: 8px; background: none; border: 0; padding: 2px 0; margin: 0 0 8px; font: inherit; font-size: .92rem; color: #1B1B1B; cursor: pointer; }
@@ -179,5 +181,14 @@ td .muted, .muted { color: var(--faint); }
   .cal .ev { font-size: .66rem; padding: 1px 4px; }
   .btn, .side .nav a { min-height: 40px; }
 }
+/* Authenticator setup */
+.enroll-steps { margin: 0 0 14px; padding-left: 20px; font-size: .9rem; color: #1B1B1B; }
+.enroll-steps li { margin-bottom: 6px; }
+.enroll-qr { width: 184px; height: 184px; margin: 4px 0 12px; border: 1px solid var(--line); padding: 6px; background: #fff; }
+.enroll-qr svg { width: 100%; height: 100%; display: block; }
+.enroll-open { display: none; margin: 0 0 12px; }
+.enroll-key { font: 600 .95rem/1.4 ui-monospace, "SF Mono", Consolas, monospace; letter-spacing: .06em; background: var(--cream); padding: 8px 10px; word-break: normal; overflow-wrap: anywhere; margin: 4px 0 14px; user-select: all; }
+.enroll-small { font-size: .8rem; color: var(--soft); margin: 0; }
+@media (hover: none) and (pointer: coarse) { .enroll-open { display: inline-flex; } .enroll-qr { width: 150px; height: 150px; } }
 .scrim { position: fixed; inset: 0; background: rgba(14, 42, 29, .45); z-index: 29; }
 @media (max-width: 600px) { .signin { background: #fff; } .signin-bg { display: none; } .signin-main { padding-top: 24px; } .signin-card { box-shadow: none; padding: 24px; } }

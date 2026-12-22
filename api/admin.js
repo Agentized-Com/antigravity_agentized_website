@@ -2,6 +2,7 @@
 // Sign-in ops are open (they only accept @agentized.com addresses); everything else needs the session cookie.
 // POSTs must be JSON from this same site (Origin check), and nothing here sends CORS headers.
 import {
+  selfTotpFinish, selfTotpStart, setupTotpFinish, setupTotpStart, totpConfirm, totpLogin, totpRemove, totpStart, totpStatus,
   AdminError, clearCookie, createSetupLink, setupInfo, setupKeyOk, setupOptions, setupVerify, deleteItem, leads, listCollection, passkeyList, passkeyLoginOptions, passkeyLoginVerify,
   passkeyRegisterOptions, passkeyRegisterVerify, passkeyRemove, saveItem, sendCode, sessionCookie, sessionFor, signOut,
   startSignIn, verifyCode,
@@ -31,12 +32,15 @@ const OPEN = {
   "passkey-login-options": (b, ctx) => passkeyLoginOptions(b, ctx),
   "setup-info": (b, ctx) => setupInfo(b, ctx),
   "setup-options": (b, ctx) => setupOptions(b, ctx),
+  "setup-totp-start": (b, ctx) => setupTotpStart(b, ctx),
+  "self-totp-start": (b, ctx) => selfTotpStart(b, ctx),
 };
-const SIGN_IN = { verify: verifyCode, "passkey-login-verify": passkeyLoginVerify, "setup-verify": setupVerify };
+const SIGN_IN = { verify: verifyCode, "passkey-login-verify": passkeyLoginVerify, "setup-verify": setupVerify,
+  "totp-login": totpLogin, "setup-totp-finish": setupTotpFinish, "self-totp-finish": selfTotpFinish };
 
 const GET = {
   me: async (s, ctx) => ({
-    email: s.email, method: s.method, passkeys: await passkeyList(s, ctx), storage: store.backend, table: store.table || null,
+    email: s.email, method: s.method, passkeys: await passkeyList(s, ctx), authenticator: await totpStatus(s, ctx), storage: store.backend, table: store.table || null,
     staging_url: STAGING, live_url: "https://www.agentized.com",
   }),
   schema: async () => ({ collections: COLLECTIONS }),
@@ -50,6 +54,9 @@ const POST = {
   "passkey-register-options": (s, ctx) => passkeyRegisterOptions(s, ctx),
   "passkey-register-verify": (s, ctx, b) => passkeyRegisterVerify(s, b, ctx),
   "passkey-remove": (s, ctx, b) => passkeyRemove(s, b, ctx),
+  "totp-start": (s, ctx) => totpStart(s, ctx),
+  "totp-confirm": (s, ctx, b) => totpConfirm(s, b, ctx),
+  "totp-remove": (s, ctx) => totpRemove(s, ctx),
   "setup-link": (s, ctx, b) => createSetupLink(b, { ...ctx, by: s.email }),
   // One page of the Blob -> DynamoDB copy. The page calls it again with `next` until it is null.
   copy: (s, ctx, b) => copyBlobPage({ to: store, from: blobStore, cursor: b.cursor || undefined }),
