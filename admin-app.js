@@ -474,11 +474,42 @@
     });
   }
 
+  // ---------- Overview → News: the significant things people added or changed, from pages this person can see ----------
+  const ago = (iso) => {
+    const s = (Date.now() - new Date(iso).getTime()) / 1000;
+    if (s < 60) return "just now"; if (s < 3600) return `${Math.floor(s / 60)} min ago`; if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
+    if (s < 7 * 86400) return `${Math.floor(s / 86400)} d ago`; return dateLabel(iso);
+  };
+  const clipText = (t, n = 140) => { t = String(t || "").split("\n")[0]; return t.length > n ? t.slice(0, n - 1) + "…" : t; };
+  function newsFeed(d) {
+    const out = [], pg = (id, label) => `<a href="#${id}">${label}</a>`;
+    const changed = (x) => x.updated_at && x.created_at && new Date(x.updated_at) - new Date(x.created_at) > 60e3;
+    for (const p of d.product) {
+      if (p.created_at) out.push({ at: p.created_at, who: p.created_by, text: `added to the ${pg("product", "Product tracker")}: <b>${esc(p.item)}</b>`, sub: `${statusBadge(p.status)} ${esc(clipText(p.notes))}` });
+      if (changed(p)) out.push({ at: p.updated_at, who: p.updated_by, text: `updated <b>${esc(p.item)}</b> in the ${pg("product", "Product tracker")}`, sub: statusBadge(p.status) });
+    }
+    for (const m of d.meetings) if (m.created_at) out.push({ at: m.created_at, who: m.created_by, text: `logged a ${pg("meetings", "meeting")} with <b>${esc(m.with)}</b>`, sub: `${dateLabel(m.date)}${m.goals ? ` · ${esc(clipText(m.goals))}` : ""}` });
+    for (const c of d.customers) {
+      if (c.created_at) out.push({ at: c.created_at, who: c.created_by, text: `added ${pg("customers", "customer")} <b>${esc(c.name)}</b>`, sub: `${esc(c.offer || "")} ${statusBadge(c.status)}` });
+      if (changed(c)) out.push({ at: c.updated_at, who: c.updated_by, text: `updated ${pg("customers", "customer")} <b>${esc(c.name)}</b>`, sub: statusBadge(c.status) });
+    }
+    for (const o of d.outreach) if (o.created_at) out.push({ at: o.created_at, who: o.created_by, text: `started the ${pg("outreach", "outreach")} campaign <b>${esc(o.campaign)}</b>` });
+    for (const s of d.solutions) if (s.created_at) out.push({ at: s.created_at, who: s.created_by, text: `added the ${pg("solutions", "solution")} <b>${esc(s.name)}</b>`, sub: esc(clipText(s.summary)) });
+    for (const n of d.devnotes) if (n.created_at) out.push({ at: n.created_at, who: n.created_by, text: `wrote a ${pg("developer", "developer note")}: <b>${esc(n.title)}</b>` });
+    for (const a of d.articles) if (a.published_at) {
+      const name = a.author?.name || "";
+      out.push({ at: a.published_at, initials: name.split(/\s+/).map((w) => w[0]).slice(0, 2).join(""), text: `<b>${esc(name)}</b> published ${pg("articles", "an article")}: <a href="/articles/${esc(a.slug)}" target="_blank" rel="noopener">${esc(a.title)}</a>` });
+    }
+    return out.filter((n) => !isNaN(new Date(n.at))).sort((a, b) => new Date(b.at) - new Date(a.at));
+  }
+
   // ---------- pages ----------
   const PAGES = {
     overview: { title: "Overview", sub: "Real records only. Sections without a data source say so.", async render(el) {
       const opt = (perm, load) => (can(perm) ? load() : Promise.resolve([]));
-      const [leads, customers, finance, articles, meetings] = await Promise.all([opt("leads.view", leadsData), opt("customers.view", () => col("customers")), opt("finance.view", () => col("finance")), opt("articles.view", articlesData), opt("meetings.view", () => col("meetings"))]);
+      const [leads, customers, finance, articles, meetings, product, outreach, solutions, devnotes] = await Promise.all([opt("leads.view", leadsData), opt("customers.view", () => col("customers")), opt("finance.view", () => col("finance")), opt("articles.view", articlesData), opt("meetings.view", () => col("meetings")),
+        opt("product.view", () => col("product")), opt("outreach.view", () => col("outreach")), opt("solutions.view", () => col("solutions")), opt("devnotes.view", () => col("devnotes"))]);
+      const news = newsFeed({ product, meetings, customers, outreach, solutions, devnotes, articles });
       const now = Date.now(), d30 = leads.filter((l) => now - new Date(l.at) < 30 * 864e5).length;
       const active = customers.filter((c) => c.status === "In delivery" || c.status === "On retainer");
       const mrr = customers.filter((c) => c.status === "On retainer").reduce((a, c) => a + Number(c.monthly || 0), 0);
@@ -494,6 +525,7 @@
           ${!can("finance.view") ? "" : tile(`Income, ${monthLabel(thisMonth.k)}`, money(thisMonth.income) || "$0", `Margin ${money(thisMonth.margin) || "$0"}`)}
           ${can("articles.view") ? tile("Articles live", articles.length, "agentized.com/articles") : ""}
         </div>
+        <div class="card" style="margin-bottom:18px"><h2>News</h2><p class="hint">What the team added or changed lately, newest first. Only from pages you can see.</p><div id="newsList"></div></div>
         <div class="grid two">
           ${!can("leads.view") ? "" : `<div class="card"><h2>Leads by week</h2><p class="hint">Last 12 weeks, all sources.</p>${lineChart([{ name: "Leads", color: "#2F5D45", values: perWeek }], weeks.map((w) => w.label))}</div>`}
           ${!can("finance.view") ? "" : `<div class="card"><h2>Income and costs</h2><p class="hint">Last 6 months, from Income &amp; costs.</p>${legend(fin)}${finance.length ? lineChart(fin, months.map(monthLabel), { fmt: shortMoney }) : empty('No entries yet. <a href="#money">Add income and costs</a>.')}</div>`}
@@ -503,6 +535,15 @@
           ${!can("meetings.view") ? "" : `<div class="card"><div class="card-head"><div><h2>Latest meetings</h2></div><a class="btn btn-ghost btn-sm" href="#meetings">Calendar</a></div>
             ${upcoming.length ? `<table><tbody>${upcoming.map((m) => `<tr><td class="muted" style="white-space:nowrap">${dateLabel(m.date)}</td><td><b>${esc(m.with)}</b><div class="muted pre">${esc((m.goals || "").split("\n")[0])}</div></td></tr>`).join("")}</tbody></table>` : empty("No meetings logged yet.")}</div>`}
         </div>`;
+      let shown = 10;
+      const drawNews = () => {
+        $("newsList").innerHTML = news.length ? `<ul class="news">${news.slice(0, shown).map((n) => `<li>${n.who ? avatar(n.who, 30) : `<span class="av" style="width:30px;height:30px;font-size:12px">${esc(n.initials || "")}</span>`}
+          <div><div>${n.who ? `<b>${esc(nameOf(n.who))}</b> ` : ""}${n.text}</div>${n.sub ? `<div class="muted news-sub">${n.sub}</div>` : ""}</div>
+          <span class="muted news-when" title="${esc(new Date(n.at).toLocaleString("en-US"))}">${ago(n.at)}</span></li>`).join("")}</ul>
+          ${news.length > shown ? '<button type="button" class="btn btn-ghost btn-sm" id="newsMore">Show more</button>' : ""}` : empty("Nothing yet. New product tracker items, meetings, customers, campaigns, solutions and articles show up here.");
+        if ($("newsMore")) $("newsMore").onclick = () => { shown += 15; drawNews(); };
+      };
+      drawNews();
     } },
 
     leads: { title: "Leads", sub: "Everyone who filled in a form on the site.", async render(el) {

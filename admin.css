@@ -541,3 +541,10 @@ html[data-theme="dark"] .main-bg .pane { border-color: rgba(255,255,255,.06); bo
 html[data-theme="dark"] :is(.app a:not(.btn), .btn-link, .link-btn, .chip.link, .b-def, .nav a.on svg, .modal a:not(.btn)) { color: var(--mint); }
 html[data-theme="dark"] .app svg [stroke="#2F5D45"] { stroke: var(--mint); }
 html[data-theme="dark"] .app svg [fill="#2F5D45"] { fill: var(--mint); }
+/* Overview → News */
+.news { list-style: none; margin: 0 0 10px; padding: 0; }
+.news li { display: grid; grid-template-columns: 30px 1fr auto; gap: 12px; align-items: start; padding: 10px 0; border-top: 1px solid var(--line); }
+.news li:first-child { border-top: 0; }
+.news-sub { font-size: 13px; margin-top: 2px; }
+.news-sub .badge { margin-right: 4px; }
+.news-when { font-size: 12px; white-space: nowrap; padding-top: 2px; }
