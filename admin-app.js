@@ -498,8 +498,20 @@
     if (s < 7 * 86400) return `${Math.floor(s / 86400)} d ago`; return dateLabel(iso);
   };
   const clipText = (t, n = 140) => { t = String(t || "").split("\n")[0]; return t.length > n ? t.slice(0, n - 1) + "…" : t; };
-  function newsFeed(d) {
+  // feed: from GET news (which log types are switched on in Settings → News feed, and master-log entries for the rest).
+  function newsFeed(d, feed) {
     const out = [], pg = (id, label) => `<a href="#${id}">${label}</a>`;
+    const on = feed ? new Set(feed.units) : null;
+    if (on) for (const k of ["product", "meetings", "customers", "outreach", "solutions", "devnotes", "articles"]) if (!on.has(k)) d[k] = [];
+    const VERB = { create: "added", update: "changed", delete: "deleted", action: "" };
+    for (const e of feed?.entries || []) {
+      const t = feed.types[e.unit] || { name: e.unit, color: "#BDBDBD" }, isMail = /^[^\s@]+@[^\s@]+$/.test(e.actor || "");
+      const chip = `<span class="news-unit"><i style="background:${esc(t.color)}"></i>${esc(t.name)}</span>`;
+      const what = e.what ? esc(e.what.charAt(0).toLowerCase() + e.what.slice(1)) : `${VERB[e.action] ?? esc(e.action)} ${e.label ? `<b>${esc(e.label)}</b>` : "an entry"}`;
+      const team = isMail && PEOPLE[e.actor]; // a teammate: "Cole changed …"; a website visitor: "New newsletter signups: fan@example.com"
+      out.push({ at: e.at, who: team ? e.actor : null, initials: String(e.actor || "?").replace(/@.*/, "").split(/[\s._-]+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join("").toUpperCase(),
+        text: team ? what : e.action === "create" ? `New in ${esc(t.name)}: <b>${esc(e.label || e.what || "an entry")}</b>` : `${e.actor ? `<b>${esc(e.actor)}</b> ` : ""}${what}`, sub: chip });
+    }
     const changed = (x) => x.updated_at && x.created_at && new Date(x.updated_at) - new Date(x.created_at) > 60e3;
     for (const p of d.product) {
       if (p.created_at) out.push({ at: p.created_at, who: p.created_by, text: `added to the ${pg("product", "Product tracker")}: <b>${esc(p.item)}</b>`, sub: `${statusBadge(p.status)} ${esc(clipText(p.notes))}` });
@@ -526,7 +538,8 @@
       const opt = (perm, load) => (can(perm) ? load() : Promise.resolve([]));
       const [leads, customers, finance, articles, meetings, product, outreach, solutions, devnotes] = await Promise.all([opt("leads.view", leadsData), opt("customers.view", () => col("customers")), opt("finance.view", () => col("finance")), opt("articles.view", articlesData), opt("meetings.view", () => col("meetings")),
         opt("product.view", () => col("product")), opt("outreach.view", () => col("outreach")), opt("solutions.view", () => col("solutions")), opt("devnotes.view", () => col("devnotes"))]);
-      const news = newsFeed({ product, meetings, customers, outreach, solutions, devnotes, articles });
+      const feed = await api("news").catch(() => null);
+      const news = newsFeed({ product, meetings, customers, outreach, solutions, devnotes, articles }, feed);
       const now = Date.now(), d30 = leads.filter((l) => now - new Date(l.at) < 30 * 864e5).length;
       const active = customers.filter((c) => c.status === "In delivery" || c.status === "On retainer");
       const mrr = customers.filter((c) => c.status === "On retainer").reduce((a, c) => a + Number(c.monthly || 0), 0);
@@ -702,7 +715,7 @@
     settings: { title: "Settings", sub: "General setup, integration keys, email and security.", async render(el, rerender) {
       if (sessionStorage.getItem("stab")) { PAGES.settings._tab = sessionStorage.getItem("stab"); sessionStorage.removeItem("stab"); }
       const tabs = [["general", "General", "general.view"], ["map", "Data map", "datamap.view"], ["integrations", "Integrations", "integrations.view"], ["email", "Email", "email.view"],
-        ["people", "People", "people.view"], ["roles", "Roles & permissions", "roles.view"], ["logs", "Log settings", "logsettings.view"], ["security", "Sign-in & security", null]].filter(([, , p]) => !p || can(p));
+        ["people", "People", "people.view"], ["roles", "Roles & permissions", "roles.view"], ["logs", "Log settings", "logsettings.view"], ["news", "News feed", "newsfeed.view"], ["security", "Sign-in & security", null]].filter(([, , p]) => !p || can(p));
       const cur = tabs.some(([k]) => k === PAGES.settings._tab) ? PAGES.settings._tab : tabs[0][0];
       el.innerHTML = `<div class="tabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" class="tab${k === cur ? " on" : ""}" data-stab="${k}">${l}</button>`).join("")}</div><div id="stabBody"><div class="muted">Loading…</div></div>`;
       el.querySelectorAll("[data-stab]").forEach((b) => (b.onclick = () => { PAGES.settings._tab = b.dataset.stab; PAGES.settings._role = undefined; rerender(); }));
@@ -857,6 +870,8 @@
         await renderRoles(body, rerender);
       } else if (cur === "logs") {
         await renderLogSettings(body, rerender);
+      } else if (cur === "news") {
+        await renderNewsSettings(body);
       } else {
         await PAGES.account.render(body, rerender);
         body.insertAdjacentHTML("beforeend", `<div class="card" style="margin-top:16px"><h2>How sign-in works</h2><table><tbody>${row("Who can sign in", "Only @agentized.com addresses")}${row("Sign-in methods", "Passkey, authenticator app, or emailed code (backup)")}${row("Sessions", "12 hours, then sign in again")}${row("New teammates", "One-time setup links, valid 24 hours")}</tbody></table></div>`);
@@ -1596,6 +1611,62 @@
       try { const data = await readImage(file, 2400); const r = await api("background-save", { data_url: data }); bgAt = r.background.at; setBackground(data); rerender(); } catch (x) { fail(x); }
     };
     if ($("lookReset")) $("lookReset").onclick = async () => { try { await api("background-save", { remove: true }); bgAt = null; setBackground(null); rerender(); } catch (x) { fail(x); } };
+  }
+
+  // Scrolls the page while something is dragged near the top or bottom edge. Returns start() for dragstart and stop() for dragend/drop.
+  function edgeScroll(from) {
+    let on = false, y = -1, raf = 0, sc = null;
+    const find = () => { for (let n = from; n && n !== document.body; n = n.parentElement) { const o = getComputedStyle(n).overflowY; if ((o === "auto" || o === "scroll") && n.scrollHeight > n.clientHeight) return n; } return document.scrollingElement; };
+    const tick = () => {
+      if (!on) { raf = 0; return; }
+      const r = sc === document.scrollingElement ? { top: 0, bottom: innerHeight } : sc.getBoundingClientRect(), edge = 90, top = y - r.top, bot = r.bottom - y;
+      if (y >= 0 && top < edge) sc.scrollTop -= Math.ceil((edge - Math.max(top, 0)) / 4);
+      else if (y >= 0 && bot < edge) sc.scrollTop += Math.ceil((edge - Math.max(bot, 0)) / 4);
+      raf = requestAnimationFrame(tick);
+    };
+    if (window._newsDragMove) document.removeEventListener("dragover", window._newsDragMove);
+    window._newsDragMove = (e) => { if (on && e.clientY) y = e.clientY; }; document.addEventListener("dragover", window._newsDragMove);
+    return { start() { on = true; y = -1; sc = find(); if (!raf) raf = requestAnimationFrame(tick); }, stop() { on = false; y = -1; } };
+  }
+
+  // ---------- Settings → News feed: drag log types between "Shown in News" and "Not shown" ----------
+  async function renderNewsSettings(body) {
+    let st = await api("news-settings");
+    const edit = can("newsfeed.edit"), types = Object.fromEntries(st.types.map((t) => [t.id, t]));
+    const save = async (units) => {
+      const prev = st.units; st = { ...st, units }; draw();
+      try { const r = await api("news-settings-save", { units }); st = { ...st, ...r }; draw(); const s = $("nfSaved"); if (s) { s.textContent = "Saved."; s.hidden = false; setTimeout(() => (s.hidden = true), 1600); } }
+      catch (x) { st = { ...st, units: prev }; draw(); alert(x.message); }
+    };
+    const chip = (u, shown) => { const t = types[u] || { name: u, group_name: "", color: "#BDBDBD" };
+      return `<div class="ltype"${edit ? ` draggable="true"` : ""} data-unit="${esc(u)}" style="--c:${t.color}">${edit ? '<span class="grip" aria-hidden="true">⋮⋮</span>' : ""}
+        <div class="lt-main"><div class="lt-name"><i class="sw" style="--c:${t.color}"></i>${esc(t.name)}<span class="muted"> · ${esc(t.group_name)}</span></div>
+        <div class="lt-stat muted">${st.rich.includes(u) ? "Shown with its status and notes" : "Shown from the master log"}</div></div>
+        ${edit ? `<button type="button" class="btn btn-ghost btn-sm nf-mv" data-nfmv="${esc(u)}">${shown ? "Hide" : "Show"}</button>` : ""}</div>`; };
+    function draw() {
+      const on = st.units.filter((u) => types[u]), off = st.types.map((t) => t.id).filter((u) => !on.includes(u));
+      body.innerHTML = `<div class="card" style="margin-bottom:16px"><h2>News feed</h2><p class="hint" style="margin:0">Which log types show in the News feed on the Overview page. Drag a type from one side to the other${edit ? ", or use its Show and Hide button" : ""}. Everyone only sees news from areas their role can open.</p>
+        <p class="by" style="margin:8px 0 0">${st.updated_at ? `Last changed ${dateLabel(st.updated_at)} by ${who(st.updated_by)}.` : "Showing the starting set."} <span class="msg-ok saved" id="nfSaved" hidden></span></p></div>
+        <div class="buckets nf-cols">${[["on", "Shown in News", on], ["off", "Not shown", off]].map(([k, name, list]) => `<section class="bucket" data-nf="${k}"><header><div class="b-title"><b>${name}</b></div><div class="b-meta">${list.length} type${list.length === 1 ? "" : "s"}</div></header>
+          <div class="b-zone">${list.map((u) => chip(u, k === "on")).join("") || '<div class="b-empty">Drop log types here</div>'}</div></section>`).join("")}</div>`;
+      wire();
+    }
+    function wire() {
+      if (!edit) return;
+      const sc = edgeScroll(body); let dragging = null;
+      const move = (u, to) => { const has = st.units.includes(u); if (to === "on" && !has) save([...st.units, u]); if (to === "off" && has) save(st.units.filter((x) => x !== u)); };
+      body.querySelectorAll(".ltype[draggable]").forEach((el) => {
+        el.addEventListener("dragstart", (e) => { dragging = el.dataset.unit; e.dataTransfer.setData("text/plain", dragging); e.dataTransfer.effectAllowed = "move"; el.classList.add("dragging"); sc.start(); });
+        el.addEventListener("dragend", () => { dragging = null; sc.stop(); el.classList.remove("dragging"); body.querySelectorAll(".bucket.over").forEach((b) => b.classList.remove("over")); });
+      });
+      body.querySelectorAll("[data-nf]").forEach((zone) => {
+        zone.addEventListener("dragover", (e) => { if (!dragging) return; e.preventDefault(); e.dataTransfer.dropEffect = "move"; zone.classList.add("over"); });
+        zone.addEventListener("dragleave", (e) => { if (!zone.contains(e.relatedTarget)) zone.classList.remove("over"); });
+        zone.addEventListener("drop", (e) => { e.preventDefault(); zone.classList.remove("over"); const u = e.dataTransfer.getData("text/plain") || dragging; dragging = null; sc.stop(); if (u) move(u, zone.dataset.nf); });
+      });
+      body.querySelectorAll("[data-nfmv]").forEach((b) => (b.onclick = () => move(b.dataset.nfmv, st.units.includes(b.dataset.nfmv) ? "off" : "on")));
+    }
+    draw();
   }
 
   async function boot() {

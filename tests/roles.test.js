@@ -329,3 +329,20 @@ test("setup goes emailed code -> password -> key, and a password never signs in 
   await A.passwordSet(s, { current: "another-good-one", remove: true }, ctx);
   assert.equal(await A.passwordStatus(s, ctx), null);
 });
+
+test("News feed: only chosen log types, and only from areas the person can see", async () => {
+  const news = await import("../lib/news.js");
+  const s = { email: "cole@agentized.com" };
+  // Starts with the dashboard lists and articles.
+  assert.deepEqual((await news.loadNews(store)).units, news.DEFAULT_UNITS);
+  await assert.rejects(news.saveNews(s, { units: ["nope"] }, { store }), /doesn't exist/);
+  await news.saveNews(s, { units: ["product", "newsletter", "roles"] }, { store });
+  const day = new Date().toISOString().slice(0, 10), now = Date.now();
+  await store.writeRecord(`log/${day}/${now}-newsletter-create-a1.json`, { at: new Date().toISOString(), unit: "newsletter", action: "create", label: "fan@example.com", actor: "fan@example.com" });
+  await store.writeRecord(`log/${day}/${now + 1}-roles-update-a2.json`, { at: new Date().toISOString(), unit: "roles", action: "update", what: "Edited role Sales", actor: "cole@agentized.com" });
+  const sales = await news.newsFeed({ store }, new Set(["leads.view"]));
+  assert.ok(sales.entries.some((e) => e.unit === "newsletter") && !sales.entries.some((e) => e.unit === "roles")); // no people.view, so no role changes
+  const admin = await news.newsFeed({ store }, new Set(["leads.view", "people.view"]));
+  assert.ok(admin.entries.some((e) => e.what === "Edited role Sales") && admin.entries.every((e) => ["newsletter", "roles"].includes(e.unit)));
+  assert.ok(admin.units.includes("product") && !admin.entries.some((e) => e.unit === "product")); // drawn from its own records
+});
