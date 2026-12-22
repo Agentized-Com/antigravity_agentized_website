@@ -4,7 +4,7 @@
 // POSTs must be JSON from this same site (Origin check), and nothing here sends CORS headers.
 import {
   selfPasskeyOptions, selfPasskeyVerify, selfTotpFinish, selfTotpStart, setupTotpFinish, setupTotpStart, totpConfirm, totpLogin, totpRemove, totpStart, totpStatus,
-  articleDetails, clearIntegration, integrations, saveIntegration,
+  articleDetails, draftDetails, clearIntegration, integrations, saveIntegration,
   AdminError, clearCookie, createSetupLink, setupInfo, setupKeyOk, setupOptions, setupVerify, deleteItem, leads, listCollection, passkeyList, passkeyLoginOptions, passkeyLoginVerify,
   passkeyRegisterOptions, passkeyRegisterVerify, passkeyRemove, saveItem, sendCode, sessionCookie, sessionFor, signOut,
   startSignIn, verifyCode,
@@ -52,10 +52,13 @@ const SIGN_IN = { verify: verifyCode, "passkey-login-verify": passkeyLoginVerify
   "totp-login": totpLogin, "setup-totp-finish": setupTotpFinish, "self-totp-finish": selfTotpFinish,
   "self-passkey-verify": selfPasskeyVerify };
 
+const COPY_LAST = "admin/copy-last.json";
+
 export const GET = {
   me: async (s, ctx, q, access) => ({
     email: s.email, method: s.method, profile: publicPerson(access.person),
     role: access.role ? { id: access.role.id, name: access.role.name } : null, perms: [...access.perms], passkeys: await passkeyList(s, ctx), authenticator: await totpStatus(s, ctx), storage: store.backend, table: store.table || null,
+    copy_last: await store.readRecord(COPY_LAST).catch(() => null),
     staging_url: STAGING, live_url: "https://www.agentized.com",
   }),
   schema: async () => ({ collections: COLLECTIONS }),
@@ -63,6 +66,7 @@ export const GET = {
   articles: async (s, ctx) => ({ articles: await listArticles(ctx) }),
   list: async (s, ctx, q) => ({ items: await listCollection(q.get("col"), ctx) }),
   "article-details": (s, ctx) => articleDetails(ctx),
+  draft: (s, ctx, q) => draftDetails(ctx, q.get("author"), q.get("id")),
   integrations: async (s, ctx) => ({ integrations: await integrations(ctx) }),
   general: async () => ({
     email: { provider: "Nitrosend", configured: Boolean(process.env.NITROSEND_API_KEY), from: process.env.MAIL_FROM || null },
@@ -123,7 +127,16 @@ export const POST = {
   "role-delete": (s, ctx, b) => deleteRole(s, b, ctx),
   "role-default": (s, ctx, b) => setDefaultRole(b, ctx),
   // One page of the Blob -> DynamoDB copy. The page calls it again with `next` until it is null.
-  copy: (s, ctx, b) => copyBlobPage({ to: store, from: blobStore, cursor: b.cursor || undefined }),
+  // Each run's totals add up in admin/copy-last.json so the Developer page can show when it last ran and how it went.
+  copy: async (s, ctx, b) => {
+    const r = await copyBlobPage({ to: store, from: blobStore, cursor: b.cursor || undefined });
+    const prev = b.cursor ? await store.readRecord(COPY_LAST).catch(() => null) : null;
+    const run = prev && !prev.finished_at ? prev : { started_at: new Date().toISOString(), by: s.email, copied: 0, skipped: 0, failed: 0 };
+    run.copied += r.copied; run.skipped += r.skipped; run.failed += r.failed.length;
+    if (!r.next) run.finished_at = new Date().toISOString();
+    await store.writeRecord(COPY_LAST, run);
+    return r;
+  },
 };
 
 // Deletes master-log entries past their keep-for period (lib/log-settings.js).

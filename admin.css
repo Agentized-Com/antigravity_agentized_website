@@ -407,3 +407,21 @@ code.path { font-size: 12px; color: var(--faint); background: none; padding: 0; 
 .nav a.nav-me .av { transition: box-shadow .12s; }
 .nav a.nav-me:hover .av { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--line-2); }
 .nav a.nav-me.on .av { box-shadow: 0 0 0 2px #F0F0F0, 0 0 0 4px var(--green); }
+
+/* Articles → submission viewer */
+.modal.modal-wide { max-width: 860px; }
+.modal h3 { font-size: 15px; margin: 18px 0 8px; }
+.modal table.facts { width: auto; }
+.facts td { padding: 4px 24px 4px 0; border: 0; }
+.chg { margin-bottom: 14px; }
+.chg-h { font-size: 13px; font-weight: 600; color: var(--faint); margin-bottom: 4px; }
+.diff { border: 1px solid var(--line); border-radius: 4px; font: 13px/1.5 ui-monospace, Consolas, monospace; max-height: 420px; overflow: auto; }
+.dl { padding: 1px 10px 1px 28px; white-space: pre-wrap; word-break: break-word; position: relative; }
+.dl span { position: absolute; left: 10px; color: var(--faint); }
+.dl.add { background: #DFF6DD; } .dl.del { background: #FDE7E9; text-decoration: line-through; text-decoration-color: rgba(0,0,0,.35); }
+.dl.gap { background: var(--hover); color: var(--faint); font-style: italic; padding-left: 10px; }
+.sub-text { border: 1px solid var(--line); border-radius: 4px; padding: 10px 12px; font: 13px/1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap; max-height: 420px; overflow: auto; }
+.banner-note { background: var(--hover); border-radius: 4px; padding: 10px 12px; font-size: 14px; }
+/* Developer → Storage: last copy */
+.copy-last { font-size: 13px; background: var(--hover); border-radius: 4px; padding: 10px 12px; margin: 0 0 12px; }
+.copy-last p { margin: 6px 0 0; color: var(--faint); }

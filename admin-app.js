@@ -398,8 +398,8 @@
         <div class="card" style="margin-bottom:18px"><h2>Articles</h2><p class="hint">Click a title for its summary and details.</p><div class="table-wrap">${as.length ? `<table><thead><tr><th>Title</th><th>Author</th><th>Published</th><th>Updated</th><th class="num">Words</th><th class="num">Read</th><th class="num">Sections</th><th class="num">Sources</th><th class="num">Links</th><th class="num">Images</th></tr></thead><tbody>
           ${as.map((a, i) => `<tr><td><button class="link-btn" data-art="${i}">${esc(a.title)}</button></td><td>${esc(a.author)}</td><td style="white-space:nowrap">${dateLabel(a.published_at)}</td><td class="muted" style="white-space:nowrap">${a.updated_at ? dateLabel(a.updated_at) : ""}</td>
             <td class="num">${a.words.toLocaleString("en-US")}</td><td class="num">${a.minutes} min</td><td class="num">${a.sections}</td><td class="num">${a.sources}</td><td class="num">${a.links}</td><td class="num">${a.images}</td></tr>`).join("")}</tbody></table>` : empty("No articles yet.")}</div></div>
-        <div class="card"><h2>Submissions</h2><p class="hint">Every article, edit and delete request sent through the MCP, newest first. Pending requests expire after 72 hours.</p><div class="table-wrap">${drafts.length ? `<table><thead><tr><th>Submitted</th><th>Author</th><th>Request</th><th>Title</th><th>Status</th><th>Expires</th></tr></thead><tbody>
-          ${drafts.map((d) => `<tr><td style="white-space:nowrap">${dateLabel(d.submitted_at)}</td><td>${esc(d.author)}</td><td>${esc({ publish: "Publish", edit: "Edit", delete: "Delete" }[d.kind] || d.kind)}</td><td>${d.url ? `<a href="${esc(d.url)}" target="_blank" rel="noopener">${esc(d.title || d.url)}</a>` : esc(d.title || "")}</td>
+        <div class="card"><h2>Submissions</h2><p class="hint">Every article, edit and delete request sent through the MCP, newest first. Click a title to see what was sent and, for edits, what changed. Pending requests expire after 72 hours.</p><div class="table-wrap">${drafts.length ? `<table><thead><tr><th>Submitted</th><th>Author</th><th>Request</th><th>Title</th><th>Status</th><th>Expires</th></tr></thead><tbody>
+          ${drafts.map((d, i) => `<tr><td style="white-space:nowrap">${dateLabel(d.submitted_at)}</td><td>${esc(d.author)}</td><td>${esc({ publish: "Publish", edit: "Edit", delete: "Delete" }[d.kind] || d.kind)}</td><td><button class="link-btn" data-sub="${i}">${esc(d.title || d.slug || "View")}</button></td>
             <td>${draftBadge(d)}</td><td class="muted">${d.status === "pending" && d.expires_at ? dateLabel(d.expires_at) : ""}</td></tr>`).join("")}</tbody></table>` : empty("No submissions yet.")}</div></div>`;
       el.querySelectorAll("[data-art]").forEach((b) => (b.onclick = () => {
         const a = as[b.dataset.art];
@@ -413,6 +413,7 @@
           <div class="actions"><span style="display:flex;gap:8px"><a class="btn btn-green btn-sm" href="/articles/${esc(a.slug)}" target="_blank" rel="noopener">Open article</a><a class="btn btn-ghost btn-sm" href="/articles/${esc(a.slug)}.md" target="_blank" rel="noopener">Markdown</a></span><button class="btn btn-ghost" data-x>Close</button></div>`);
         bg.querySelector("[data-x]").onclick = () => bg.remove();
       }));
+      el.querySelectorAll("[data-sub]").forEach((b) => (b.onclick = () => openSubmission(drafts[b.dataset.sub])));
     } },
 
     mcp: { title: "MCP monitor", sub: "The article tools AI agents use, who can use them, and every call they make.", async render(el, rerender) {
@@ -675,7 +676,8 @@
             <p class="muted" style="font-size:.8rem;margin:0">Staging asks for a Vercel login.</p></div>
           <div class="card"><h2>Storage</h2><p class="hint">This site is using <b>${me.storage === "dynamodb" ? `Amazon DynamoDB (${esc(me.table)})` : "Vercel Blob"}</b>.</p>
             ${me.storage === "dynamodb" ? `<p style="font-size:.88rem;margin:0 0 10px">Copy articles, images, leads and records from Vercel Blob into DynamoDB. Safe to run again: anything already copied is skipped.</p>
-            <button class="btn btn-primary btn-sm" id="copyBtn">Copy from Vercel Blob</button><div class="progress" hidden id="copyBar"><i></i></div><div class="muted" id="copyMsg" style="font-size:.82rem"></div>` : `<p class="muted" style="font-size:.85rem">DynamoDB isn't connected to this deployment.</p>`}</div>
+            ${copyLast(me.copy_last)}
+            <button class="btn btn-primary btn-sm" id="copyBtn">${me.copy_last?.finished_at ? "Copy again" : "Copy from Vercel Blob"}</button><div class="progress" hidden id="copyBar"><i></i></div><div class="muted" id="copyMsg" style="font-size:.82rem"></div>` : `<p class="muted" style="font-size:.85rem">DynamoDB isn't connected to this deployment.</p>`}</div>
         </div>
         <div class="card"><h2>Developer notes</h2><div class="table-wrap">${list.length ? `<table><thead><tr><th>Note</th><th>Link</th><th>Added by</th><th>Updated</th><th></th></tr></thead><tbody>
           ${list.map((n) => `<tr><td><b>${esc(n.title)}</b><div class="muted pre">${esc(n.body)}</div></td><td>${n.link ? `<a href="${esc(/^https?:\/\//.test(n.link) ? n.link : "#")}" target="_blank" rel="noopener">${esc(n.link)}</a>` : ""}</td><td>${whoCell(n)}</td><td class="muted">${dateLabel(n.updated_at)}</td><td class="row-actions">${editBtn("devnotes", n.id)}</td></tr>`).join("")}</tbody></table>` : empty("No notes yet.")}</div></div>`;
@@ -692,6 +694,7 @@
           $("copyBar").firstChild.style.width = "100%";
           $("copyMsg").innerHTML = `Done. Copied ${copied}, already there ${skipped}.${failed.length ? `<br><b>Failed ${failed.length}:</b> ${esc(failed.slice(0, 5).join("; "))}` : ""}`;
           Object.keys(cache).forEach((k) => (cache[k] = null));
+          btn.textContent = "Copy again";
         } catch (x) { $("copyMsg").textContent = `Stopped: ${x.message}. Run it again to continue.`; } finally { btn.disabled = false; }
       };
       wire(el, rerender);
@@ -739,6 +742,67 @@
     return rows.length ? `<table><thead><tr><th>Date</th><th>Source</th><th>Name</th><th>Email</th><th>Detail</th></tr></thead><tbody>${rows.map((l) => `<tr><td style="white-space:nowrap">${dateLabel(l.at)}</td><td><span class="badge">${esc(l.source)}</span></td><td>${esc(l.name)}</td><td>${l.email ? `<a href="mailto:${esc(l.email)}">${esc(l.email)}</a>` : ""}</td><td class="muted">${esc(l.detail)}</td></tr>`).join("")}</tbody></table>` : empty("No leads yet.");
   }
   const notConnected = (items) => `<div class="grid two">${items.map(([h, p]) => `<div class="card"><div class="card-head"><h2>${esc(h)}</h2><span class="badge warn">Not connected</span></div><p style="margin:0;color:var(--soft);font-size:.92rem">${esc(p)}</p></div>`).join("")}</div><p style="margin-top:14px"><a class="btn btn-ghost btn-sm" href="#settings" onclick="sessionStorage.setItem('stab','integrations')">Add keys in Settings → Integrations</a></p>`;
+  // Developer → Storage: the last copy run, and why the button stays until the live site moves to DynamoDB.
+  function copyLast(r) {
+    if (!r) return "";
+    const done = r.finished_at ? `Last copy finished ${dateLabel(r.finished_at)} at ${new Date(r.finished_at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}` : `Last copy started ${dateLabel(r.started_at)} and didn't finish`;
+    return `<div class="copy-last"><b>${done}</b>${r.by ? ` by ${esc(nameOf(r.by))}` : ""}. Copied ${r.copied}, already there ${r.skipped}${r.failed ? `, failed ${r.failed}` : ""}.
+      <p>Vercel Blob stays because the live site (www.agentized.com) still saves to it until the next "push live". Anything new there since this copy isn't in DynamoDB yet, so run it once more right after going live.</p></div>`;
+  }
+
+  // Articles → Submissions: one request, with a before/after view for edits.
+  const FIELD_NAME = { title: "Title", summary: "Summary", body_markdown: "Article text", cover_image_url: "Cover image", tags: "Tags" };
+  const fieldText = (f, v) => f === "tags" ? (v || []).join(", ") : String(v ?? "");
+  function lineDiff(a, b) {
+    const x = String(a || "").split("\n"), y = String(b || "").split("\n"), n = x.length, m = y.length;
+    if (n * m > 4e6) return [...x.map((t) => ["-", t]), ...y.map((t) => ["+", t])];
+    const L = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+    for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = x[i] === y[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+    const out = []; let i = 0, j = 0;
+    while (i < n && j < m) { if (x[i] === y[j]) { out.push([" ", x[i]]); i++; j++; } else if (L[i + 1][j] >= L[i][j + 1]) out.push(["-", x[i++]]); else out.push(["+", y[j++]]); }
+    while (i < n) out.push(["-", x[i++]]); while (j < m) out.push(["+", y[j++]]);
+    return out;
+  }
+  function diffHtml(a, b) {
+    const rows = lineDiff(a, b), keep = rows.map(() => false);
+    rows.forEach((r, k) => { if (r[0] !== " ") for (let d = -2; d <= 2; d++) if (rows[k + d]) keep[k + d] = true; });
+    let html = "", gap = 0;
+    rows.forEach((r, k) => {
+      if (!keep[k]) { gap++; return; }
+      if (gap) { html += `<div class="dl gap">${gap} unchanged line${gap === 1 ? "" : "s"}</div>`; gap = 0; }
+      html += `<div class="dl ${r[0] === "+" ? "add" : r[0] === "-" ? "del" : ""}"><span>${r[0] === " " ? "" : r[0]}</span>${esc(r[1]) || "&nbsp;"}</div>`;
+    });
+    if (gap) html += `<div class="dl gap">${gap} unchanged line${gap === 1 ? "" : "s"}</div>`;
+    return `<div class="diff">${html || '<div class="dl gap">No differences</div>'}</div>`;
+  }
+  async function openSubmission(d) {
+    const bg = modal(`<p class="muted">Loading…</p>`); bg.querySelector(".modal").classList.add("modal-wide");
+    let r;
+    try { r = await api(`draft?author=${encodeURIComponent(d.key)}&id=${encodeURIComponent(d.id)}`); }
+    catch (x) { bg.querySelector(".modal").innerHTML = `<div class="msg msg-err">${esc(x.message)}</div><div class="actions"><span></span><button class="btn btn-ghost" data-x>Close</button></div>`; bg.querySelector("[data-x]").onclick = () => bg.remove(); return; }
+    const s = r.draft, live = r.live, kind = s.kind || "publish";
+    const head = { publish: "New article", edit: "Edit", delete: "Delete request" }[kind] || kind;
+    const facts = `<table class="facts"><tbody><tr><td class="muted">Author</td><td>${esc(s.author_name)}</td></tr><tr><td class="muted">Status</td><td>${draftBadge(d)}</td></tr>
+      ${s.submitted_at ? `<tr><td class="muted">Submitted</td><td>${dateLabel(s.submitted_at)}</td></tr>` : ""}
+      ${s.status === "pending" && s.expires_at ? `<tr><td class="muted">Expires</td><td>${dateLabel(s.expires_at)}</td></tr>` : ""}
+      ${s.updated_at ? `<tr><td class="muted">Applied</td><td>${dateLabel(s.updated_at)}</td></tr>` : ""}${s.decided_at ? `<tr><td class="muted">Decided</td><td>${dateLabel(s.decided_at)}</td></tr>` : ""}</tbody></table>`;
+    let body = "";
+    if (kind === "edit") {
+      if (s.article && s.before) {
+        const fields = (s.changed && s.changed.length ? s.changed : Object.keys(s.before));
+        body = `<h3>What changed</h3>` + fields.map((f) => f === "body_markdown"
+          ? `<div class="chg"><div class="chg-h">${FIELD_NAME[f]}</div>${diffHtml(s.before[f], s.article[f])}</div>`
+          : `<div class="chg"><div class="chg-h">${FIELD_NAME[f] || esc(f)}</div><div class="diff"><div class="dl del"><span>-</span>${esc(fieldText(f, s.before[f])) || "<i>empty</i>"}</div><div class="dl add"><span>+</span>${esc(fieldText(f, s.article[f])) || "<i>empty</i>"}</div></div></div>`).join("");
+      } else body = `<p class="banner-note">This edit was made before the dashboard started keeping a copy of each change, so only the result is available. ${live ? "Open the article to see it as it is now." : ""}</p>`;
+    } else if (kind === "publish") {
+      const a = s.article || live;
+      body = a ? `<h3>${esc(a.title || "")}</h3>${a.summary ? `<p>${esc(a.summary)}</p>` : ""}<div class="sub-text">${esc(a.body_markdown || "")}</div>` : `<p class="muted">No copy of the article text is kept for this request.</p>`;
+    } else body = `<p>Asked to delete <b>${esc(s.slug || "")}</b>.${live ? " The article is still live." : ""}</p>`;
+    bg.querySelector(".modal").innerHTML = `<h2>${esc(head)}: ${esc(s.title || s.article?.title || live?.title || s.slug || "")}</h2>${facts}${body}
+      <div class="actions"><span style="display:flex;gap:8px">${live && s.slug ? `<a class="btn btn-green btn-sm" href="/articles/${esc(s.slug)}" target="_blank" rel="noopener">Open article</a>` : ""}</span><button class="btn btn-ghost" data-x>Close</button></div>`;
+    bg.querySelector("[data-x]").onclick = () => bg.remove();
+  }
+
   const draftBadge = (d) => d.status === "pending" ? '<span class="badge warn">Waiting</span>' : d.status === "published" || d.status === "updated" || d.status === "deleted" ? `<span class="badge good">${esc(d.status.charAt(0).toUpperCase() + d.status.slice(1))}${d.auto ? " (auto)" : ""}</span>` : `<span class="badge">${esc(d.status || "")}</span>`;
 
   // ---------- profiles ----------
@@ -934,7 +998,10 @@
   // ---------- Settings -> Log settings ----------
   // Log types (Data map units) sit in buckets. Drag a type to another bucket (or use its Move to menu); each bucket has a
   // keep-for period and a lock; a type can override its bucket. Every change saves straight away.
-  const LOCK = (closed) => `<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><rect x="4" y="9" width="12" height="8" rx="1.5"/><path d="${closed ? "M7 9V6.5a3 3 0 0 1 6 0V9" : "M7 9V6.5a3 3 0 0 1 5.8-1.1"}"/></svg>`;
+  // Padlock: solid body with a keyhole when locked; outline body with the shackle lifted and swung open when unlocked.
+  const LOCK = (closed) => closed
+    ? `<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M6.5 9V6.5a3.5 3.5 0 0 1 7 0V9" fill="none" stroke="currentColor" stroke-width="1.6"/><path fill="currentColor" fill-rule="evenodd" d="M5 8.5h10a1.5 1.5 0 0 1 1.5 1.5v6.5A1.5 1.5 0 0 1 15 18H5a1.5 1.5 0 0 1-1.5-1.5V10A1.5 1.5 0 0 1 5 8.5Zm5 3a1.25 1.25 0 0 0-.6 2.35V15.5h1.2v-1.65A1.25 1.25 0 0 0 10 11.5Z"/></svg>`
+    : `<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6.5 9V5.5a3.5 3.5 0 0 1 6.9-.8" stroke-linecap="round"/><rect x="4.25" y="9.25" width="11.5" height="8" rx="1.25"/><path d="M10 12.25v2.5" stroke-linecap="round"/></svg>`;
   async function renderLogSettings(body, rerender) {
     const d = await api("log-settings");
     let st = d.settings;
