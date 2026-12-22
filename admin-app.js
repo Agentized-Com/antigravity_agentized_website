@@ -357,6 +357,34 @@
   // ---------- charts (SVG bars, hover tooltips) ----------
   const tip = $("tip");
   // Line chart: 2px lines with point markers; hovering a column shows a guide line and every series' value.
+  // Horizontal bars, longest first: a label and value over a thin bar. Hover shows the full numbers.
+  function barList(rows, { fmt = (v) => v.toLocaleString("en-US") } = {}) {
+    const max = Math.max(1, ...rows.map((r) => r.value));
+    return `<div class="hbars">${rows.map((r) => `<div class="hbar" data-tip="${esc(r.tip || `${r.label}: ${fmt(r.value)}`)}">
+      <div class="hbar-top">${r.href ? `<a href="${esc(r.href)}" target="_blank" rel="noopener">${esc(r.label)}</a>` : `<span>${esc(r.label)}</span>`}<b>${fmt(r.value)}</b></div>
+      <div class="hbar-track"><i style="width:${Math.max(1.5, (r.value / max) * 100).toFixed(1)}%"></i></div></div>`).join("")}</div>`;
+  }
+  // Articles page, right side: views of article pages over the chosen range, and the 5 most-read (Vercel Web Analytics).
+  async function articleViewsCards(articles) {
+    const box = $("artViews"), topBox = $("artTop"); if (!box) return;
+    const rg = getRange("art-views"), b = rangeBuckets(rg, firstOf(articles, (a) => Date.parse(a.published_at || "")));
+    const ymd = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+    const daily = byWhat(b) === "by day";
+    let d;
+    try { d = await api(`article-views?since=${ymd(b[0].from)}&until=${ymd(b[b.length - 1].to - 1)}&step=${daily ? "day" : "month"}`); }
+    catch (e) { d = { connected: true, error: e.message }; }
+    if (!$("artViews")) return;
+    if (!d.connected) { const m = `Needs Vercel Web Analytics. Save a Vercel access token and the project ID under ${can("integrations.view") ? '<a href="#settings">Settings → Integrations → Vercel</a>' : "Settings → Integrations → Vercel"}.`; box.innerHTML = `<p class="hint" style="margin:0">${m}</p>`; topBox.innerHTML = ""; return; }
+    if (d.error) { box.innerHTML = `<p class="hint" style="margin:0">Vercel didn't answer: ${esc(d.error)}</p>`; topBox.innerHTML = ""; return; }
+    const per = new Map(); for (const r of d.over_time) { const k = String(r.at).slice(0, daily ? 10 : 7); per.set(k, (per.get(k) || 0) + r.pageviews); }
+    const values = b.map((x) => per.get(x.k) || 0), total = values.reduce((s, v) => s + v, 0);
+    box.innerHTML = `<p class="hint">${total.toLocaleString("en-US")} views of article pages, ${byWhat(b)}. Live site only.</p>${lineChart([{ name: "Views", color: "#2F5D45", values }], b.map((x) => x.label), { every: everyOf(b) })}`;
+    const title = new Map(articles.map((a) => [a.slug, a.title]));
+    const top = d.top.filter((r) => r.pageviews > 0).slice(0, 5);
+    $("artTopHint").textContent = `The 5 most-viewed articles, ${rangeName(rg).toLowerCase()}.`;
+    topBox.innerHTML = top.length ? barList(top.map((r) => ({ label: title.get(r.slug) || r.slug, value: r.pageviews, href: `/articles/${r.slug}`,
+      tip: `${title.get(r.slug) || r.slug}: ${r.pageviews.toLocaleString("en-US")} views, ${r.visitors.toLocaleString("en-US")} visitors` }))) : empty("No article views in this range.");
+  }
   function lineChart(series, labels, { fmt = (v) => v, height = 200, every = 1 } = {}) {
     const W = 560, H = height, L = 46, B = 22, T = 16, R = 8, n = labels.length;
     const ints = series.every((s) => s.values.every((v) => Number.isInteger(v || 0)));
@@ -903,7 +931,7 @@
       wire(el, rerender);
     } },
 
-    articles: { title: "Articles", sub: "Everything published on agentized.com/articles, and what's waiting for approval.", async render(el) {
+    articles: { title: "Articles", sub: "Everything published on agentized.com/articles, and what's waiting for approval.", wide: true, async render(el) {
       const [{ articles: as, drafts }, me] = await Promise.all([api("article-details"), api("me")]);
       const pubMs = (a) => Date.parse(a.published_at || ""), artRange = getRange("articles"), ab = rangeBuckets(artRange, firstOf(as, pubMs)), per = countIn(ab, as, pubMs);
       const waiting = drafts.filter((d) => d.status === "pending"), words = as.reduce((n, a) => n + a.words, 0);
@@ -913,9 +941,11 @@
           ${tile("Words published", words.toLocaleString("en-US"), as.length ? `About ${Math.round(words / as.length).toLocaleString("en-US")} per article` : "")}
           ${tile("Sources cited", as.reduce((n, a) => n + a.sources, 0), "In the Sources sections")}</div>
         <div class="card" style="margin-bottom:18px">${chartHead("Published", "articles", artRange)}<p class="hint">Articles published, ${byWhat(ab)}.</p><div style="max-width:640px">${lineChart([{ name: "Articles", color: "#2F5D45", values: per }], ab.map((x) => x.label), { every: everyOf(ab) })}</div></div>
-        <div class="card" style="margin-bottom:18px"><div class="card-head"><div><h2>Articles</h2><p class="hint" style="margin:0">Click a title for its summary and details.</p></div>${can("articles.submit") ? '<button class="btn btn-primary btn-sm" id="artNew">Submit article</button>' : ""}</div><div class="table-wrap">${as.length ? `<table><thead><tr><th>Title</th><th>Author</th><th>Published</th><th>Updated</th><th class="num">Words</th><th class="num">Read</th><th class="num">Sections</th><th class="num">Sources</th><th class="num">Links</th><th class="num">Images</th></tr></thead><tbody>
+        <div class="ov-split"><div class="card"><div class="card-head"><div><h2>Articles</h2><p class="hint" style="margin:0">Click a title for its summary and details.</p></div>${can("articles.submit") ? '<button class="btn btn-primary btn-sm" id="artNew">Submit article</button>' : ""}</div><div class="table-wrap">${as.length ? `<table><thead><tr><th>Title</th><th>Author</th><th>Published</th><th>Updated</th><th class="num">Words</th><th class="num">Read</th><th class="num">Sections</th><th class="num">Sources</th><th class="num">Links</th><th class="num">Images</th></tr></thead><tbody>
           ${as.map((a, i) => `<tr><td><button class="link-btn" data-art="${i}">${esc(a.title)}</button></td><td>${esc(a.author)}</td><td style="white-space:nowrap">${dateLabel(a.published_at)}</td><td class="muted" style="white-space:nowrap">${a.updated_at ? dateLabel(a.updated_at) : ""}</td>
             <td class="num">${a.words.toLocaleString("en-US")}</td><td class="num">${a.minutes} min</td><td class="num">${a.sections}</td><td class="num">${a.sources}</td><td class="num">${a.links}</td><td class="num">${a.images}</td></tr>`).join("")}</tbody></table>` : empty("No articles yet.")}</div></div>
+        <div class="ov-side">${can("articles.views") ? `<div class="card">${chartHead("Article views", "art-views", getRange("art-views"))}<div id="artViews"><p class="muted">Loading…</p></div></div>
+          <div class="card"><h2>Most read</h2><p class="hint" id="artTopHint">The 5 most-viewed articles in the same date range.</p><div id="artTop"><p class="muted">Loading…</p></div></div>` : ""}</div></div>
         <div class="card"><h2>Submissions</h2><p class="hint">Every article, edit and delete request sent through the MCP, newest first. Click a title to see what was sent and, for edits, what changed. Pending requests expire after 72 hours.</p><div class="table-wrap">${drafts.length ? `<table><thead><tr><th>Submitted</th><th>Author</th><th>Request</th><th>Title</th><th>Status</th><th>Expires</th></tr></thead><tbody>
           ${drafts.map((d, i) => `<tr><td style="white-space:nowrap">${dateLabel(d.submitted_at)}</td><td>${esc(d.author)}</td><td>${esc({ publish: "Publish", edit: "Edit", delete: "Delete" }[d.kind] || d.kind)}</td><td><button class="link-btn" data-sub="${i}">${esc(d.title || d.slug || "View")}</button></td>
             <td>${draftBadge(d)}</td><td class="muted">${d.status === "pending" && d.expires_at ? dateLabel(d.expires_at) : ""}</td></tr>`).join("")}</tbody></table>` : empty("No submissions yet.")}</div></div>`;
@@ -933,6 +963,7 @@
       }));
       el.querySelectorAll("[data-sub]").forEach((b) => (b.onclick = () => openSubmission(drafts[b.dataset.sub])));
       if ($("artNew")) $("artNew").onclick = () => submitArticleForm(() => PAGES.articles.render(el));
+      if (can("articles.views")) articleViewsCards(as);
     } },
 
     mcp: { title: "MCP monitor", sub: "The article tools AI agents use, who can use them, and every call they make.", async render(el, rerender) {

@@ -626,3 +626,13 @@ body.page-wide .content, body.page-wide .page-head, body.page-wide .cmdbar { max
 .ov-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, 34%); gap: 16px; align-items: start; margin-bottom: 18px; }
 .ov-side { display: grid; gap: 16px; align-content: start; }
 @media (max-width: 1100px) { .ov-split { grid-template-columns: minmax(0, 1fr); } }
+
+/* Horizontal bar list (Articles → Most read) */
+.hbars { display: grid; gap: 14px; }
+.hbar-top { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; margin-bottom: 6px; font-size: 13px; }
+.hbar-top a, .hbar-top span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); text-decoration: none; }
+.hbar-top a:hover { text-decoration: underline; }
+.hbar-top b { font-variant-numeric: tabular-nums; font-weight: 600; flex: none; }
+.hbar-track { height: 8px; border-radius: 4px; background: var(--hover); }
+.hbar-track i { display: block; height: 100%; border-radius: 4px; background: #2F5D45; }
+html[data-theme="dark"] .hbar-track i { background: #7BD3A6; }

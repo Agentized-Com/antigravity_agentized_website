@@ -29,7 +29,7 @@ import { engagement } from "../lib/engagement.js";
 import { trackStats } from "../lib/track.js";
 import { saveTypeImage, typeImage, typeImages } from "../lib/type-images.js";
 import { firewallStatus } from "../lib/vercel-firewall.js";
-import { webAnalytics } from "../lib/vercel-analytics.js";
+import { webAnalytics, articleViews } from "../lib/vercel-analytics.js";
 import { DURATIONS, LogSettingsError, cleanup, loadSettings, logStats, logTypes, saveSettings } from "../lib/log-settings.js";
 
 const STAGING = "https://antigravityagentizedwebsite-git-staging-wasin23s-projects.vercel.app";
@@ -89,6 +89,7 @@ export const GET = {
   articles: async (s, ctx) => ({ articles: await listArticles(ctx) }),
   list: async (s, ctx, q) => ({ items: await listCollection(q.get("col"), ctx) }),
   "article-details": (s, ctx) => articleDetails(ctx),
+  "article-views": (s, ctx, q) => articleViews(ctx, { since: q.get("since"), until: q.get("until"), step: q.get("step") || "day" }),
   "article-authors": async (s) => ({ authors: listAuthors(process.env, s.email) }),
   draft: (s, ctx, q) => draftDetails(ctx, q.get("author"), q.get("id")),
   // Onboarding: your role and what it lets you do, page by page.
