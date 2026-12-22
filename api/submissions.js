@@ -11,6 +11,7 @@ import { LeadError, submitLead } from "../lib/lead.js";
 import { ReadinessError, submitReadiness } from "../lib/readiness.js";
 import { traced } from "../lib/master-log.js";
 import { TrackError, recordTrack } from "../lib/track.js";
+import { filledHoneypot, isBot } from "../lib/bot-check.js";
 // POST /api/quote-request (vercel.json rewrites it here with ?op=quote): see lib/quote.js. Kept in this function so the site
 // does not need another serverless function.
 
@@ -34,7 +35,9 @@ async function subscribeOp(request) {
   if (request.method !== "POST") return fail(405, "Use POST.");
   try {
     const ip = (request.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "unknown";
-    const out = await subscribe(await request.text(), { contentType: request.headers.get("content-type") || "", ip, store, mailer });
+    const raw = await request.text();
+    if (filledHoneypot(raw, request.headers.get("content-type") || "")) return isForm ? new Response(null, { status: 303, headers: { location: "/thanks.html" } }) : json({ ok: true });
+    const out = await subscribe(raw, { contentType: request.headers.get("content-type") || "", ip, store, mailer });
     return isForm ? new Response(null, { status: 303, headers: { location: "/thanks.html" } }) : json(out);
   } catch (err) {
     if (err instanceof SubscribeError) return fail(err.status, err.message);
@@ -88,7 +91,9 @@ async function leadOp(request) {
   if (request.method !== "POST") return fail(405, "Use POST.");
   try {
     const ip = (request.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "unknown";
-    await submitLead(await request.text(), { ip, store, mailer });
+    const raw = await request.text();
+    if (filledHoneypot(raw, request.headers.get("content-type") || "")) return new Response(null, { status: 303, headers: { location: "/thanks.html" } }); // a bot: pretend it worked
+    await submitLead(raw, { ip, store, mailer });
     return new Response(null, { status: 303, headers: { location: "/thanks.html" } });
   } catch (err) {
     if (err instanceof LeadError) return fail(err.status, err.message);
@@ -128,6 +133,13 @@ async function trackOp(request) {
 export default traced("Website forms & submissions API", {
   async fetch(request) {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+    // Vercel BotID (lib/bot-check.js) on every public form.
+    const formOp = new URL(request.url).searchParams.get("op");
+    if (request.method === "POST" && ["quote", "subscribe", "lead", "readiness", "scorecard", "quiz"].includes(formOp) && (await isBot(request))) {
+      const text = "We couldn't confirm you're a person, so the form wasn't sent. Please try again in a normal browser, or email cole@agentized.com.";
+      return formOp === "lead" || (formOp === "subscribe" && !/json/i.test(request.headers.get("content-type") || ""))
+        ? new Response(text, { status: 403, headers: { "content-type": "text/plain; charset=utf-8" } }) : json({ ok: false, error: text, message: text }, 403);
+    }
     if (new URL(request.url).searchParams.get("op") === "quote") return quote(request);
     if (new URL(request.url).searchParams.get("op") === "subscribe") return subscribeOp(request);
     if (new URL(request.url).searchParams.get("op") === "lead") return leadOp(request);

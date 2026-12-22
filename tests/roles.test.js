@@ -440,3 +440,10 @@ test("Log type pictures: set, read and reset, and only real types", async () => 
   assert.equal((await call(cole, "type-image-save", { unit: "product", remove: true })).status, 200);
   assert.equal((await call(cole, "type-image&unit=product")).json.data_url, null);
 });
+
+test("Forms: the hidden honeypot box catches bots", async () => {
+  const { filledHoneypot } = await import("../lib/bot-check.js");
+  assert.equal(filledHoneypot("name=Ann&email=a%40b.co&hp_leave_empty=", "application/x-www-form-urlencoded"), false);
+  assert.equal(filledHoneypot("name=Bot&hp_leave_empty=spam.example", "application/x-www-form-urlencoded"), true);
+  assert.equal(filledHoneypot(JSON.stringify({ email: "a@b.co", hp_leave_empty: "x" }), "application/json"), true);
+});

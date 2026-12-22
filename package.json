@@ -10,8 +10,9 @@
     "@aws-sdk/client-dynamodb": "^3.1195.0",
     "@aws-sdk/lib-dynamodb": "^3.1195.0",
     "@simplewebauthn/server": "^14.2.1",
-    "@vercel/blob": "^2.9.0",
+    "@vercel/blob": "^3.0.1",
     "@vercel/functions": "^4.0.7",
+    "botid": "^1.5.17",
     "marked": "^18.4.0",
     "qrcode": "^1.5.4"
   },

@@ -1297,7 +1297,7 @@
             <div class="pain-point-form">
                 <h3>Tell Us Your Bottleneck</h3>
                 <p class="sub">We'll respond within 48 hours with a free scoping proposal tailored to your firm.</p>
-                <form action="/api/lead" method="POST">
+                <form action="/api/lead" method="POST"><div class="hp-field" aria-hidden="true" style="position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden"><label>Leave this empty <input type="text" name="hp_leave_empty" tabindex="-1" autocomplete="new-password" data-lpignore="true" data-1p-ignore></label></div>
                     <input type="hidden" name="_subject" value="New Finance Services Inquiry, Agentized">
                     <input type="hidden" name="_captcha" value="true">
                     <input type="hidden" name="_template" value="table">
@@ -1402,6 +1402,7 @@
     </script>
     <script defer src="/_vercel/insights/script.js"></script>
     <script defer src="/track.js"></script>
+    <script type="module" src="/forms.js"></script>
 </body>
 
 </html>
