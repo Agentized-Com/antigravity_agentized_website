@@ -329,6 +329,69 @@
     bg.addEventListener("click", (e) => { if (e.target === bg) bg.remove(); });
     document.body.appendChild(bg); return bg;
   }
+  // Submit article: the same checks (lib/guidelines.js reviewArticle) and author approval email as the MCP tool submit_article.
+  async function submitArticleForm(onDone) {
+    const { authors } = await api("article-authors");
+    if (!authors.length) return modal('<h2>Submit article</h2><p>No authors are set up yet. Add AUTHOR_<i>FIRSTNAME</i>_EMAIL in Vercel first.</p><div class="actions"><span></span><button class="btn btn-ghost" data-x>Close</button></div>').querySelector("[data-x]").onclick = (e) => e.target.closest(".modal-bg").remove();
+    const mine = authors.find((a) => a.mine) || authors[0];
+    let cover = null, confirmed = false;
+    const bg = modal(`<h2>Submit article</h2><p class="hint">It gets the same checks as articles sent by AI agents. Then the author gets an email with a Review and publish button. Nothing goes live until they click Publish.</p>
+      <div class="msg msg-err" hidden></div><form class="art-form">
+      <div class="grid two"><label class="field"><span>Author *</span><select name="author">${authors.map((a) => `<option value="${esc(a.first_name)}"${a === mine ? " selected" : ""}>${esc(a.name)}</option>`).join("")}</select></label>
+      <label class="field"><span>Tags</span><input name="tags" placeholder="AI agents, small business"></label></div>
+      <label class="field"><span>Title * <i class="muted" data-count="title"></i></span><input name="title" maxlength="160" required placeholder="Under 70 characters. Say exactly what the reader gets."></label>
+      <label class="field"><span>Summary * <i class="muted" data-count="summary"></i></span><textarea name="summary" maxlength="300" rows="2" required placeholder="One or two sentences that answer the title."></textarea></label>
+      <div class="field"><span>Cover image *</span><div class="img-field"><div class="img-prev" id="artCoverPrev"><span class="muted">No image yet</span></div>
+        <span style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input name="alt" placeholder="Describe the image" style="min-width:220px"><label class="btn btn-ghost btn-sm">Choose image<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" id="artCover" hidden></label></span></div></div>
+      <label class="field"><span>Article, in Markdown * <i class="muted" data-count="body"></i></span><textarea name="body" rows="16" class="mono" required placeholder="Start with a paragraph that answers the title. Use ## headings, link every number to its source, and end with ## Sources."></textarea></label>
+      <label class="btn btn-ghost btn-sm" style="align-self:flex-start">Load a .md file<input type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" id="artMd" hidden></label>
+      <div id="artGrade"></div>
+      <div class="actions"><button type="button" class="btn btn-ghost" data-check>Check</button><span style="display:flex;gap:8px"><button type="button" class="btn btn-ghost" data-cancel>Cancel</button><button class="btn btn-primary" data-go>Submit for approval</button></span></div></form>`);
+    bg.querySelector(".modal").classList.add("modal-wide");
+    const f = bg.querySelector("form"), err = bg.querySelector(".msg-err"), grade = bg.querySelector("#artGrade"), go = bg.querySelector("[data-go]");
+    const count = () => {
+      bg.querySelector('[data-count="title"]').textContent = `${f.elements.namedItem("title").value.length}/70`;
+      bg.querySelector('[data-count="summary"]').textContent = `${f.elements.namedItem("summary").value.length}/300`;
+      bg.querySelector('[data-count="body"]').textContent = `${f.elements.namedItem("body").value.split(/\s+/).filter(Boolean).length.toLocaleString("en-US")} words`;
+    };
+    const reset = () => { confirmed = false; go.textContent = "Submit for approval"; };
+    f.addEventListener("input", () => { count(); reset(); }); count();
+    const input = () => ({ author_first_name: f.elements.namedItem("author").value, title: f.elements.namedItem("title").value, summary: f.elements.namedItem("summary").value,
+      body_markdown: f.elements.namedItem("body").value, cover_image_url: cover?.url || null, tags: f.elements.namedItem("tags").value.split(",").map((t) => t.trim()).filter(Boolean) });
+    const fail = (x) => { err.textContent = x.message; err.hidden = false; };
+    const showGrade = (r) => {
+      const w = r.warnings.slice(); if (!cover) w.unshift("There is no cover image. Every article needs one.");
+      grade.innerHTML = w.length ? `<div class="grade bad"><b>${w.length} ${w.length === 1 ? "thing" : "things"} to fix</b> (the same checks AI agents get)<ul>${w.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>`
+        : '<div class="grade ok"><b>Passes every check.</b> Ready to send for approval.</div>';
+      return w.length;
+    };
+    const check = async () => { err.hidden = true; const r = await api("article-check", input()); return showGrade(r); };
+    bg.querySelector("[data-check]").onclick = () => check().catch(fail);
+    bg.querySelector("[data-cancel]").onclick = () => bg.remove();
+    bg.querySelector("#artMd").onchange = async (e) => { const file = e.target.files[0]; if (!file) return; const t = await file.text();
+      const h = t.match(/^#\s+(.+)$/m); f.elements.namedItem("body").value = h ? t.replace(h[0], "").trim() : t;
+      if (h && !f.elements.namedItem("title").value) f.elements.namedItem("title").value = h[1].trim(); count(); reset(); };
+    bg.querySelector("#artCover").onchange = async (e) => {
+      const file = e.target.files[0]; if (!file) return; const prev = bg.querySelector("#artCoverPrev"); err.hidden = true;
+      prev.innerHTML = '<span class="muted">Uploading…</span>';
+      try {
+        const data = await readImage(file, 1600);
+        cover = await api("article-image", { author_first_name: f.elements.namedItem("author").value, data_base64: data, alt: f.elements.namedItem("alt").value });
+        prev.innerHTML = `<img src="${esc(data)}" alt="">`; reset();
+      } catch (x) { prev.innerHTML = '<span class="muted">No image yet</span>'; fail(x); }
+    };
+    f.onsubmit = async (e) => {
+      e.preventDefault(); err.hidden = true; go.disabled = true;
+      try {
+        if (!confirmed) { const n = await check(); if (n) { confirmed = true; go.textContent = "Submit anyway"; return; } }
+        const r = await api("article-submit", input());
+        bg.querySelector(".modal").innerHTML = `<h2>Sent for approval</h2><p>${esc(f.elements.namedItem("author").selectedOptions[0].textContent)} got an email (${esc(r.sent_to)}) with a Review and publish button. The link expires ${dateLabel(r.expires_at)}.</p>
+          <p class="hint">It shows in Submissions below as Pending until they click it.</p><div class="actions"><span></span><button class="btn btn-primary" data-x>Done</button></div>`;
+        bg.querySelector("[data-x]").onclick = () => { bg.remove(); onDone(); };
+      } catch (x) { fail(x); } finally { go.disabled = false; }
+    };
+  }
+
   function editForm(name, item, onSaved, preset = {}) {
     const def = schema[name], canEdit = item ? can(`${name}.edit`) : can(`${name}.add`), canDel = item && can(`${name}.delete`);
     const fields = def.fields.map((f) => {
@@ -491,7 +554,7 @@
           ${tile("Words published", words.toLocaleString("en-US"), as.length ? `About ${Math.round(words / as.length).toLocaleString("en-US")} per article` : "")}
           ${tile("Sources cited", as.reduce((n, a) => n + a.sources, 0), "In the Sources sections")}</div>
         <div class="card" style="margin-bottom:18px"><h2>Published by month</h2><p class="hint">Last 6 months.</p><div style="max-width:640px">${lineChart([{ name: "Articles", color: "#2F5D45", values: per }], months.map(monthLabel))}</div></div>
-        <div class="card" style="margin-bottom:18px"><h2>Articles</h2><p class="hint">Click a title for its summary and details.</p><div class="table-wrap">${as.length ? `<table><thead><tr><th>Title</th><th>Author</th><th>Published</th><th>Updated</th><th class="num">Words</th><th class="num">Read</th><th class="num">Sections</th><th class="num">Sources</th><th class="num">Links</th><th class="num">Images</th></tr></thead><tbody>
+        <div class="card" style="margin-bottom:18px"><div class="card-head"><div><h2>Articles</h2><p class="hint" style="margin:0">Click a title for its summary and details.</p></div>${can("articles.submit") ? '<button class="btn btn-primary btn-sm" id="artNew">Submit article</button>' : ""}</div><div class="table-wrap">${as.length ? `<table><thead><tr><th>Title</th><th>Author</th><th>Published</th><th>Updated</th><th class="num">Words</th><th class="num">Read</th><th class="num">Sections</th><th class="num">Sources</th><th class="num">Links</th><th class="num">Images</th></tr></thead><tbody>
           ${as.map((a, i) => `<tr><td><button class="link-btn" data-art="${i}">${esc(a.title)}</button></td><td>${esc(a.author)}</td><td style="white-space:nowrap">${dateLabel(a.published_at)}</td><td class="muted" style="white-space:nowrap">${a.updated_at ? dateLabel(a.updated_at) : ""}</td>
             <td class="num">${a.words.toLocaleString("en-US")}</td><td class="num">${a.minutes} min</td><td class="num">${a.sections}</td><td class="num">${a.sources}</td><td class="num">${a.links}</td><td class="num">${a.images}</td></tr>`).join("")}</tbody></table>` : empty("No articles yet.")}</div></div>
         <div class="card"><h2>Submissions</h2><p class="hint">Every article, edit and delete request sent through the MCP, newest first. Click a title to see what was sent and, for edits, what changed. Pending requests expire after 72 hours.</p><div class="table-wrap">${drafts.length ? `<table><thead><tr><th>Submitted</th><th>Author</th><th>Request</th><th>Title</th><th>Status</th><th>Expires</th></tr></thead><tbody>
@@ -510,6 +573,7 @@
         bg.querySelector("[data-x]").onclick = () => bg.remove();
       }));
       el.querySelectorAll("[data-sub]").forEach((b) => (b.onclick = () => openSubmission(drafts[b.dataset.sub])));
+      if ($("artNew")) $("artNew").onclick = () => submitArticleForm(() => PAGES.articles.render(el));
     } },
 
     mcp: { title: "MCP monitor", sub: "The article tools AI agents use, who can use them, and every call they make.", async render(el, rerender) {

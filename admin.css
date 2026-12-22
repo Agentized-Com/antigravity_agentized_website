@@ -471,3 +471,13 @@ table.acc td { padding: 6px 0; } table.acc td:last-child { text-align: right; wh
 .copy-path { flex: none; display: inline-flex; padding: 3px; border: 0; background: none; color: var(--faint); cursor: pointer; border-radius: 4px; }
 .copy-path:hover { color: var(--text, #222); background: rgba(0,0,0,.06); }
 .copy-path.done { color: #107c10; }
+/* Submit article */
+.art-form { display: flex; flex-direction: column; gap: 4px; }
+.art-form .grid.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.art-form textarea.mono { font-family: ui-monospace, Consolas, monospace; font-size: 13px; line-height: 1.5; }
+.art-form .field i { font-style: normal; font-weight: 400; margin-left: 6px; }
+.grade { border-radius: 6px; padding: 10px 14px; margin: 8px 0 4px; font-size: .9rem; }
+.grade ul { margin: 6px 0 0; padding-left: 18px; } .grade li { margin: 3px 0; }
+.grade.bad { background: #fff4ee; border: 1px solid #f4b48f; }
+.grade.ok { background: #eef8ee; border: 1px solid #9fd49f; }
+@media (max-width: 640px) { .art-form .grid.two { grid-template-columns: 1fr; } }

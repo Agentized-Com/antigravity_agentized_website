@@ -10,7 +10,7 @@ import {
   startSignIn, verifyCode,
 } from "../lib/admin.js";
 import { COLLECTIONS } from "../lib/admin-schema.js";
-import { listArticles } from "../lib/articles.js";
+import { ApiError, listArticles, listAuthors, submitArticle, uploadImage } from "../lib/articles.js";
 import { copyBlobPage } from "../lib/migrate.js";
 import { AGENT_TOOLS, logCounts, mcpSettings, removeTrustedAgent, setToolEnabled, toolLogs, trustedAgents } from "../lib/mcp-admin.js";
 import { TOOLS } from "./mcp.js";
@@ -83,6 +83,7 @@ export const GET = {
   articles: async (s, ctx) => ({ articles: await listArticles(ctx) }),
   list: async (s, ctx, q) => ({ items: await listCollection(q.get("col"), ctx) }),
   "article-details": (s, ctx) => articleDetails(ctx),
+  "article-authors": async (s) => ({ authors: listAuthors(process.env, s.email) }),
   draft: (s, ctx, q) => draftDetails(ctx, q.get("author"), q.get("id")),
   // Onboarding: your role and what it lets you do, page by page.
   "my-access": (s, ctx, q, access) => myAccess(access),
@@ -149,6 +150,11 @@ export const POST = {
   "log-settings-save": async (s, ctx, b, access) => { const r = await saveSettings(s, b.settings || {}, { ...ctx, perms: access.perms }); forgetLogSettings(); return r; },
   "log-cleanup-now": (s, ctx) => runCleanup(ctx.store, s.email),
   "item-image-save": (s, ctx, b) => saveItemImage(s, b, ctx),
+  // Submit article (Articles page): the same checks, approval email and limits as the MCP tool submit_article.
+  // No agent_id, so it never auto-publishes: the author always gets the "Review and publish" email.
+  "article-check": (s, ctx, b) => submitArticle({ ...articleInput(b), dry_run: true }, ctx),
+  "article-submit": (s, ctx, b) => submitArticle({ ...articleInput(b), submitted_by: s.email }, ctx),
+  "article-image": (s, ctx, b) => uploadImage({ author_first_name: b.author_first_name, data_base64: b.data_base64, alt: b.alt }, ctx),
   "password-set": (s, ctx, b) => passwordSet(s, b, ctx),
   "role-save": (s, ctx, b) => saveRole(s, b, ctx),
   "role-delete": (s, ctx, b) => deleteRole(s, b, ctx),
@@ -166,6 +172,9 @@ export const POST = {
   },
 };
 
+const articleInput = (b) => ({ author_first_name: b.author_first_name, title: b.title, summary: b.summary, body_markdown: b.body_markdown,
+  cover_image_url: b.cover_image_url || undefined, tags: Array.isArray(b.tags) ? b.tags : [] });
+
 // Deletes master-log entries past their keep-for period (lib/log-settings.js).
 async function runCleanup(store, by) {
   const r = await cleanup(store);
@@ -181,6 +190,8 @@ function activityText(op, b, r, me) {
     case "save": return `${b.id ? "Edited" : "Added"} ${one}: ${label(r)}`;
     case "delete": return `Deleted ${one}${r.item ? `: ${label(r.item)}` : ""}`;
     case "item-image-save": return `${b.remove ? "Removed the" : "Uploaded a"} ${(col?.fields.find((f) => f.name === b.field)?.label || "image").replace(/\s*\(.*\)$/, "").toLowerCase()} ${b.remove ? "from" : "for"} ${one}: ${label(r)}`;
+    case "article-submit": return `Submitted an article for ${b.author_first_name}'s approval: ${b.title}`;
+    case "article-image": return `Uploaded an article image for ${b.author_first_name}`;
     case "passkey-register-verify": return "Added a passkey";
     case "passkey-remove": return "Removed a passkey";
     case "totp-confirm": return "Set up an authenticator app";
@@ -215,7 +226,7 @@ export default traced("Admin dashboard", {
         if (origin && origin !== rp.origin) throw new AdminError(403, "Cross-site request refused.");
         if (!/application\/json/i.test(request.headers.get("content-type") || "")) throw new AdminError(415, "Send JSON.");
         const text = await request.text();
-        if (text.length > (op === "item-image-save" ? 3 * 1024 * 1024 : 64 * 1024)) throw new AdminError(413, "Too large.");
+        if (text.length > (op === "item-image-save" ? 3 * 1024 * 1024 : op === "article-image" ? 4.4 * 1024 * 1024 : op.startsWith("article-") ? 400 * 1024 : 64 * 1024)) throw new AdminError(413, "Too large.");
         try { body = JSON.parse(text || "{}"); } catch { throw new AdminError(400, "Send JSON."); }
       } else if (request.method !== "GET") throw new AdminError(405, "Use GET or POST.");
 
@@ -260,7 +271,7 @@ export default traced("Admin dashboard", {
       }
       return reply(result);
     } catch (err) {
-      if (err instanceof AdminError || err instanceof LogSettingsError) return reply({ error: err.message }, err.status);
+      if (err instanceof AdminError || err instanceof LogSettingsError || err instanceof ApiError) return reply({ error: err.message }, err.status);
       console.error(err);
       return reply({ error: err.message ? `Server error: ${err.message}` : "Server error." }, 500);
     }
