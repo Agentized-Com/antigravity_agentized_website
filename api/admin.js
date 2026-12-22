@@ -2,7 +2,7 @@
 // Sign-in ops are open (they only accept @agentized.com addresses); everything else needs the session cookie.
 // POSTs must be JSON from this same site (Origin check), and nothing here sends CORS headers.
 import {
-  AdminError, clearCookie, deleteItem, leads, listCollection, passkeyList, passkeyLoginOptions, passkeyLoginVerify,
+  AdminError, clearCookie, createSetupLink, setupInfo, setupKeyOk, setupOptions, setupVerify, deleteItem, leads, listCollection, passkeyList, passkeyLoginOptions, passkeyLoginVerify,
   passkeyRegisterOptions, passkeyRegisterVerify, passkeyRemove, saveItem, sendCode, sessionCookie, sessionFor, signOut,
   startSignIn, verifyCode,
 } from "../lib/admin.js";
@@ -29,8 +29,10 @@ const OPEN = {
   start: (b, ctx) => startSignIn(b, ctx),
   code: (b, ctx) => sendCode(b, ctx),
   "passkey-login-options": (b, ctx) => passkeyLoginOptions(b, ctx),
+  "setup-info": (b, ctx) => setupInfo(b, ctx),
+  "setup-options": (b, ctx) => setupOptions(b, ctx),
 };
-const SIGN_IN = { verify: verifyCode, "passkey-login-verify": passkeyLoginVerify };
+const SIGN_IN = { verify: verifyCode, "passkey-login-verify": passkeyLoginVerify, "setup-verify": setupVerify };
 
 const GET = {
   me: async (s, ctx) => ({
@@ -48,6 +50,7 @@ const POST = {
   "passkey-register-options": (s, ctx) => passkeyRegisterOptions(s, ctx),
   "passkey-register-verify": (s, ctx, b) => passkeyRegisterVerify(s, b, ctx),
   "passkey-remove": (s, ctx, b) => passkeyRemove(s, b, ctx),
+  "setup-link": (s, ctx, b) => createSetupLink(b, { ...ctx, by: s.email }),
   // One page of the Blob -> DynamoDB copy. The page calls it again with `next` until it is null.
   copy: (s, ctx, b) => copyBlobPage({ to: store, from: blobStore, cursor: b.cursor || undefined }),
 };
@@ -67,6 +70,11 @@ export default {
         try { body = JSON.parse(text || "{}"); } catch { throw new AdminError(400, "Send JSON."); }
       } else if (request.method !== "GET") throw new AdminError(405, "Use GET or POST.");
 
+      // Bootstrap: make a setup link with the ADMIN_SETUP_KEY secret (header x-admin-setup-key), no session needed.
+      if (request.method === "POST" && op === "setup-link" && request.headers.get("x-admin-setup-key")) {
+        if (!setupKeyOk(request.headers.get("x-admin-setup-key"))) throw new AdminError(403, "Wrong setup key.");
+        return reply(await createSetupLink(body, { ...ctx, by: "setup-key" }));
+      }
       if (request.method === "POST" && OPEN[op]) return reply(await OPEN[op](body, ctx));
       if (request.method === "POST" && SIGN_IN[op]) {
         const { token, email } = await SIGN_IN[op](body, ctx);

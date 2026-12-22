@@ -45,7 +45,7 @@
 
   // ---------- sign-in ----------
   let signinEmail = "";
-  function step(name) { ["stepEmail", "stepPasskey", "stepCode"].forEach((s) => ($(s).hidden = s !== name)); document.querySelectorAll(".ident-email").forEach((e) => (e.textContent = signinEmail)); }
+  function step(name) { ["stepEmail", "stepPasskey", "stepNone", "stepSetup", "stepCode"].forEach((s) => ($(s).hidden = s !== name)); document.querySelectorAll(".ident-email").forEach((e) => (e.textContent = signinEmail)); }
   function err(id, m) { $(id).textContent = m || ""; $(id).hidden = !m; }
   function showSignin() { $("app").hidden = true; $("signin").hidden = false; step("stepEmail"); setTimeout(() => $("email").focus(), 50); }
   async function sendCode() {
@@ -58,7 +58,7 @@
     try {
       signinEmail = $("email").value.trim().toLowerCase();
       const r = await api("start", { email: signinEmail });
-      if (r.passkey && canPasskey()) { step("stepPasskey"); err("errPasskey"); } else await sendCode();
+      if (r.passkey && canPasskey()) { step("stepPasskey"); err("errPasskey"); } else { step("stepNone"); err("errNone"); }
     } catch (x) { err("errEmail", x.message); } finally { btn.disabled = false; }
   });
   $("usePasskey").addEventListener("click", async () => {
@@ -71,6 +71,29 @@
     } catch (x) { err("errPasskey", x.name === "NotAllowedError" ? "The passkey prompt was closed. Try again, or use an emailed code." : x.message); }
   });
   $("useCode").addEventListener("click", () => sendCode().catch((x) => err("errPasskey", x.message)));
+  $("noneCode").addEventListener("click", () => sendCode().catch((x) => err("errNone", x.message)));
+
+  // One-time setup link: /admin#setup=<token> adds this device's passkey and signs in.
+  async function showSetup(token) {
+    $("app").hidden = true; $("signin").hidden = false; step("stepSetup"); err("errSetup"); $("setupGo").hidden = false;
+    try { $("setupEmail").textContent = (await api("setup-info", { token })).email; }
+    catch (x) { err("errSetup", x.message); $("setupGo").hidden = true; return; }
+    if (!canPasskey()) { err("errSetup", "This browser can't create passkeys. Open the link in an up-to-date browser."); $("setupGo").hidden = true; return; }
+    $("setupGo").onclick = async () => {
+      err("errSetup"); $("setupGo").disabled = true;
+      try {
+        const { options, challenge_id } = await api("setup-options", { token });
+        const response = await passkeyCreate(options);
+        await api("setup-verify", { token, challenge_id, response, name: deviceName() });
+        history.replaceState(null, "", "/admin"); boot();
+      } catch (x) { err("errSetup", x.name === "NotAllowedError" ? "The passkey prompt was closed. Try again." : x.message); }
+      finally { $("setupGo").disabled = false; }
+    };
+  }
+  function deviceName() {
+    const u = navigator.userAgent;
+    return /iPhone/.test(u) ? "iPhone" : /iPad/.test(u) ? "iPad" : /Android/.test(u) ? "Android" : /Mac/.test(u) ? "Mac" : /Windows/.test(u) ? "Windows" : "Passkey";
+  }
   $("resend").addEventListener("click", () => sendCode().catch((x) => err("errCode", x.message)));
   document.querySelectorAll(".js-back").forEach((b) => b.addEventListener("click", () => { step("stepEmail"); $("email").focus(); }));
   $("formCode").addEventListener("submit", async (e) => {
@@ -367,6 +390,19 @@
       const btn = $("addPk");
       if (btn) btn.onclick = () => addPasskey().then(rerender).catch((x) => { const m = $("pkMsg"); m.className = "msg msg-err"; m.textContent = x.name === "NotAllowedError" ? "The passkey prompt was closed." : x.message; m.hidden = false; });
       el.querySelectorAll("[data-rm]").forEach((b) => (b.onclick = async () => { if (!confirm("Remove this passkey?")) return; await api("passkey-remove", { id: b.dataset.rm }); rerender(); }));
+      el.insertAdjacentHTML("beforeend", `<div class="card" style="margin-top:18px"><h2>Set up a teammate</h2>
+        <p class="hint">Makes a one-time link for an @agentized.com address. Opening it on their device adds their passkey and signs them in. It works once and expires in 24 hours. Send it to them directly.</p>
+        <form id="inviteForm" class="toolbar"><input id="inviteEmail" type="email" placeholder="name@agentized.com" required style="min-width:260px"><button class="btn btn-primary btn-sm">Make setup link</button></form>
+        <div class="msg" id="inviteMsg" hidden></div></div>`);
+      $("inviteForm").onsubmit = async (e) => {
+        e.preventDefault(); const m = $("inviteMsg");
+        try {
+          const r = await api("setup-link", { email: $("inviteEmail").value });
+          m.className = "msg msg-ok"; m.hidden = false;
+          m.innerHTML = `Setup link for <b>${esc(r.email)}</b> (expires ${dateLabel(r.expires)}):<br><input readonly value="${esc(r.url)}" style="width:100%;margin:8px 0;padding:6px 8px;font-size:.8rem"><button type="button" class="btn btn-ghost btn-sm" id="copyLink">Copy link</button>`;
+          $("copyLink").onclick = () => navigator.clipboard.writeText(r.url).then(() => ($("copyLink").textContent = "Copied"));
+        } catch (x) { m.className = "msg msg-err"; m.textContent = x.message; m.hidden = false; }
+      };
     } },
   };
 
@@ -400,7 +436,7 @@
     const el = $("content"); el.innerHTML = `<div class="muted">Loading…</div>`;
     try { await page.render(el, rerender); } catch (x) { if (x.message !== "Sign in first.") el.innerHTML = `<div class="msg msg-err">${esc(x.message)}</div>`; }
   }
-  window.addEventListener("hashchange", route);
+  window.addEventListener("hashchange", () => { const t = (location.hash.match(/^#setup=([A-Za-z0-9_-]+)$/) || [])[1]; if (t) showSetup(t); else route(); });
 
   async function boot() {
     try {
@@ -415,5 +451,6 @@
       }
     } catch (x) { if (x.message !== "Sign in first.") showSignin(); }
   }
-  boot();
+  const setupToken = (location.hash.match(/^#setup=([A-Za-z0-9_-]+)$/) || [])[1];
+  if (setupToken) showSetup(setupToken); else boot();
 })();
