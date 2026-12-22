@@ -1276,10 +1276,23 @@
       wireLogs();
     }
     function wireLogs() {
-      let dragging = null;
+      let dragging = null, dragY = -1, raf = 0, scroller = null;
+      // Scroll the page while dragging near the top or bottom edge.
+      const findScroller = () => { for (let n = body; n && n !== document.body; n = n.parentElement) { const o = getComputedStyle(n).overflowY; if ((o === "auto" || o === "scroll") && n.scrollHeight > n.clientHeight) return n; } return document.scrollingElement; };
+      const tick = () => {
+        if (!dragging) { raf = 0; return; }
+        const isDoc = scroller === document.scrollingElement, r = isDoc ? { top: 0, bottom: innerHeight } : scroller.getBoundingClientRect();
+        const edge = 90, top = dragY - r.top, bot = r.bottom - dragY;
+        if (dragY >= 0 && top < edge) scroller.scrollTop -= Math.ceil((edge - Math.max(top, 0)) / 4);
+        else if (dragY >= 0 && bot < edge) scroller.scrollTop += Math.ceil((edge - Math.max(bot, 0)) / 4);
+        raf = requestAnimationFrame(tick);
+      };
+      const onDragMove = (e) => { if (dragging && e.clientY) dragY = e.clientY; };
+      if (window._logDragMove) document.removeEventListener("dragover", window._logDragMove);
+      window._logDragMove = onDragMove; document.addEventListener("dragover", onDragMove);
       body.querySelectorAll(".ltype[draggable]").forEach((el) => {
-        el.addEventListener("dragstart", (e) => { dragging = el.dataset.unit; e.dataTransfer.setData("text/plain", dragging); e.dataTransfer.effectAllowed = "move"; el.classList.add("dragging"); });
-        el.addEventListener("dragend", () => { el.classList.remove("dragging"); body.querySelectorAll(".bucket.over").forEach((b) => b.classList.remove("over")); });
+        el.addEventListener("dragstart", (e) => { dragging = el.dataset.unit; e.dataTransfer.setData("text/plain", dragging); e.dataTransfer.effectAllowed = "move"; el.classList.add("dragging"); scroller = findScroller(); dragY = -1; if (!raf) raf = requestAnimationFrame(tick); });
+        el.addEventListener("dragend", () => { dragging = null; dragY = -1; el.classList.remove("dragging"); body.querySelectorAll(".bucket.over").forEach((b) => b.classList.remove("over")); });
       });
       body.querySelectorAll(".bucket").forEach((zone) => {
         const b = st.buckets.find((x) => x.id === zone.dataset.bucket);
