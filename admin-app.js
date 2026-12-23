@@ -713,7 +713,7 @@
   const everyOf = (b) => Math.ceil(b.length / 12);
   const byWhat = (b) => (b[0] && b[0].k.length === 10 ? "by day" : "by month");
   const rangeName = (id) => (RANGES.find((x) => x[0] === id) || ["", ""])[1];
-  const getRange = (key) => { try { const v = localStorage.getItem("agz-range2-" + key); return RANGES.some((x) => x[0] === v) ? v : "month"; } catch { return "month"; } };
+  const getRange = (key, def = "month") => { try { const v = localStorage.getItem("agz-range2-" + key); return RANGES.some((x) => x[0] === v) ? v : def; } catch { return def; } };
   const rangePicker = (key, cur) => `<select class="inline" data-range-key="${key}" aria-label="Date range">${RANGES.map(([v, t]) => `<option value="${v}"${v === cur ? " selected" : ""}>${t}</option>`).join("")}</select>`;
   document.addEventListener("change", (e) => {
     const sel = e.target.closest && e.target.closest("[data-range-key]");
@@ -989,13 +989,16 @@
       const pubMs = (a) => Date.parse(a.published_at || ""), artRange = getRange("articles"), ab = rangeBuckets(artRange, firstOf(as, pubMs)), per = countIn(ab, as, pubMs);
       const waiting = drafts.filter((d) => d.status === "pending"), words = as.reduce((n, a) => n + a.words, 0);
       const authors = [...new Set(as.map((a) => a.author).filter(Boolean))];
+      // The list's own date filter (starts on All time); rows keep their index for the details pop-up.
+      const listRange = getRange("art-list", "all"), lb = listRange === "all" ? null : rangeBuckets(listRange);
+      const shown = as.map((a, i) => [a, i]).filter(([a]) => !lb || (pubMs(a) >= lb[0].from && pubMs(a) < lb[lb.length - 1].to));
       el.innerHTML = (!as.length && me.storage === "dynamodb" ? `<div class="banner"><span>No articles in DynamoDB yet. They're still in Vercel Blob until you copy them over.</span><a class="btn btn-primary btn-sm" href="#developer">Copy on the Developer page</a></div>` : "")
         + `<div class="grid tiles">${tile("Articles live", as.length, authors.join(", "))}${tile("Waiting for approval", waiting.length, "Emailed to the author")}
           ${tile("Words published", words.toLocaleString("en-US"), as.length ? `About ${Math.round(words / as.length).toLocaleString("en-US")} per article` : "")}
           ${tile("Sources cited", as.reduce((n, a) => n + a.sources, 0), "In the Sources sections")}</div>
-        <div class="ov-split"><div class="card"><div class="card-head"><div><h2>Articles</h2><p class="hint" style="margin:0">Click a title for its summary and details.</p></div>${can("articles.submit") ? '<button class="btn btn-primary btn-sm" id="artNew">Submit article</button>' : ""}</div><div class="table-wrap">${as.length ? `<table><thead><tr><th>Title</th><th>Author</th><th>Published</th><th>Updated</th><th class="num">Words</th><th class="num">Read</th><th class="num">Sections</th><th class="num">Sources</th><th class="num">Links</th><th class="num">Images</th></tr></thead><tbody>
-          ${as.map((a, i) => `<tr><td><button class="link-btn" data-art="${i}">${esc(a.title)}</button></td><td>${esc(a.author)}</td><td style="white-space:nowrap">${dateLabel(a.published_at)}</td><td class="muted" style="white-space:nowrap">${a.updated_at ? dateLabel(a.updated_at) : ""}</td>
-            <td class="num">${a.words.toLocaleString("en-US")}</td><td class="num">${a.minutes} min</td><td class="num">${a.sections}</td><td class="num">${a.sources}</td><td class="num">${a.links}</td><td class="num">${a.images}</td></tr>`).join("")}</tbody></table>` : empty("No articles yet.")}</div></div>
+        <div class="ov-split"><div class="card"><div class="card-head"><div><h2>Articles</h2><p class="hint" style="margin:0">${listRange === "all" ? "" : `Showing ${shown.length} of ${as.length} (${esc(rangeName(listRange))}). `}Click a title for its summary and details.</p></div><span style="display:flex;gap:8px;align-items:center">${rangePicker("art-list", listRange)}${can("articles.submit") ? '<button class="btn btn-primary btn-sm" id="artNew">Submit article</button>' : ""}</span></div><div class="table-wrap">${shown.length ? `<table><thead><tr><th>Title</th><th>Author</th><th>Published</th><th>Updated</th><th class="num">Words</th><th class="num">Read</th><th class="num">Sections</th><th class="num">Sources</th><th class="num">Links</th><th class="num">Images</th></tr></thead><tbody>
+          ${shown.map(([a, i]) => `<tr><td><button class="link-btn" data-art="${i}">${esc(a.title)}</button></td><td>${esc(a.author)}</td><td style="white-space:nowrap">${dateLabel(a.published_at)}</td><td class="muted" style="white-space:nowrap">${a.updated_at ? dateLabel(a.updated_at) : ""}</td>
+            <td class="num">${a.words.toLocaleString("en-US")}</td><td class="num">${a.minutes} min</td><td class="num">${a.sections}</td><td class="num">${a.sources}</td><td class="num">${a.links}</td><td class="num">${a.images}</td></tr>`).join("")}</tbody></table>` : empty(as.length ? "No articles published in this period." : "No articles yet.")}</div></div>
         <div class="ov-side"><div class="card">${chartHead("Published", "articles", artRange)}<p class="hint">Articles published, ${byWhat(ab)}.</p>${lineChart([{ name: "Articles", color: "#2F5D45", values: per }], ab.map((x) => x.label), { every: everyOf(ab) })}</div>
           ${can("articles.views") ? `<div class="card">${chartHead("Article views", "art-views", getRange("art-views"))}<div id="artViews"><p class="muted">Loading…</p></div></div>
           <div class="card"><h2>Most read</h2><p class="hint" id="artTopHint">The 5 most-viewed articles in the same date range.</p><div id="artTop"><p class="muted">Loading…</p></div></div>` : ""}</div></div>
