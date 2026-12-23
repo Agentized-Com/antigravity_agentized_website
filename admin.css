@@ -546,7 +546,7 @@ html[data-theme="dark"] .app svg [fill="#2F5D45"] { fill: var(--mint); }
 .news li { display: grid; grid-template-columns: 184px 1fr; gap: 14px; align-items: start; padding: 8px; margin: 0 -8px; border-radius: 8px; }
 .news li:hover { background: var(--hover); }
 .nt-thumb { position: relative; width: 184px; height: 84px; border-radius: 8px; overflow: hidden; background: #EEE; }
-.nt-thumb > img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.nt-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .nt-type { position: absolute; right: 5px; bottom: 5px; max-width: calc(100% - 10px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: rgba(0,0,0,.72); color: #fff; font-size: 11px; font-weight: 600; line-height: 1; padding: 4px 5px; border-radius: 4px; }
 .nt-body { min-width: 0; padding-top: 2px; }
 .nt-title { font-size: 15px; font-weight: 600; line-height: 20px; color: var(--ink); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
