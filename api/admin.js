@@ -245,7 +245,7 @@ function activityText(op, b, r, me) {
 export default traced("Admin dashboard", {
   async fetch(request) {
     const url = new URL(request.url), op = url.searchParams.get("op") || "", { rp, secure } = siteOf(request);
-    const ctx = { store, mailer, rp, ip: (request.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "unknown" };
+    const ctx = { store, oldStore: blobStore, mailer, rp, ip: (request.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "unknown" };
     try {
       let body = {};
       if (request.method === "POST") {
