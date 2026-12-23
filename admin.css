@@ -761,7 +761,7 @@ html[data-theme="dark"] .mini-row > i { background: rgba(123, 211, 166, .14); }
 /* ===== Paper style (light theme): the /platform tour's look. White paper cards with soft drop shadows on a greige
    page, springy pop-in when a page opens. Charts keep their own colours. ===== */
 html:not([data-theme="dark"]) { --bg: #EFEFE6; --hover: #F4F3EC; --shadow: 0 2px 0 rgba(21,34,25,.05), 0 14px 28px -14px rgba(21,34,25,.4); }
-html:not([data-theme="dark"]) .side { background: #E6E5DA; border-right-color: rgba(21,34,25,.08); }
+html:not([data-theme="dark"]) .side { background: #fff; border-right-color: rgba(21,34,25,.08); }
 html:not([data-theme="dark"]) .nav a:hover { background: rgba(21,34,25,.06); }
 html:not([data-theme="dark"]) .nav a.on { background: #fff; box-shadow: 0 1px 0 rgba(21,34,25,.06), 0 6px 14px -8px rgba(21,34,25,.35); }
 html:not([data-theme="dark"]) .content code { background: #F2F1E9; }
