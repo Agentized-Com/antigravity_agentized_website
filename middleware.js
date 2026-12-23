@@ -10,7 +10,7 @@ export const config = {
 };
 
 async function secret() {
-  const key = process.env.NITROSEND_API_KEY || process.env.BLOB_READ_WRITE_TOKEN || "";
+  const key = process.env.NITROSEND_API_KEY || "";
   if (!key) return "";
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`agz-bot-track:${key}`));
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");

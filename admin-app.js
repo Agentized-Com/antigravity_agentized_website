@@ -1057,7 +1057,7 @@
         body.innerHTML = cur === "general"
           ? `<div class="card"><h2>General</h2><table><tbody>${row("This deployment", `${esc(g.environment === "production" ? "Live site" : g.environment === "preview" ? "Staging" : g.environment)}${g.branch ? ` (branch <code>${esc(g.branch)}</code>${g.commit ? `, <code>${esc(g.commit)}</code>` : ""})` : ""}`)}
               ${row("Live site", `<a href="${esc(me.live_url)}" target="_blank" rel="noopener">${esc(me.live_url)}</a>`)}${row("Staging", `<a href="${esc(me.staging_url)}" target="_blank" rel="noopener">Open staging</a> <span class="muted">(Vercel login)</span>`)}
-              ${row("Storage", g.storage.backend === "dynamodb" ? `Amazon DynamoDB <code>${esc(g.storage.table)}</code>` : "Vercel Blob")}${row("MCP server", `<code>${esc(g.mcp_url)}</code>`)}</tbody></table></div>`
+              ${row("Storage", g.storage.backend === "dynamodb" ? `Amazon DynamoDB <code>${esc(g.storage.table)}</code>` : "Not connected")}${row("MCP server", `<code>${esc(g.mcp_url)}</code>`)}</tbody></table></div>`
           : `<div class="card"><h2>Email</h2><table><tbody>${row("Provider", esc(g.email.provider))}${row("Status", g.email.configured ? '<span class="badge good">Connected</span>' : '<span class="badge bad">Not set up</span>')}${row("Sends from", g.email.from ? esc(g.email.from) : "Not set")}</tbody></table>
               <p class="hint" style="margin:14px 0 0">The Nitrosend key and sender are set in Vercel (Settings → Environment Variables: <code>NITROSEND_API_KEY</code>, <code>MAIL_FROM</code>), and changes apply to the next deploy. If an address hard-bounces, Nitrosend stops all mail to it until their support lifts it.</p></div>`;
       } else if (cur === "firewall") {
@@ -1344,25 +1344,25 @@
           <div class="card"><h2>Sites</h2><p class="hint">Changes go to staging first and reach the live site only on "push live".</p>
             <p><a class="btn btn-green btn-sm" href="${esc(me.staging_url)}" target="_blank" rel="noopener">Open staging</a> <a class="btn btn-ghost btn-sm" href="${esc(me.live_url)}" target="_blank" rel="noopener">Open live site</a></p>
             <p class="muted" style="font-size:.8rem;margin:0">Staging asks for a Vercel login.</p></div>
-          <div class="card"><h2>Storage</h2><p class="hint">This site is using <b>${me.storage === "dynamodb" ? `Amazon DynamoDB (${esc(me.table)})` : "Vercel Blob"}</b>.</p>
-            ${me.storage === "dynamodb" ? `<p style="font-size:.88rem;margin:0 0 10px">Copy articles, images, leads and records from Vercel Blob into DynamoDB. Safe to run again: anything already copied is skipped.</p>
+          <div class="card"><h2>Storage</h2><p class="hint">This site is using <b>${me.storage === "dynamodb" ? `Amazon DynamoDB (${esc(me.table)})` : "no storage (the AWS integration isn't connected)"}</b>.</p>
+            ${me.storage === "dynamodb" ? `<p style="font-size:.88rem;margin:0 0 10px">Copy anything left in the old Vercel Blob storage (articles, images, leads, records) into AWS. Safe to run again: anything already copied is skipped.</p>
             ${copyLast(me.copy_last)}
-            <button class="btn btn-primary btn-sm" id="copyBtn">${me.copy_last?.finished_at ? "Copy again" : "Copy from Vercel Blob"}</button><div class="progress" hidden id="copyBar"><i></i></div><div class="muted" id="copyMsg" style="font-size:.82rem"></div>` : `<p class="muted" style="font-size:.85rem">DynamoDB isn't connected to this deployment.</p>`}</div>
+            <button class="btn btn-primary btn-sm" id="copyBtn">${me.copy_last?.finished_at ? "Copy again" : "Copy old Blob records to AWS"}</button><div class="progress" hidden id="copyBar"><i></i></div><div class="muted" id="copyMsg" style="font-size:.82rem"></div>` : `<p class="muted" style="font-size:.85rem">DynamoDB isn't connected to this deployment.</p>`}</div>
         </div>
         <div class="card"><h2>Developer notes</h2><div class="table-wrap">${list.length ? `<table><thead><tr><th>Note</th><th>Link</th><th>Added by</th><th>Updated</th><th></th></tr></thead><tbody>
           ${list.map((n) => `<tr><td><b>${esc(n.title)}</b><div class="muted pre">${esc(n.body)}</div></td><td>${n.link ? `<a href="${esc(/^https?:\/\//.test(n.link) ? n.link : "#")}" target="_blank" rel="noopener">${esc(n.link)}</a>` : ""}</td><td>${whoCell(n)}</td><td class="muted">${dateLabel(n.updated_at)}</td><td class="row-actions">${editBtn("devnotes", n.id)}</td></tr>`).join("")}</tbody></table>` : empty("No notes yet.")}</div></div>`;
       const btn = $("copyBtn");
       if (btn && !can("devnotes.copy")) btn.replaceWith(Object.assign(document.createElement("p"), { className: "muted", textContent: "Your role doesn't include running the copy." }));
       else if (btn) btn.onclick = async () => {
-        if (!confirm("Copy everything from Vercel Blob into DynamoDB now?")) return;
+        if (!confirm("Copy anything left in the old Vercel Blob storage into AWS DynamoDB now? The site no longer uses Blob; this is only to bring old records over.")) return;
         btn.disabled = true; $("copyBar").hidden = false;
-        let cursor = null, copied = 0, skipped = 0, failed = [], pages = 0;
+        let cursor = null, copied = 0, skipped = 0, failed = [], pages = 0, leadsCopied = 0;
         try {
-          do { const r = await api("copy", { cursor }); copied += r.copied; skipped += r.skipped; failed = failed.concat(r.failed); cursor = r.next; pages++;
+          do { const r = await api("copy", { cursor }); copied += r.copied; leadsCopied += r.leads || 0; skipped += r.skipped; failed = failed.concat(r.failed); cursor = r.next; pages++;
             $("copyBar").firstChild.style.width = Math.min(95, pages * 12) + "%"; $("copyMsg").textContent = `Copied ${copied}, already there ${skipped}${failed.length ? `, failed ${failed.length}` : ""}…`;
           } while (cursor);
           $("copyBar").firstChild.style.width = "100%";
-          $("copyMsg").innerHTML = `Done. Copied ${copied}, already there ${skipped}.${failed.length ? `<br><b>Failed ${failed.length}:</b> ${esc(failed.slice(0, 5).join("; "))}` : ""}`;
+          $("copyMsg").innerHTML = `Done. Copied ${copied} (${leadsCopied} of them leads and inquiries), already there ${skipped}.${failed.length ? `<br><b>Failed ${failed.length}:</b> ${esc(failed.slice(0, 5).join("; "))}` : ""}`;
           Object.keys(cache).forEach((k) => (cache[k] = null));
           btn.textContent = "Copy again";
         } catch (x) { $("copyMsg").textContent = `Stopped: ${x.message}. Run it again to continue.`; } finally { btn.disabled = false; }
@@ -1467,7 +1467,7 @@
     if (!r) return "";
     const done = r.finished_at ? `Last copy finished ${dateLabel(r.finished_at)} at ${new Date(r.finished_at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}` : `Last copy started ${dateLabel(r.started_at)} and didn't finish`;
     return `<div class="copy-last"><b>${done}</b>${r.by ? ` by ${esc(nameOf(r.by))}` : ""}. Copied ${r.copied}, already there ${r.skipped}${r.failed ? `, failed ${r.failed}` : ""}.
-      <p>Vercel Blob stays because the live site (www.agentized.com) still saves to it until the next "push live". Anything new there since this copy isn't in DynamoDB yet, so run it once more right after going live.</p></div>`;
+      <p>The site stores everything in AWS now and never writes to Vercel Blob. This copy only brings old records over. Once a run says it copied 0, nothing is left in Blob and the Blob store can be deleted in Vercel.</p></div>`;
   }
 
   // Articles → Submissions: one request, with a before/after view for edits.
