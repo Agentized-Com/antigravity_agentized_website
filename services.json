@@ -86,7 +86,7 @@
       "name": "90-Day Agentic Value Pilot",
       "duration": "12–14 weeks",
       "description": "Builds and launches one to three production workflows with defined business and quality targets.",
-      "url": "https://www.agentized.com/consulting#offers",
+      "url": "https://www.agentized.com/pricing#pilot",
       "start": "Follows the Agentic Value Assessment.",
       "quote": "https://www.agentized.com/contact#quote"
     },
@@ -95,7 +95,7 @@
       "name": "Enterprise Agentization Program",
       "duration": "6–18 months",
       "description": "Deploys agents across several functions and sets up the operating model and governance to scale them.",
-      "url": "https://www.agentized.com/consulting#offers",
+      "url": "https://www.agentized.com/pricing#enterprise",
       "start": "Follows a pilot that met its targets.",
       "quote": "https://www.agentized.com/contact#quote"
     },
@@ -104,7 +104,7 @@
       "name": "Managed Agentic Operations",
       "duration": "12-month minimum",
       "description": "Monitoring, improvement, governance, new workflows and reporting for agents already in production.",
-      "url": "https://www.agentized.com/consulting#offers",
+      "url": "https://www.agentized.com/pricing#managed",
       "start": "For companies with agents in production.",
       "quote": "https://www.agentized.com/contact#quote"
     },
@@ -113,7 +113,7 @@
       "name": "Board and CEO Advisory",
       "duration": "Annual",
       "description": "Strategic guidance, investment review, governance and roadmap oversight for the board and CEO.",
-      "url": "https://www.agentized.com/consulting#offers",
+      "url": "https://www.agentized.com/pricing#advisory",
       "start": "Contact Agentized.",
       "quote": "https://www.agentized.com/contact#quote"
     }
