@@ -701,12 +701,12 @@
   const everyOf = (b) => Math.ceil(b.length / 12);
   const byWhat = (b) => (b[0] && b[0].k.length === 10 ? "by day" : "by month");
   const rangeName = (id) => (RANGES.find((x) => x[0] === id) || ["", ""])[1];
-  const getRange = (key) => { try { const v = localStorage.getItem("agz-range-" + key); return RANGES.some((x) => x[0] === v) ? v : "year"; } catch { return "year"; } };
+  const getRange = (key) => { try { const v = localStorage.getItem("agz-range2-" + key); return RANGES.some((x) => x[0] === v) ? v : "month"; } catch { return "month"; } };
   const rangePicker = (key, cur) => `<select class="inline" data-range-key="${key}" aria-label="Date range">${RANGES.map(([v, t]) => `<option value="${v}"${v === cur ? " selected" : ""}>${t}</option>`).join("")}</select>`;
   document.addEventListener("change", (e) => {
     const sel = e.target.closest && e.target.closest("[data-range-key]");
     if (!sel) return;
-    try { localStorage.setItem("agz-range-" + sel.dataset.rangeKey, sel.value); } catch {}
+    try { localStorage.setItem("agz-range2-" + sel.dataset.rangeKey, sel.value); } catch {}
     route();
   });
   const VS_LEGEND = () => `<div class="legend"><span><i style="background:#2F5D45"></i>Income</span><span><i style="background:#EE5F27"></i>Costs</span><span><i style="background:${VS_GOOD}"></i>Income ahead</span><span><i style="background:${VS_BAD}"></i>Costs ahead</span></div>`;
@@ -1234,12 +1234,25 @@
       } else onSwap($("frontTab"), (k) => (PAGES.engagement._frontBig = k), () => { $("frontTab").innerHTML = frontTab(d, eb, range); });
     } },
 
-    social: { title: "Social media", sub: "Instagram and X engagement and post conversion.", async render(el) {
-      el.innerHTML = notConnected([
-        ["Instagram", "Needs an Instagram Business or Creator account linked to a Facebook Page, and a Meta developer app with the Instagram Graph API (Meta may review it). Then likes, reach and link clicks per post can be pulled each day."],
-        ["X", "Reading your own post metrics needs a paid X API tier. With a key, likes, views and link clicks per post can be pulled each day."],
-        ["Post conversion", "Tag every link in a post with UTM tags (for example ?utm_source=x&utm_campaign=post-id). The site already saves UTM tags with Agent Readiness requests, so signups can be matched to the post that sent them."],
-      ]);
+    social: { title: "Social media", sub: "Instagram and X: followers, reach and how each post did.", wide: true, async render(el, rerender) {
+      const range = getRange("social"), net = PAGES.social._net || "instagram", pre = range === "all" ? null : rangeBuckets(range);
+      const ymd = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+      const days = pre ? Math.min(730, Math.ceil((Date.now() - pre[0].from) / 864e5) + 1) : 730;
+      const until = pre ? ymd(Math.min(Date.now(), pre[pre.length - 1].to - 1)) : "";
+      const key = `${days}|${until}`;
+      if (!PAGES.social._cache || PAGES.social._cache.key !== key) {
+        el.innerHTML = `<p class="muted">Loading from Instagram and X…</p>`;
+        PAGES.social._cache = { key, d: await api(`social?days=${days}${until ? `&until=${until}` : ""}`) };
+      }
+      const all = PAGES.social._cache.d, d = all[net];
+      const first = d && d.posts && d.posts.length ? Math.min(...d.posts.map((p) => Date.parse(p.at))) : Date.now();
+      const eb = pre || rangeBuckets("all", first);
+      el.innerHTML = `<div class="tabs" role="tablist">${[["instagram", "Instagram"], ["x", "X"]].map(([k, l]) => `<button role="tab" class="tab${k === net ? " on" : ""}" data-snet="${k}">${l}</button>`).join("")}</div>
+        <div class="toolbar" style="margin-bottom:14px">${rangePicker("social", range)}<button type="button" class="btn btn-ghost btn-sm" data-sreload>Refresh</button></div>
+        <div id="socialTab">${socialTab(net, d, eb)}</div>`;
+      el.querySelectorAll("[data-snet]").forEach((x) => (x.onclick = () => { PAGES.social._net = x.dataset.snet; rerender(); }));
+      el.querySelector("[data-sreload]").onclick = () => { PAGES.social._cache = null; rerender(); };
+      if ($("socialTab").querySelector(".sg")) onSwap($("socialTab"), (k) => (PAGES.social[`_big_${net}`] = k), () => { $("socialTab").innerHTML = socialTab(net, d, eb); });
     } },
 
     meetings: { title: "Meetings", sub: "Calendar, what was discussed and the goals that came out of it.", actions: () => addBtn("meetings", "Add meeting"), async render(el, rerender) {
@@ -1573,6 +1586,54 @@
       ],
     }[big];
     return `${swapGrid(order, big, panel)}<h2 class="bd-title">Breakdowns: ${title[big]}</h2><div class="mini-grid">${parts.join("")}</div>`;
+  }
+  // Marketing → Social media: one network at a time, same layout as Engagement (big/small graphs, compact breakdowns).
+  // Post numbers are counted on the day each post went up.
+  function socialTab(net, d, eb) {
+    const n = (v) => Number(v || 0).toLocaleString("en-US"), NAME = { instagram: "Instagram", x: "X" }[net];
+    if (!d || !d.connected) return notConnected([[NAME, net === "x"
+      ? "Add the account handle and bearer token in Settings → Integrations → X. The API key, API key secret, access token and access token secret add link clicks."
+      : "Add the Instagram business account ID and a long-lived access token in Settings → Integrations → Instagram."]]);
+    if (d.error) return `<div class="msg msg-err">Couldn't read ${NAME}: ${esc(d.error)}</div><p class="hint" style="margin-top:10px">Check the keys in ${can("integrations.view") ? '<a href="#settings" onclick="sessionStorage.setItem(\'stab\',\'integrations\')">Settings → Integrations</a>' : "Settings → Integrations"}.</p>`;
+    const lo = eb[0].from, hi = eb[eb.length - 1].to, posts = d.posts.filter((p) => { const t = Date.parse(p.at); return t >= lo && t < hi; });
+    const labels = eb.map((b) => b.label), every = everyOf(eb);
+    const sumIn = (f) => eb.map((b) => posts.reduce((a, p) => { const t = Date.parse(p.at); return a + (t >= b.from && t < b.to ? Number(p[f] || 0) : 0); }, 0));
+    const tot = (f) => posts.reduce((a, p) => a + Number(p[f] || 0), 0), has = (f) => posts.some((p) => p[f] != null);
+    const a = d.account || {};
+    const head = `<p class="hint" style="margin:-4px 0 14px"><a href="${esc(a.url || "#")}" target="_blank" rel="noopener">@${esc(a.username || "")}</a> · ${n(a.followers)} followers · ${n(a.following)} following · ${n(a.posts)} posts in all · ${n(posts.length)} in this range</p>`;
+    const G = net === "instagram" ? {
+      reach: { title: "Reach", hint: d.daily.length ? `${n(eb.map((b) => d.daily.filter((x) => { const t = dayMs(x.day); return t >= b.from && t < b.to; }).reduce((q, x) => q + x.reach, 0)).reduce((q, v) => q + v, 0))} accounts reached` : "Account reach per day isn't available for this token",
+        series: [{ name: "Accounts reached", color: "#257de0", values: eb.map((b) => d.daily.filter((x) => { const t = dayMs(x.day); return t >= b.from && t < b.to; }).reduce((q, x) => q + x.reach, 0)) }], metric: "reach", unit: "reached" },
+      engagement: { title: "Likes, comments, saves and shares", hint: `${n(tot("likes"))} likes, ${n(tot("comments"))} comments, ${n(tot("saves"))} saves, ${n(tot("shares"))} shares`,
+        series: [{ name: "Likes", color: "#ec4647", values: sumIn("likes") }, { name: "Comments", color: "#257de0", values: sumIn("comments") }, { name: "Saves", color: "#f2a600", values: sumIn("saves") }, { name: "Shares", color: "#00b894", values: sumIn("shares") }], metric: "eng", unit: "interactions" },
+      views: { title: "Post views", hint: has("views") ? `${n(tot("views"))} views across ${n(posts.length)} posts` : "Views aren't available for these posts",
+        series: [{ name: "Views", color: "#6a4ce2", values: sumIn("views") }], metric: "views", unit: "views" },
+    } : {
+      views: { title: "Views", hint: `${n(tot("views"))} views across ${n(posts.length)} posts`, series: [{ name: "Views", color: "#257de0", values: sumIn("views") }], metric: "views", unit: "views" },
+      engagement: { title: "Likes, reposts and replies", hint: `${n(tot("likes"))} likes, ${n(tot("reposts"))} reposts, ${n(tot("replies"))} replies, ${n(tot("quotes"))} quotes, ${n(tot("bookmarks"))} bookmarks`,
+        series: [{ name: "Likes", color: "#ec4647", values: sumIn("likes") }, { name: "Reposts", color: "#00b894", values: sumIn("reposts") }, { name: "Replies", color: "#257de0", values: sumIn("replies") }, { name: "Quotes", color: "#f2a600", values: sumIn("quotes") }, { name: "Bookmarks", color: "#6a4ce2", values: sumIn("bookmarks") }], metric: "eng", unit: "interactions" },
+      clicks: { title: "Link and profile clicks", hint: d.clicks ? `${n(tot("link_clicks"))} link clicks, ${n(tot("profile_clicks"))} profile clicks (posts from the last 30 days)` : esc(d.clicks_note || "Not available"),
+        series: [{ name: "Link clicks", color: "#f47230", values: sumIn("link_clicks") }, { name: "Profile clicks", color: "#6a4ce2", values: sumIn("profile_clicks") }], metric: "link_clicks", unit: "link clicks" },
+    };
+    const order = Object.keys(G), big = order.includes(PAGES.social[`_big_${net}`]) ? PAGES.social[`_big_${net}`] : order[0];
+    const panel = Object.fromEntries(order.map((key) => [key, (k) => `<div class="card sg${k === big ? " big" : " small"}" data-sg="${key}" style="view-transition-name:sg-${key}"><h2>${G[key].title}</h2><p class="hint">${G[key].hint}${k === big ? `, ${byWhat(eb)}${key === "reach" ? "" : ", counted on the day each post went up"}.` : ""}</p>${k === big ? legend(G[key].series) : ""}${lineChart(G[key].series, labels, { every, height: k === big ? 240 : 130 })}</div>`]));
+    // Breakdowns for the big graph
+    const eng = (p) => net === "x" ? p.likes + p.reposts + p.replies + p.quotes + p.bookmarks : p.likes + p.comments + (p.saves || 0) + (p.shares || 0);
+    const val = (p) => (G[big].metric === "eng" ? eng(p) : G[big].metric === "reach" ? Number(p.reach || 0) : Number(p[G[big].metric] || 0));
+    const short = (t) => { const x = String(t || "").replace(/\s+/g, " ").trim(); return x ? (x.length > 90 ? x.slice(0, 89) + "…" : x) : "(no caption)"; };
+    const line = (p) => (net === "x" ? [`${n(p.views)} views`, `${n(p.likes)} likes`, `${n(p.reposts)} reposts`, `${n(p.replies)} replies`, p.link_clicks != null ? `${n(p.link_clicks)} link clicks` : ""]
+      : [p.type, p.reach != null ? `${n(p.reach)} reached` : "", `${n(p.likes)} likes`, `${n(p.comments)} comments`, p.saves != null ? `${n(p.saves)} saves` : ""]).filter(Boolean).join(" · ");
+    const row = (p, v, vText) => ({ label: short(p.text), href: p.url, sub: `${dateLabel(p.at)} · ${line(p)}`, v, vText, tip: `${short(p.text)}\n${line(p)}` });
+    const ranked = posts.slice().sort((x, y) => val(y) - val(x)).filter((p) => val(p) > 0);
+    const parts = [miniList(`Top posts by ${G[big].unit}`, ranked.map((p) => row(p, val(p))), { unit: G[big].unit })];
+    const withViews = posts.filter((p) => Number(p.views || p.reach || 0) > 0);
+    if (withViews.length) parts.push(miniList("Best engagement rate", withViews.map((p) => ({ p, r: eng(p) / Number(p.views || p.reach) })).sort((x, y) => y.r - x.r).map(({ p, r }) => row(p, r, `${(r * 100).toFixed(1)}%`)), { note: `Likes, ${net === "x" ? "reposts, replies, quotes and bookmarks" : "comments, saves and shares"} per ${net === "x" || has("views") ? "view" : "account reached"}.` }));
+    if (net === "instagram") {
+      const types = new Map(); posts.forEach((p) => { const t = types.get(p.type) || { n: 0, v: 0 }; t.n++; t.v += val(p); types.set(p.type, t); });
+      parts.push(miniList(`Average ${G[big].unit} by post type`, [...types.entries()].map(([k, t]) => ({ label: k, sub: `${n(t.n)} posts`, v: Math.round(t.v / t.n) })).sort((x, y) => y.v - x.v), { unit: G[big].unit }));
+    }
+    parts.push(miniList("Latest posts", posts.slice().sort((x, y) => String(y.at).localeCompare(String(x.at))).map((p) => row(p, 0, dateLabel(p.at))), { unit: "" }));
+    return `${head}${swapGrid(order, big, panel)}<h2 class="bd-title">Breakdowns: ${G[big].title}</h2><div class="mini-grid">${parts.join("")}</div>`;
   }
   // Engagement → Site analytics: the graphs first, then one dropdown per breakdown underneath.
   function siteTab(w, t, eb, range) {
@@ -2066,7 +2127,7 @@
   const canSee = (id) => !PAGE_PERM[id] || can(PAGE_PERM[id]);
   const firstPage = () => NAV.flatMap(([, ids]) => ids).find(canSee) || "settings";
   function drawNav(current) {
-    const link = (id) => `<a href="#${id}" class="${id === current ? "on" : ""}"${id === current ? ' aria-current="page"' : ""}><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">${ICON[id]}</svg>${esc(PAGES[id].title)}${id === "social" ? '<span class="soon">Soon</span>' : ""}</a>`;
+    const link = (id) => `<a href="#${id}" class="${id === current ? "on" : ""}"${id === current ? ' aria-current="page"' : ""}><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">${ICON[id]}</svg>${esc(PAGES[id].title)}</a>`;
     $("nav").innerHTML = NAV.map(([g, ids]) => [g, ids.filter(canSee)]).filter(([, ids]) => ids.length)
       .map(([g, ids]) => (g ? `<div class="nav-group">${g}</div>` : `<div class="nav-group" aria-hidden="true"></div>`) + ids.map(link).join("")).join("");
     // Settings, with your own profile picture beside it: click it to edit your profile.
