@@ -1214,13 +1214,13 @@
 
     engagement: { title: "Engagement", sub: "Who signs up, takes the quiz and fills in forms on the site.", wide: true, async render(el, rerender) {
       // One date range for the whole page (the same choices as every chart). Fetch enough days back, then keep only the range.
-      const range = getRange("engagement"), tab = PAGES.engagement._tab || "site", pre = range === "all" ? null : rangeBuckets(range);
+      const range = getRange("engagement"), tab = PAGES.engagement._tab || "web", pre = range === "all" ? null : rangeBuckets(range);
       const days = pre ? Math.min(3650, Math.ceil((Date.now() - pre[0].from) / 864e5) + 1) : 3650, raw = await api(`engagement?days=${days}${pre ? `&until=${pre[pre.length - 1].k.length === 10 ? pre[pre.length - 1].k : new Date(pre[pre.length - 1].to - 864e5).toISOString().slice(0, 10)}` : ""}`);
       const at = (r, k = "at") => Date.parse(r[k] || "") || 0;
       const eb = pre || rangeBuckets("all", Math.min(Date.now(), ...[...raw.newsletter, ...raw.forms, ...raw.readiness].map((r) => at(r)).filter(Boolean), ...raw.quiz.map((r) => at(r, "started")).filter(Boolean)));
       const lo = eb[0].from, hi = eb[eb.length - 1].to, inR = (k = "at") => (r) => { const t = at(r, k); return t >= lo && t < hi; };
       const d = { ...raw, newsletter: raw.newsletter.filter(inR()), forms: raw.forms.filter(inR()), readiness: raw.readiness.filter(inR()), quiz: raw.quiz.filter(inR("started")) };
-      el.innerHTML = `<div class="tabs" role="tablist">${[["site", "Frontend engagement"], ["web", "Site analytics"]].map(([k, l]) => `<button role="tab" class="tab${k === tab ? " on" : ""}" data-etab="${k}">${l}</button>`).join("")}</div>
+      el.innerHTML = `<div class="tabs" role="tablist">${[["web", "Site analytics"], ["site", "Frontend engagement"]].map(([k, l]) => `<button role="tab" class="tab${k === tab ? " on" : ""}" data-etab="${k}">${l}</button>`).join("")}</div>
         <div class="toolbar" style="margin-bottom:14px">${rangePicker("engagement", range)}</div>
         ${tab === "web" ? `<div id="siteTab">${siteTab(d.web, d.track, eb, range)}</div>` : `<div id="frontTab">${frontTab(d, eb, range)}</div>`}`;
       const gi = el.querySelector("[data-goint]"); if (gi) gi.onclick = () => sessionStorage.setItem("stab", "integrations");
