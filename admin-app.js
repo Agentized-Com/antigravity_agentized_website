@@ -1002,9 +1002,9 @@
         <div class="ov-side"><div class="card">${chartHead("Published", "articles", artRange)}<p class="hint">Articles published, ${byWhat(ab)}.</p>${lineChart([{ name: "Articles", color: "#2F5D45", values: per }], ab.map((x) => x.label), { every: everyOf(ab) })}</div>
           ${can("articles.views") ? `<div class="card">${chartHead("Article views", "art-views", getRange("art-views"))}<div id="artViews"><p class="muted">Loading…</p></div></div>
           <div class="card"><h2>Most read</h2><p class="hint" id="artTopHint">The 5 most-viewed articles in the same date range.</p><div id="artTop"><p class="muted">Loading…</p></div></div>` : ""}</div></div>
-        <div class="card"><h2>Submissions</h2><p class="hint">Every article, edit and delete request sent through the MCP, newest first. Click a title to see what was sent and, for edits, what changed. Pending requests expire after 72 hours.</p><div class="table-wrap">${drafts.length ? `<table><thead><tr><th>Submitted</th><th>Author</th><th>Request</th><th>Title</th><th>Status</th><th>Expires</th></tr></thead><tbody>
+        <div class="card"><h2>Submissions</h2><p class="hint">Every article, edit and delete request sent through the MCP, newest first. Click a title to see what was sent and, for edits, what changed. Pending requests expire after 72 hours.</p><div class="table-wrap">${drafts.length ? `<table><thead><tr><th>Submitted</th><th>Author</th><th>Request</th><th>Title</th><th>Status</th><th>Expires</th>${can("articles.review") ? "<th></th>" : ""}</tr></thead><tbody>
           ${drafts.map((d, i) => `<tr><td style="white-space:nowrap">${dateLabel(d.submitted_at)}</td><td>${esc(d.author)}</td><td>${esc({ publish: "Publish", edit: "Edit", delete: "Delete" }[d.kind] || d.kind)}</td><td><button class="link-btn" data-sub="${i}">${esc(d.title || d.slug || "View")}</button></td>
-            <td>${draftBadge(d)}</td><td class="muted">${d.status === "pending" && d.expires_at ? dateLabel(d.expires_at) : ""}</td></tr>`).join("")}</tbody></table>` : empty("No submissions yet.")}</div></div>`;
+            <td>${draftBadge(d)}</td><td class="muted">${d.status === "pending" && d.expires_at ? dateLabel(d.expires_at) : ""}</td>${can("articles.review") ? `<td style="white-space:nowrap">${reviewable(d) ? `<span class="rv-btns"><button type="button" class="btn btn-primary btn-sm" data-rv="approve" data-i="${i}">${REVIEW[d.kind || "publish"].yes}</button><button type="button" class="btn btn-ghost btn-sm" data-rv="deny" data-i="${i}">${REVIEW[d.kind || "publish"].no}</button>${d.kind === "delete" ? "" : `<button type="button" class="btn btn-ghost btn-sm" data-sub="${i}">Edit</button>`}</span>` : ""}</td>` : ""}</tr>`).join("")}</tbody></table>` : empty("No submissions yet.")}</div></div>`;
       el.querySelectorAll("[data-art]").forEach((b) => (b.onclick = () => {
         const a = as[b.dataset.art];
         const bg = modal(`<h2>${esc(a.title)}</h2>${a.cover ? `<img src="${esc(a.cover)}" alt="" style="width:100%;max-height:220px;object-fit:cover;margin-bottom:12px">` : ""}
@@ -1018,6 +1018,11 @@
         bg.querySelector("[data-x]").onclick = () => bg.remove();
       }));
       el.querySelectorAll("[data-sub]").forEach((b) => (b.onclick = () => openSubmission(drafts[b.dataset.sub])));
+      el.querySelectorAll("[data-rv]").forEach((b) => (b.onclick = async () => {
+        const d = drafts[b.dataset.i];
+        if (!(await reviewSubmission(d, b.dataset.rv))) return;
+        route();
+      }));
       if ($("artNew")) $("artNew").onclick = () => submitArticleForm(() => PAGES.articles.render(el));
       if (can("articles.views")) articleViewsCards(as);
     } },
@@ -1478,6 +1483,17 @@
       <p>The site stores everything in AWS now and never writes to Vercel Blob. This copy only brings old records over. Once a run says it copied 0, nothing is left in Blob and the Blob store can be deleted in Vercel.</p></div>`;
   }
 
+  // Articles → Submissions: approve, deny or edit a pending request right here (permission articles.review).
+  const REVIEW = { publish: { yes: "Approve", no: "Deny", ask: "Publish this article on agentized.com now?" }, edit: { yes: "Approve", no: "Deny", ask: "Apply these changes to the live article now?" },
+    delete: { yes: "Delete", no: "Keep", ask: "Delete this article from agentized.com now? This can't be undone." } };
+  const reviewable = (d) => can("articles.review") && d.status === "pending" && (!d.expires_at || Date.parse(d.expires_at) > Date.now());
+  async function reviewSubmission(d, action, article) {
+    const r = REVIEW[d.kind || "publish"];
+    if (action === "approve" && !confirm(r.ask)) return false;
+    if (action === "deny" && !confirm(d.kind === "delete" ? "Keep the article and turn down the delete request?" : "Turn down this request? Nothing will be published or changed.")) return false;
+    try { await api("submission-review", { author: d.key, id: d.id, action, ...(article ? { article } : {}) }); return true; }
+    catch (e) { alert(e.message); return false; }
+  }
   // Articles → Submissions: one request, with a before/after view for edits.
   const FIELD_NAME = { title: "Title", summary: "Summary", body_markdown: "Article text", cover_image_url: "Cover image", tags: "Tags" };
   const fieldText = (f, v) => f === "tags" ? (v || []).join(", ") : String(v ?? "");
@@ -1526,9 +1542,29 @@
       const a = s.article || live;
       body = a ? `<h3>${esc(a.title || "")}</h3>${a.summary ? `<p>${esc(a.summary)}</p>` : ""}<div class="sub-text">${esc(a.body_markdown || "")}</div>` : `<p class="muted">No copy of the article text is kept for this request.</p>`;
     } else body = `<p>Asked to delete <b>${esc(s.slug || "")}</b>.${live ? " The article is still live." : ""}</p>`;
-    bg.querySelector(".modal").innerHTML = `<h2>${esc(head)}: ${esc(s.title || s.article?.title || live?.title || s.slug || "")}</h2>${facts}${body}
-      <div class="actions"><span style="display:flex;gap:8px">${live && s.slug ? `<a class="btn btn-green btn-sm" href="/articles/${esc(s.slug)}" target="_blank" rel="noopener">Open article</a>` : ""}</span><button class="btn btn-ghost" data-x>Close</button></div>`;
+    // With the review switch: edit the waiting copy, then save, approve or deny it.
+    const rv = reviewable(d), a = s.article || {}, canEdit = rv && kind !== "delete";
+    const editor = canEdit ? `<div class="rv-edit"><h3>Edit before deciding</h3>
+      <label class="field"><span>Title</span><input id="rvTitle" value="${esc(a.title || "")}"></label>
+      <label class="field"><span>Summary</span><textarea id="rvSummary" rows="2">${esc(a.summary || "")}</textarea></label>
+      <label class="field"><span>Cover image URL</span><input id="rvCover" value="${esc(a.cover_image_url || "")}" placeholder="https://…"></label>
+      <label class="field"><span>Tags (comma separated)</span><input id="rvTags" value="${esc((a.tags || []).join(", "))}"></label>
+      <label class="field"><span>Article text (Markdown)</span><textarea id="rvBody" rows="16" style="font-family:ui-monospace,Consolas,monospace;font-size:13px">${esc(a.body_markdown || "")}</textarea></label><div class="msg msg-err" id="rvErr" hidden></div></div>` : "";
+    bg.querySelector(".modal").innerHTML = `<h2>${esc(head)}: ${esc(s.title || s.article?.title || live?.title || s.slug || "")}</h2>${facts}${body}${editor}
+      <div class="actions"><span style="display:flex;gap:8px;flex-wrap:wrap">${live && s.slug ? `<a class="btn btn-green btn-sm" href="/articles/${esc(s.slug)}" target="_blank" rel="noopener">Open article</a>` : ""}
+        ${rv ? `${canEdit ? '<button type="button" class="btn btn-ghost" data-rvm="save">Save changes</button>' : ""}<button type="button" class="btn btn-ghost" data-rvm="deny">${REVIEW[kind].no}</button><button type="button" class="btn btn-primary" data-rvm="approve">${REVIEW[kind].yes}</button>` : ""}</span><button class="btn btn-ghost" data-x>Close</button></div>`;
     bg.querySelector("[data-x]").onclick = () => bg.remove();
+    bg.querySelectorAll("[data-rvm]").forEach((b) => (b.onclick = async () => {
+      const article = canEdit ? { title: bg.querySelector("#rvTitle").value, summary: bg.querySelector("#rvSummary").value, cover_image_url: bg.querySelector("#rvCover").value.trim() || null,
+        tags: bg.querySelector("#rvTags").value.split(",").map((t) => t.trim()).filter(Boolean), body_markdown: bg.querySelector("#rvBody").value } : null;
+      if (b.dataset.rvm === "save") {
+        const err = bg.querySelector("#rvErr"); err.hidden = true;
+        try { const r2 = await api("submission-review", { author: d.key, id: d.id, action: "save", article }); b.textContent = r2.edited.length ? "Saved" : "No changes"; setTimeout(() => (b.textContent = "Save changes"), 1500); }
+        catch (e) { err.textContent = e.message; err.hidden = false; }
+        return;
+      }
+      if (await reviewSubmission(d, b.dataset.rvm, article)) { bg.remove(); route(); }
+    }));
   }
 
   // Settings → Firewall: the Vercel Firewall's live status (lib/vercel-firewall.js).

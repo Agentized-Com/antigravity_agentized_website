@@ -748,3 +748,7 @@ html[data-theme="dark"] .mini-row > i { background: rgba(123, 211, 166, .14); }
 .mini-v small.up { color: var(--green); font-weight: 600; }
 .mini-v small.down { color: #b3261e; font-weight: 600; }
 .nt-thumb > a { display: contents; }
+/* Articles → Submissions: review buttons and the editor */
+.rv-btns { display: inline-flex; gap: 6px; }
+.rv-edit { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+.rv-edit h3 { margin: 0 0 10px; font-size: 15px; }
