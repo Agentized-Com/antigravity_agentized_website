@@ -752,3 +752,8 @@ html[data-theme="dark"] .mini-row > i { background: rgba(123, 211, 166, .14); }
 .rv-btns { display: inline-flex; gap: 6px; }
 .rv-edit { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
 .rv-edit h3 { margin: 0 0 10px; font-size: 15px; }
+/* Articles list: the flip button between details and view stats */
+.art-flip { padding: 4px 8px; perspective: 120px; }
+.art-flip svg { display: block; transition: transform .45s cubic-bezier(.4, 0, .2, 1); }
+.art-flip[aria-pressed="true"] svg { transform: rotateY(180deg); }
+@media (prefers-reduced-motion: reduce) { .art-flip svg { transition: none; } }

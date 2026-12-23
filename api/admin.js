@@ -29,7 +29,7 @@ import { engagement } from "../lib/engagement.js";
 import { trackStats } from "../lib/track.js";
 import { saveTypeImage, typeImage, typeImages } from "../lib/type-images.js";
 import { firewallStatus } from "../lib/vercel-firewall.js";
-import { webAnalytics, articleViews, webSources } from "../lib/vercel-analytics.js";
+import { webAnalytics, articleViews, webSources, articleStats } from "../lib/vercel-analytics.js";
 import { instagram, xStats } from "../lib/social.js";
 import { socialSync, followerHistory, saveFollowers } from "../lib/social-sync.js";
 import { DURATIONS, LogSettingsError, cleanup, loadSettings, logStats, logTypes, saveSettings } from "../lib/log-settings.js";
@@ -102,6 +102,7 @@ export const GET = {
     return { instagram: { ...ig, followers: igF }, x: { ...x, followers: xF } };
   },
   "web-sources": (s, ctx, q) => webSources(ctx, { days: Number(q.get("days")) || 30, until: q.get("until") || "", path: q.get("path") || "", step: q.get("step") || "" }),
+  "article-stats": (s, ctx, q) => articleStats(ctx, { since: q.get("since"), until: q.get("until") }),
   "article-views": (s, ctx, q) => articleViews(ctx, { since: q.get("since"), until: q.get("until"), step: q.get("step") || "day" }),
   "article-authors": async (s) => ({ authors: listAuthors(process.env, s.email) }),
   draft: (s, ctx, q) => draftDetails(ctx, q.get("author"), q.get("id")),

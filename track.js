@@ -1,5 +1,5 @@
 // Counts button and link clicks on agentized.com for our own dashboard (see /privacy). It sends only the page, the
-// button's text and where it leads: no cookies, no IDs, nothing about you. Browsers with Global Privacy Control on
+// button's text and where it leads (and, on articles, how many seconds the page was open): no cookies, no IDs, nothing about you. Browsers with Global Privacy Control on
 // send nothing.
 (function () {
   if (navigator.globalPrivacyControl) return;
@@ -19,4 +19,19 @@
     if (!label && !href) return;
     try { navigator.sendBeacon("/api/track", new Blob([JSON.stringify({ page: page, label: label, href: href.slice(0, 160) })], { type: "application/json" })); } catch (_) {}
   }, true);
+  // On article pages, also send how long the page was visible (in seconds) when you leave or switch tabs.
+  var art = page.replace(/\/+$/, "");
+  if (!/^\/articles\/[^/]+$/.test(art) || /\.md$/.test(art)) return;
+  var shown = document.visibilityState === "visible" ? Date.now() : 0, secs = 0, sent = false;
+  function report() {
+    if (shown) { secs += (Date.now() - shown) / 1000; shown = 0; }
+    var s = Math.min(Math.round(secs), 1800);
+    if (s < 1) return;
+    try { navigator.sendBeacon("/api/track", new Blob([JSON.stringify({ page: art, secs: s, first: !sent })], { type: "application/json" })); } catch (_) {}
+    sent = true; secs = 0;
+  }
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible") shown = Date.now(); else report();
+  });
+  window.addEventListener("pagehide", report);
 })();
