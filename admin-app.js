@@ -879,7 +879,7 @@
           ${!can("meetings.view") ? "" : `<div class="card"><div class="card-head"><div><h2>Latest meetings</h2></div><a class="btn btn-ghost btn-sm" href="#meetings">Calendar</a></div>
             ${upcoming.length ? `<table><tbody>${upcoming.map((m) => `<tr><td class="muted" style="white-space:nowrap">${dateLabel(m.date)}</td><td><b>${esc(m.with)}</b><div class="muted pre">${esc((m.goals || "").split("\n")[0])}</div></td></tr>`).join("")}</tbody></table>` : empty("No meetings logged yet.")}</div>`}
         </div>`;
-      const PER = 10, pages = Math.ceil(news.length / PER);
+      const PER = 12, pages = Math.ceil(news.length / PER);
       let pg = 0;
       const drawNews = () => {
         const nums = [...new Set([0, pg - 1, pg, pg + 1, pages - 1])].filter((i) => i >= 0 && i < pages).sort((a, b) => a - b);
@@ -2264,7 +2264,10 @@
     document.body.classList.toggle("page-wide", !!page.wide); // pages that use the full width of the window
     if (!canSee(id)) { $("pageActions").innerHTML = ""; el.innerHTML = empty("Your role doesn't include this page. Ask an admin if you need it."); return; }
     // If another page was opened while this one loaded, drop this one's result.
-    try { await page.render(el, rerender); if (seq === routeSeq) { labelCells(el); paginate(el); } }
+    try {
+      await page.render(el, rerender);
+      if (seq === routeSeq) { labelCells(el); paginate(el); if (route._last !== id) { route._last = id; el.classList.add("pop"); } clearTimeout(route._pop); route._pop = setTimeout(() => el.classList.remove("pop"), 900); }
+    }
     catch (x) { if (seq === routeSeq && x.message !== "Sign in first.") el.innerHTML = `<div class="msg msg-err">${esc(x.message)}</div>`; }
   }
   // Copy each column heading onto its cells so phone layouts can show "Label  value" per row.

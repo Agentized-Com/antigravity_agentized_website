@@ -757,3 +757,46 @@ html[data-theme="dark"] .mini-row > i { background: rgba(123, 211, 166, .14); }
 .art-flip svg { display: block; transition: transform .45s cubic-bezier(.4, 0, .2, 1); }
 .art-flip[aria-pressed="true"] svg { transform: rotateY(180deg); }
 @media (prefers-reduced-motion: reduce) { .art-flip svg { transition: none; } }
+
+/* ===== Paper style (light theme): the /platform tour's look. White paper cards with soft drop shadows on a greige
+   page, springy pop-in when a page opens. Charts keep their own colours. ===== */
+html:not([data-theme="dark"]) { --bg: #EFEFE6; --hover: #F4F3EC; --shadow: 0 2px 0 rgba(21,34,25,.05), 0 14px 28px -14px rgba(21,34,25,.4); }
+html:not([data-theme="dark"]) .side { background: #E6E5DA; border-right-color: rgba(21,34,25,.08); }
+html:not([data-theme="dark"]) .nav a:hover { background: rgba(21,34,25,.06); }
+html:not([data-theme="dark"]) .nav a.on { background: #fff; box-shadow: 0 1px 0 rgba(21,34,25,.06), 0 6px 14px -8px rgba(21,34,25,.35); }
+html:not([data-theme="dark"]) .content code { background: #F2F1E9; }
+html:not([data-theme="dark"]) .btn-ghost { border-color: rgba(21,34,25,.16); }
+.card { border-radius: 14px; }
+.modal { border-radius: 18px; }
+.btn { border-radius: 8px; }
+/* Cards pop in when a page opens (route() adds .pop for a moment). */
+.content.pop .card { animation: paperIn .5s cubic-bezier(.34,1.56,.64,1) both; }
+.content.pop .card:nth-child(2) { animation-delay: .04s; } .content.pop .card:nth-child(3) { animation-delay: .08s; }
+.content.pop .card:nth-child(4) { animation-delay: .12s; } .content.pop .card:nth-child(n+5) { animation-delay: .16s; }
+@keyframes paperIn { from { opacity: 0; transform: translateY(14px) rotate(-.6deg) scale(.98); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .content.pop .card { animation: none; } }
+
+/* Overview News: no card around it; each item is a large square tile, picture filling it, text over the bottom. */
+.card.ov-news { background: none; box-shadow: none; padding: 0; border-radius: 0; animation: none; }
+.ov-news .news { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.ov-news .news li { position: relative; display: block; aspect-ratio: 1; padding: 0; margin: 0; border-radius: 0; overflow: hidden; background: #ddd; }
+.ov-news .news li:hover { background: #ddd; }
+.ov-news .nt-thumb { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 0; }
+.ov-news .nt-thumb img { transition: transform .4s ease; }
+.ov-news .news li:hover .nt-thumb img { transform: scale(1.04); }
+.ov-news .nt-art svg { width: 56px; height: 56px; margin-bottom: 40%; }
+.ov-news .nt-ring { width: 84px; height: 84px; margin: -42px 0 0 -42px; top: 30%; }
+.ov-news .nt-type { left: 10px; right: auto; top: 10px; bottom: auto; border-radius: 0; }
+.ov-news .nt-body { position: absolute; left: 0; right: 0; bottom: 0; padding: 40px 14px 12px; pointer-events: none;
+  background: linear-gradient(transparent, rgba(0,0,0,.55) 40%, rgba(0,0,0,.82)); color: #fff; }
+.ov-news .nt-body a { pointer-events: auto; }
+.ov-news .nt-title, .ov-news .nt-meta, .ov-news .nt-meta b, .ov-news .nt-sub, .ov-news .nt-sub.muted { color: #fff; }
+.ov-news .nt-meta, .ov-news .nt-sub { opacity: .88; }
+.ov-news .pager { border-top: 0; }
+@media (max-width: 600px) {
+  .ov-news .news { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .ov-news .news li { grid-template-columns: none; }
+  .ov-news .nt-thumb { width: 100%; height: 100%; }
+}
+.ov-news .nt-body a, .ov-news .nt-body .badge, .ov-news .nt-body .badge * { color: #fff; }
+.ov-news .nt-body a { text-decoration: underline; }
