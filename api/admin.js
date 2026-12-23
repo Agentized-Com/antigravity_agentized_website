@@ -31,6 +31,7 @@ import { saveTypeImage, typeImage, typeImages } from "../lib/type-images.js";
 import { firewallStatus } from "../lib/vercel-firewall.js";
 import { webAnalytics, articleViews, webSources } from "../lib/vercel-analytics.js";
 import { instagram, xStats } from "../lib/social.js";
+import { socialSync, followerHistory } from "../lib/social-sync.js";
 import { DURATIONS, LogSettingsError, cleanup, loadSettings, logStats, logTypes, saveSettings } from "../lib/log-settings.js";
 
 const STAGING = "https://antigravityagentizedwebsite-git-staging-wasin23s-projects.vercel.app";
@@ -93,8 +94,9 @@ export const GET = {
   "article-details": (s, ctx) => articleDetails(ctx),
   social: async (s, ctx, q) => {
     const opt = { days: Number(q.get("days")) || 30, until: q.get("until") || "" };
-    const [ig, x] = await Promise.all([instagram(ctx, opt), xStats(ctx, opt)]);
-    return { instagram: ig, x };
+    const end = opt.until || new Date().toISOString().slice(0, 10), start = new Date(Date.parse(`${end}T00:00:00Z`) - Math.min(Math.max(opt.days, 1), 730) * 864e5).toISOString().slice(0, 10);
+    const [ig, x, igF, xF] = await Promise.all([instagram(ctx, opt), xStats(ctx, opt), followerHistory(ctx, "instagram", { since: start, until: end }), followerHistory(ctx, "x", { since: start, until: end })]);
+    return { instagram: { ...ig, followers: igF }, x: { ...x, followers: xF } };
   },
   "web-sources": (s, ctx, q) => webSources(ctx, { days: Number(q.get("days")) || 30, until: q.get("until") || "", path: q.get("path") || "", step: q.get("step") || "" }),
   "article-views": (s, ctx, q) => articleViews(ctx, { since: q.get("since"), until: q.get("until"), step: q.get("step") || "day" }),
@@ -155,6 +157,7 @@ export const POST = {
   "integration-save": (s, ctx, b) => saveIntegration(s, b, ctx),
   "integration-clear": (s, ctx, b) => clearIntegration(b, ctx),
   "integration-lock": (s, ctx, b) => lockIntegration(s, b, ctx),
+  "social-sync": (s, ctx) => socialSync(ctx),
   "mcp-toggle": (s, ctx, b) => setToolEnabled(b, { ...ctx, session: s, tools: TOOLS.map((t) => t.name) }),
   "mcp-remove-agent": (s, ctx, b) => removeTrustedAgent(b, ctx),
   // A setup link can preset the new person's role; anything but the default role needs people.manage.
@@ -230,6 +233,7 @@ function activityText(op, b, r, me) {
     case "integration-save": return `Saved ${b.id} keys`;
     case "integration-clear": return `Removed ${b.id} keys`;
     case "password-set": return b.remove ? "Removed their password" : "Set a new password";
+    case "social-sync": return `Checked Instagram and X (${r.instagram_new} new Instagram post${r.instagram_new === 1 ? "" : "s"})`;
     case "integration-lock": return `${b.locked ? "Locked" : "Unlocked"} the ${r.name} integration`;
     case "mcp-toggle": return `Turned MCP tool ${b.tool} ${b.enabled ? "on" : "off"}`;
     case "mcp-remove-agent": return `Removed an agent's access (${String(b.id || "").split("/")[0]})`;
@@ -273,6 +277,13 @@ export default traced("Admin dashboard", {
         if (!authed && last && Date.now() - Date.parse(last.at) < 3600e3) return reply({ ok: true, skipped: "Ran less than an hour ago." });
         setActor("Nightly cleanup");
         return reply({ ok: true, ...(await runCleanup(store, "Nightly cleanup")) });
+      }
+      // Every 15 minutes (vercel.json cron): save new Instagram posts and today's follower counts (lib/social-sync.js).
+      if (request.method === "GET" && op === "social-sync") {
+        const secret = process.env.CRON_SECRET, authed = secret && request.headers.get("authorization") === `Bearer ${secret}`;
+        if (!authed) throw new AdminError(401, "Not allowed.");
+        setActor("Social media sync");
+        return reply({ ok: true, ...(await socialSync(ctx)) });
       }
       // Bootstrap: make a setup link with the ADMIN_SETUP_KEY secret (header x-admin-setup-key), no session needed.
       if (request.method === "POST" && op === "setup-link" && request.headers.get("x-admin-setup-key")) {

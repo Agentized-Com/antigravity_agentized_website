@@ -744,3 +744,7 @@ html[data-theme="dark"] .mini-row > i { background: rgba(123, 211, 166, .14); }
 .src-pick-head span { display: inline-flex; align-items: center; gap: 8px; }
 .src-pick-head i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
 .src-pick-head .link { background: none; border: 0; padding: 0; color: var(--green); font: inherit; font-size: 13px; cursor: pointer; }
+/* Social: follower changes; Instagram previews in the News feed link to the post */
+.mini-v small.up { color: var(--green); font-weight: 600; }
+.mini-v small.down { color: #b3261e; font-weight: 600; }
+.nt-thumb > a { display: contents; }

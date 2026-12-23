@@ -419,23 +419,35 @@
     topBox.innerHTML = top.length ? barList(top.map((r) => ({ label: title.get(r.slug) || r.slug, value: r.pageviews, href: `/articles/${r.slug}`,
       tip: `${title.get(r.slug) || r.slug}: ${r.pageviews.toLocaleString("en-US")} views, ${r.visitors.toLocaleString("en-US")} visitors` }))) : empty("No article views in this range.");
   }
-  function lineChart(series, labels, { fmt = (v) => v, height = 200, every = 1 } = {}) {
+  // fit: the axis starts near the lowest value (for big slow-moving numbers like followers); missing values (null) leave a gap.
+  function lineChart(series, labels, { fmt = (v) => v, height = 200, every = 1, fit = false } = {}) {
     const W = 560, H = height, L = 46, B = 22, T = 16, R = 8, n = labels.length;
     const ints = series.every((s) => s.values.every((v) => Number.isInteger(v || 0)));
-    const ax = axisTicks(Math.max(0, ...series.flatMap((s) => s.values.map((v) => v || 0))), ints), nice = ax.top;
-    const step = (W - L - R) / n, x = (i) => L + i * step + step / 2, y = (v) => T + (H - T - B) * (1 - (v || 0) / nice);
+    const vals = series.flatMap((s) => s.values.filter((v) => v != null));
+    let base = 0, ax, nice;
+    if (fit && vals.length) {
+      const lo = Math.min(...vals), hi = Math.max(...vals);
+      ax = axisTicks(Math.max(ints ? 4 : 1, hi - lo), ints); base = Math.floor(lo / ax.step) * ax.step;
+      while (base + ax.step * ax.n < hi) ax.n++;
+      nice = ax.step * ax.n;
+    } else { ax = axisTicks(Math.max(0, ...series.flatMap((s) => s.values.map((v) => v || 0))), ints); nice = ax.top; }
+    const step = (W - L - R) / n, x = (i) => L + i * step + step / 2, y = (v) => T + (H - T - B) * (1 - ((v || 0) - base) / nice);
     let svg = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img">`;
     for (let i = 0; i <= ax.n; i++) {
       const gy = T + (H - T - B) * (1 - i / ax.n);
-      svg += `<line class="grid-line" x1="${L}" x2="${W - R}" y1="${gy}" y2="${gy}"/><text x="${L - 6}" y="${gy + 4}" text-anchor="end">${esc(fmt(ax.step * i, true))}</text>`;
+      svg += `<line class="grid-line" x1="${L}" x2="${W - R}" y1="${gy}" y2="${gy}"/><text x="${L - 6}" y="${gy + 4}" text-anchor="end">${esc(fmt(base + ax.step * i, true))}</text>`;
     }
     labels.forEach((lab, i) => { if (i % every === 0) svg += `<text x="${x(i)}" y="${H - 6}" text-anchor="middle">${esc(lab)}</text>`; });
     series.forEach((s) => {
-      svg += `<polyline points="${s.values.map((v, i) => `${x(i)},${y(v)}`).join(" ")}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
-      s.values.forEach((v, i) => (svg += `<circle cx="${x(i)}" cy="${y(v)}" r="4" fill="${s.color}" stroke="#fff" stroke-width="2"/>`));
+      const gaps = fit;
+      const runs = []; let cur = [];
+      s.values.forEach((v, i) => { if (gaps && v == null) { if (cur.length) runs.push(cur); cur = []; } else cur.push(`${x(i)},${y(v)}`); });
+      if (cur.length) runs.push(cur);
+      runs.forEach((r) => (svg += `<polyline points="${r.join(" ")}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`));
+      s.values.forEach((v, i) => { if (!(gaps && v == null)) svg += `<circle cx="${x(i)}" cy="${y(v)}" r="4" fill="${s.color}" stroke="#fff" stroke-width="2"/>`; });
     });
     labels.forEach((lab, i) => {
-      const t = `${lab} · ` + series.map((s) => `${s.name}: ${fmt(s.values[i] || 0)}`).join(" · ");
+      const t = `${lab} · ` + series.map((s) => `${s.name}: ${s.values[i] == null && fit ? "–" : fmt(s.values[i] || 0)}`).join(" · ");
       svg += `<g class="col"><line class="cross" x1="${x(i)}" x2="${x(i)}" y1="${T}" y2="${H - B}"/><rect x="${L + i * step}" y="${T}" width="${step}" height="${H - T - B}" fill="transparent" data-tip="${esc(t)}"/></g>`;
     });
     return svg + "</svg>";
@@ -766,12 +778,17 @@
       out.push({ at: a.published_at, unit: "articles", name: esc(name), initials: initials(name), img: a.cover_image_url || "", href: `/articles/${a.slug}`,
         title: `<a href="/articles/${esc(a.slug)}" target="_blank" rel="noopener">${esc(a.title)}</a>`, action: `published ${pg("articles", "an article")}` });
     }
+    for (const p of feed?.instagram || []) {
+      const cap = String(p.caption || "").replace(/\s+/g, " ").trim(), short = cap ? (cap.length > 120 ? cap.slice(0, 119) + "…" : cap) : `${p.type || "Post"} with no caption`;
+      out.push({ at: p.at, unit: "instagram_posts", name: esc(`@${p.account || "instagram"}`), initials: "IG", img: p.image || "", href: p.url,
+        title: `<a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(short)}</a>`, action: `posted on ${pg("social", "Instagram")}`, sub: esc(p.type || "") });
+    }
     return out.filter((n) => !isNaN(new Date(n.at))).sort((a, b) => new Date(b.at) - new Date(a.at));
   }
 
   // ---------- log type pictures: a custom picture (Settings → Data map) or a colour-coded animated icon ----------
   const TYPE_PIC = {}; // unit -> data URL, once loaded
-  const GROUP_COLOR = { g_leads: "#257de0", g_articles: "#f47230", g_mcp: "#00b894", g_business: "#f2a600", g_team: "#ee7fac", g_integrations: "#008a17", g_history: "#6a4ce2", g_outside: "#8A8A8A" };
+  const GROUP_COLOR = { g_leads: "#257de0", g_articles: "#f47230", g_mcp: "#00b894", g_business: "#f2a600", g_team: "#ee7fac", g_integrations: "#008a17", g_history: "#6a4ce2", g_outside: "#8A8A8A", g_social: "#b04fbf" };
   const GLYPH = {
     g_leads: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
     g_articles: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>',
@@ -780,6 +797,7 @@
     g_team: '<circle cx="9" cy="8" r="3"/><path d="M3 19c0-3 3-5 6-5s6 2 6 5"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14c2.5.3 4.5 2 4.5 5"/>',
     g_integrations: '<path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/>',
     g_history: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
+    g_social: '<rect x="4" y="4" width="16" height="16" rx="5"/><circle cx="12" cy="12" r="3.5"/><circle cx="16.8" cy="7.2" r=".8"/>',
     g_outside: '<path d="M7 18h10a4 4 0 0 0 0-8 6 6 0 0 0-11.5 1.5A3.5 3.5 0 0 0 7 18z"/>',
     other: '<circle cx="7" cy="7" r="1.5"/><circle cx="17" cy="7" r="1.5"/><circle cx="7" cy="17" r="1.5"/><circle cx="17" cy="17" r="1.5"/><circle cx="12" cy="12" r="1.5"/>',
     product: '<path d="M10 6h10M10 12h10M10 18h10"/><path d="m3.5 6 1.5 1.5L7.5 5M3.5 12l1.5 1.5 2.5-2.5M3.5 18l1.5 1.5 2.5-2.5"/>',
@@ -789,7 +807,7 @@
     solutions: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/>',
     devnotes: '<path d="m8 8-4 4 4 4M16 8l4 4-4 4M14 5l-4 14"/>',
   };
-  const RICH_GROUP = { product: "g_business", meetings: "g_business", customers: "g_business", outreach: "g_business", solutions: "g_business", devnotes: "g_business", articles: "g_articles" };
+  const RICH_GROUP = { product: "g_business", meetings: "g_business", customers: "g_business", outreach: "g_business", solutions: "g_business", devnotes: "g_business", articles: "g_articles", instagram_posts: "g_social" };
   // The default picture for a log type: its group's colour and an icon (the type's own for the main business types).
   function typeArt(unit, group, color) {
     const g = group || RICH_GROUP[unit] || "other", c = color || GROUP_COLOR[g] || "#9E9E9E";
@@ -869,7 +887,8 @@
         nums.forEach((i) => { if (i - prev > 1) btns += '<span class="gap">…</span>'; btns += `<button type="button" data-np="${i}"${i === pg ? ' class="on" aria-current="page"' : ""}>${i + 1}</button>`; prev = i; });
         const thumb = (n) => {
           const t = feed?.types?.[n.unit] || {}, pic = n.img || TYPE_PIC[n.unit];
-          return `<div class="nt-thumb">${pic ? `<img src="${esc(pic)}" alt="" loading="lazy">` : typeArt(n.unit, t.group, t.color)}${t.name || n.unit ? `<span class="nt-type">${esc(t.name || ({ product: "Product tracker", meetings: "Meetings", customers: "Customers", outreach: "Outreach", solutions: "Solutions", devnotes: "Developer notes", articles: "Articles" })[n.unit] || n.unit)}</span>` : ""}</div>`;
+          const img = pic ? `<img src="${esc(pic)}" alt="" loading="lazy">` : typeArt(n.unit, t.group, t.color);
+          return `<div class="nt-thumb">${n.href && n.img ? `<a href="${esc(n.href)}" target="_blank" rel="noopener" title="Open the post">${img}</a>` : img}${t.name || n.unit ? `<span class="nt-type">${esc(t.name || ({ product: "Product tracker", meetings: "Meetings", customers: "Customers", outreach: "Outreach", solutions: "Solutions", devnotes: "Developer notes", articles: "Articles", instagram_posts: "Instagram posts" })[n.unit] || n.unit)}</span>` : ""}</div>`;
         };
         const byline = (n) => n.who ? `${avatar(n.who, 20)}<b>${esc(nameOf(n.who))}</b>` : n.name ? `<span class="av" style="width:20px;height:20px;font-size:9px">${esc(n.initials || "")}</span><b>${n.name}</b>` : "";
         $("newsList").innerHTML = news.length ? `<ul class="news">${news.slice(pg * PER, (pg + 1) * PER).map((n) => `<li>${thumb(n)}
@@ -1248,10 +1267,16 @@
       const first = d && d.posts && d.posts.length ? Math.min(...d.posts.map((p) => Date.parse(p.at))) : Date.now();
       const eb = pre || rangeBuckets("all", first);
       el.innerHTML = `<div class="tabs" role="tablist">${[["instagram", "Instagram"], ["x", "X"]].map(([k, l]) => `<button role="tab" class="tab${k === net ? " on" : ""}" data-snet="${k}">${l}</button>`).join("")}</div>
-        <div class="toolbar" style="margin-bottom:14px">${rangePicker("social", range)}<button type="button" class="btn btn-ghost btn-sm" data-sreload>Refresh</button></div>
+        <div class="toolbar" style="margin-bottom:14px">${rangePicker("social", range)}<button type="button" class="btn btn-ghost btn-sm" data-sreload>Refresh</button>${can("social.sync") ? `<button type="button" class="btn btn-ghost btn-sm" data-ssync title="Save new Instagram posts (for the News feed) and today's follower counts now. Runs by itself every 15 minutes.">Check for new posts now</button><span class="hint" id="syncMsg" style="margin:0"></span>` : ""}</div>
         <div id="socialTab">${socialTab(net, d, eb)}</div>`;
       el.querySelectorAll("[data-snet]").forEach((x) => (x.onclick = () => { PAGES.social._net = x.dataset.snet; rerender(); }));
       el.querySelector("[data-sreload]").onclick = () => { PAGES.social._cache = null; rerender(); };
+      const sy = el.querySelector("[data-ssync]");
+      if (sy) sy.onclick = async () => {
+        sy.disabled = true; $("syncMsg").textContent = "Checking…";
+        try { const r = await api("social-sync", {}); PAGES.social._cache = null; await rerender(); const m = $("syncMsg"); if (m) m.textContent = `${r.instagram_new} new Instagram post${r.instagram_new === 1 ? "" : "s"} saved${r.followers.length ? ", follower counts saved" : ""}${r.errors.length ? `. ${r.errors.join(" ")}` : "."}`; }
+        catch (e) { $("syncMsg").textContent = e.message; sy.disabled = false; }
+      };
       $("socialTab").addEventListener("click", (e) => {
         const b = e.target.closest("[data-stog]"); if (!b) return;
         const h = socHidden(net); h.has(b.dataset.stog) ? h.delete(b.dataset.stog) : h.add(b.dataset.stog);
@@ -1622,16 +1647,21 @@
       clicks: { title: "Link and profile clicks", hint: d.clicks ? `${n(tot("link_clicks"))} link clicks, ${n(tot("profile_clicks"))} profile clicks (posts from the last 30 days)` : esc(d.clicks_note || "Not available"),
         series: [{ name: "Link clicks", color: "#f47230", values: sumIn("link_clicks") }, { name: "Profile clicks", color: "#6a4ce2", values: sumIn("profile_clicks") }], metric: "link_clicks", unit: "link clicks" },
     };
+    // Followers: the last count saved in each day or month (saved daily by the sync; the APIs only give today's number).
+    const fh = d.followers || [], fval = eb.map((b) => { const inB = fh.filter((x) => { const t = dayMs(x.day); return t >= b.from && t < b.to; }); return inB.length ? inB[inB.length - 1].followers : null; });
+    const fFirst = fh[0], fLast = fh[fh.length - 1], fDiff = fFirst && fLast ? fLast.followers - fFirst.followers : 0;
+    G.followers = { title: "Followers", series: [{ name: "Followers", color: "#008a17", values: fval }], metric: "followers", unit: "followers", fit: true,
+      hint: fh.length > 1 ? `${n(fLast.followers)} now, ${fDiff >= 0 ? "+" : "−"}${n(Math.abs(fDiff))} since ${dateLabel(fFirst.day)}` : fh.length ? `${n(fLast.followers)} on ${dateLabel(fLast.day)}. Saved once a day, so the line grows from here` : "Saved once a day from now on, so the line starts after the first check" };
     const order = Object.keys(G), big = order.includes(PAGES.social[`_big_${net}`]) ? PAGES.social[`_big_${net}`] : order[0];
     // The likes/comments graph is a stacked volume graph (like Visitor references): click a name in the key to hide it.
     const hid = socHidden(net), tsum = (sr) => sr.values.reduce((q, v) => q + v, 0);
     const chart = (key, k) => {
-      if (key !== "engagement") return `${k === big ? legend(G[key].series) : ""}${lineChart(G[key].series, labels, { every, height: k === big ? 240 : 130 })}`;
+      if (key !== "engagement") return `${k === big ? legend(G[key].series) : ""}${lineChart(G[key].series, labels, { every, height: k === big ? 240 : 130, fit: !!G[key].fit, fmt: G[key].fit ? (v) => Number(v).toLocaleString("en-US") : (v) => v })}`;
       const shown = G[key].series.filter((sr) => !hid.has(sr.name));
       const keyRow = k === big ? `<div class="lg-key" role="group" aria-label="Show or hide">${G[key].series.map((sr) => `<button type="button" class="lg-tog${hid.has(sr.name) ? " off" : ""}" data-stog="${esc(sr.name)}" aria-pressed="${!hid.has(sr.name)}" title="${hid.has(sr.name) ? "Show" : "Hide"} ${esc(sr.name)}"><i style="background:${sr.color}"></i>${esc(sr.name)}<span>${n(tsum(sr))}</span></button>`).join("")}</div>` : "";
       return `${keyRow}${shown.length ? stackChart(shown, labels, { every, height: k === big ? 240 : 130, unit: "interactions" }) : empty("Everything is hidden. Click a name in the key to show it.")}`;
     };
-    const panel = Object.fromEntries(order.map((key) => [key, (k) => `<div class="card sg${k === big ? " big" : " small"}" data-sg="${key}" style="view-transition-name:sg-${key}"><h2>${G[key].title}</h2><p class="hint">${G[key].hint}${k === big ? `, ${byWhat(eb)}${key === "reach" ? "" : ", counted on the day each post went up"}${key === "engagement" ? ". Click a name in the key to hide it" : ""}.` : ""}</p>${chart(key, k)}</div>`]));
+    const panel = Object.fromEntries(order.map((key) => [key, (k) => `<div class="card sg${k === big ? " big" : " small"}" data-sg="${key}" style="view-transition-name:sg-${key}"><h2>${G[key].title}</h2><p class="hint">${G[key].hint}${k === big ? `, ${byWhat(eb)}${key === "reach" || key === "followers" ? "" : ", counted on the day each post went up"}${key === "engagement" ? ". Click a name in the key to hide it" : ""}.` : ""}</p>${chart(key, k)}</div>`]));
     // Breakdowns for the big graph
     const eng = (p) => net === "x" ? p.likes + p.reposts + p.replies + p.quotes + p.bookmarks : p.likes + p.comments + (p.saves || 0) + (p.shares || 0);
     const val = (p) => (G[big].metric === "eng" ? eng(p) : G[big].metric === "reach" ? Number(p.reach || 0) : Number(p[G[big].metric] || 0));
@@ -1639,6 +1669,12 @@
     const line = (p) => (net === "x" ? [`${n(p.views)} views`, `${n(p.likes)} likes`, `${n(p.reposts)} reposts`, `${n(p.replies)} replies`, p.link_clicks != null ? `${n(p.link_clicks)} link clicks` : ""]
       : [p.type, p.reach != null ? `${n(p.reach)} reached` : "", `${n(p.likes)} likes`, `${n(p.comments)} comments`, p.saves != null ? `${n(p.saves)} saves` : ""]).filter(Boolean).join(" · ");
     const row = (p, v, vText) => ({ label: short(p.text), href: p.url, sub: `${dateLabel(p.at)} · ${line(p)}`, v, vText, tip: `${short(p.text)}\n${line(p)}` });
+    if (big === "followers") {
+      const rows = fh.slice().reverse().map((x, i, arr) => { const prev = arr[i + 1], ch = prev ? x.followers - prev.followers : null;
+        return { label: dateLabel(x.day), sub: `${x.following != null ? `${n(x.following)} following · ` : ""}${x.posts != null ? `${n(x.posts)} posts` : ""}`, v: x.followers, vText: `${n(x.followers)}${ch ? ` <small class="${ch > 0 ? "up" : "down"}">${ch > 0 ? "+" : "−"}${n(Math.abs(ch))}</small>` : ""}` }; });
+      const gains = fh.slice(1).map((x, i) => ({ label: dateLabel(x.day), v: x.followers - fh[i].followers })).filter((x) => x.v);
+      return `${head}${swapGrid(order, big, panel)}<h2 class="bd-title">Breakdowns: Followers</h2><div class="mini-grid">${miniList("Day by day", rows, { unit: "followers" })}${miniList("Biggest changes", gains.sort((p, q) => Math.abs(q.v) - Math.abs(p.v)).map((x) => ({ ...x, v: Math.abs(x.v), vText: `${x.v > 0 ? "+" : "−"}${n(Math.abs(x.v))}` })), { unit: "followers" })}</div>`;
+    }
     const ranked = posts.slice().sort((x, y) => val(y) - val(x)).filter((p) => val(p) > 0);
     const parts = [miniList(`Top posts by ${G[big].unit}`, ranked.map((p) => row(p, val(p))), { unit: G[big].unit })];
     const withViews = posts.filter((p) => Number(p.views || p.reach || 0) > 0);

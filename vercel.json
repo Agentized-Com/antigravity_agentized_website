@@ -404,7 +404,8 @@
     }
   ],
   "crons": [
-    { "path": "/api/admin/log-cleanup", "schedule": "30 8 * * *" }
+    { "path": "/api/admin/log-cleanup", "schedule": "30 8 * * *" },
+    { "path": "/api/admin/social-sync", "schedule": "*/15 * * * *" }
   ],
   "functions": {
     "api/article-page.js": {
