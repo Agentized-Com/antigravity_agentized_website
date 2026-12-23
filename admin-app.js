@@ -1951,6 +1951,8 @@
   // Sticky headers: tab bars and the Overview cards stick just under the title bar, so they need its height.
   new ResizeObserver(() => document.documentElement.style.setProperty("--top-h", $("pageTop").offsetHeight + "px")).observe($("pageTop"));
   addEventListener("scroll", () => $("pageTop").classList.toggle("stuck", scrollY > 4), { passive: true });
+  // On phones the page area is the scroller (see the app shell in admin.css).
+  document.querySelector(".main").addEventListener("scroll", (e) => $("pageTop").classList.toggle("stuck", e.target.scrollTop > 4), { passive: true });
   // The sticky headers each hold a copy of the fixed page background, clipped to the header. The copy stays put
   // like the real one, so the header looks see-through but hides whatever scrolls under it. Pure CSS while scrolling.
   const headerBg = () => { const c = $("mainBg").cloneNode(true); c.removeAttribute("id"); c.classList.add("hdr-bg"); return c; };

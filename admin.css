@@ -279,7 +279,7 @@ h3.topic:first-child { margin-top: 0; }
 .enroll-small { font-size: .8rem; color: var(--soft); margin: 0; }
 @media (hover: none) and (pointer: coarse) { .enroll-open { display: inline-flex; } .enroll-qr { width: 150px; height: 150px; } }
 .scrim { position: fixed; inset: 48px 0 0 0; background: rgba(0, 0, 0, .4); z-index: 29; }
-@media (max-width: 600px) { .signin { background: #fff; } .signin-bg { display: none; } .signin-main { padding-top: 24px; } .signin-card { box-shadow: none; padding: 24px; } }
+@media (max-width: 600px) { .signin { background: #fff; } .signin > .signin-bg { display: none; } .signin-main { padding-top: 24px; } .signin-card { box-shadow: none; padding: 24px; } }
 /* Table pager */
 .pager { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 0 0; margin-top: 4px; border-top: 1px solid var(--line); font-size: 13px; color: var(--faint); }
 .pager .pages { display: flex; align-items: center; gap: 2px; }
@@ -636,3 +636,24 @@ body.page-wide .content, body.page-wide .page-head, body.page-wide .cmdbar { max
 .hbar-track { height: 8px; border-radius: 4px; background: var(--hover); }
 .hbar-track i { display: block; height: 100%; border-radius: 4px; background: #2F5D45; }
 html[data-theme="dark"] .hbar-track i { background: #7BD3A6; }
+
+/* ---------- Phones and small tablets: an app shell ----------
+   The screen is one fixed frame (100dvh, so it follows Safari's toolbar). Only the page area scrolls; the app bar
+   and page header sit outside the scroll and never move, so there's no jumping or rubber-banding of the headers.
+   Tabs and the number cards stick inside the scrolling area. */
+@media (max-width: 900px) {
+  html:has(body > .app:not([hidden])), body:has(> .app:not([hidden])) { height: 100%; overflow: hidden; overscroll-behavior: none; }
+  .app { height: 100vh; height: 100dvh; min-height: 0; grid-template-rows: 48px minmax(0, 1fr); }
+  .appbar { position: relative; }
+  .main { min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch; }
+  .main > .page-top { top: 0; }
+  .content > .tabs, .content > .sticky-tiles { top: var(--top-h, 0px); }
+  .content { padding-bottom: calc(40px + env(safe-area-inset-bottom, 0px)); }
+  .page-head h1 { font-size: 20px; line-height: 26px; }
+  /* Menu: slides over the page from the left; it scrolls on its own and the page behind stays put. */
+  .side { width: min(280px, 86vw); overscroll-behavior: contain; padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; }
+  .side .nav-bottom { margin-top: auto; }
+  /* iPhone zooms the page when a text box under 16px gets focus; 16px stops that. */
+  input, select, textarea, .line-input { font-size: 16px; }
+  .modal, .modal-card { max-width: calc(100vw - 24px); }
+}
