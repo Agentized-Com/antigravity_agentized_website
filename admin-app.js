@@ -1220,53 +1220,18 @@
       const eb = pre || rangeBuckets("all", Math.min(Date.now(), ...[...raw.newsletter, ...raw.forms, ...raw.readiness].map((r) => at(r)).filter(Boolean), ...raw.quiz.map((r) => at(r, "started")).filter(Boolean)));
       const lo = eb[0].from, hi = eb[eb.length - 1].to, inR = (k = "at") => (r) => { const t = at(r, k); return t >= lo && t < hi; };
       const d = { ...raw, newsletter: raw.newsletter.filter(inR()), forms: raw.forms.filter(inR()), readiness: raw.readiness.filter(inR()), quiz: raw.quiz.filter(inR("started")) };
-      const done = d.quiz.filter((s) => s.completed === "Yes"), gave = d.quiz.filter((s) => s.email), forms = d.forms.length + d.readiness.length;
-      const pct = (n, of) => (of ? `${Math.round((n / of) * 100)}%` : "–");
-      const per = (list, key = "at") => countIn(eb, list, (r) => at(r, key));
-      const series = [
-        { name: "Newsletter signups", color: "#257de0", values: per(d.newsletter) },
-        { name: "Quiz started", color: "#f47230", values: per(d.quiz, "started") },
-        { name: "Quiz finished", color: "#00b894", values: per(done, "completed_at") },
-        { name: "Forms & readiness requests", color: "#f2a600", values: per([...d.forms, ...d.readiness]) },
-      ];
-      const label = (t) => { const x = new Date(t); return `${MON[x.getMonth()]} ${x.getDate()}`; };
-      const STEP = { start: "Started", q1: "Question 1", q2: "Question 2", q3: "Question 3", q4: "Question 4", q5: "Question 5", q6: "Question 6", q7: "Question 7", q8: "Question 8",
-        gate: "Email screen", lead: "Gave email", result: "Saw result", fit_open: "Opened fit check", qualify: "Sent fit check", book_click: "Clicked Book a call" };
-      const starts = (d.funnel.find((f) => f.step === "start") || {}).reached || 0;
-      const who = (email, name) => email ? `${name ? `<b>${esc(name)}</b><div class="sub2">${esc(email)}</div>` : esc(email)}` : '<span class="muted">Anonymous visitor</span>';
-      const feed = [
-        ...d.newsletter.map((r) => ({ at: r.at, what: "Newsletter signup", who: who(r.email), detail: r.page })),
-        ...d.forms.map((r) => ({ at: r.at, what: r.form, who: who(r.email, r.name), detail: r.detail })),
-        ...d.readiness.map((r) => ({ at: r.at, what: "Agent Readiness request", who: who(r.email, r.name), detail: r.detail })),
-        ...d.quiz.map((s) => ({ at: s.last_activity, what: s.completed === "Yes" ? "Finished the quiz" : `Quiz, stopped at ${s.last_step || "the start"}`, who: who(s.email, s.name), detail: [s.company, s.rung ? `Rung ${s.rung}` : "", s.booked === "Yes" ? "Clicked Book a call" : ""].filter(Boolean).join(" · ") })),
-      ].filter((r) => r.at).sort((a, b) => String(b.at).localeCompare(String(a.at)));
-      const t = (iso) => `${dateLabel(iso)} <span class="muted">${new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</span>`;
       el.innerHTML = `<div class="tabs" role="tablist">${[["site", "Frontend engagement"], ["web", "Site analytics"]].map(([k, l]) => `<button role="tab" class="tab${k === tab ? " on" : ""}" data-etab="${k}">${l}</button>`).join("")}</div>
         <div class="toolbar" style="margin-bottom:14px">${rangePicker("engagement", range)}</div>
-        ${tab === "web" ? `<div id="siteTab">${siteTab(d.web, d.track, eb, range)}</div>` : `<div class="grid tiles">${tile("Newsletter signups", d.newsletter.length, "Emails typed into Subscribe")}${tile("Quiz started", d.quiz.length, `${gave.length} gave an email (${pct(gave.length, d.quiz.length)})`)}
-          ${tile("Quiz finished", done.length, `${pct(done.length, d.quiz.length)} of those who started`)}${tile("Forms & readiness requests", forms, `${d.forms.length} forms, ${d.readiness.length} readiness`)}</div>
-        <div class="card" style="margin-bottom:18px"><h2>Over time</h2><p class="hint">${esc(rangeName(range))}, ${byWhat(eb)}.</p>${legend(series)}<div style="max-width:760px">${lineChart(series, eb.map((x) => x.label), { every: everyOf(eb) })}</div></div>
-        <div class="card" style="margin-bottom:18px"><h2>Recent engagement</h2><p class="hint">Everything visitors did in the range above, newest first. Quiz takers who didn't give an email show as anonymous.</p><div class="table-wrap">${feed.length ? `<table><thead><tr><th>When</th><th>What</th><th>Who</th><th>Detail</th></tr></thead><tbody>
-          ${feed.map((r) => `<tr><td style="white-space:nowrap">${t(r.at)}</td><td>${esc(r.what)}</td><td>${r.who}</td><td class="muted">${esc(r.detail || "")}</td></tr>`).join("")}</tbody></table>` : empty("No engagement in this range yet.")}</div></div>
-        <div class="grid two"><div class="card"><h2>Quiz funnel</h2><p class="hint">How many quiz sessions reached each step.</p><div class="table-wrap"><table><thead><tr><th>Step</th><th class="num">Sessions</th><th class="num">Of starts</th></tr></thead><tbody>
-          ${d.funnel.map((f) => `<tr><td>${esc(STEP[f.step] || f.step)}</td><td class="num">${f.reached}</td><td class="num">${pct(f.reached, starts)}</td></tr>`).join("")}</tbody></table></div></div>
-        <div class="card"><h2>Quiz sessions</h2><p class="hint">One row per visitor session.</p><div class="table-wrap">${d.quiz.length ? `<table><thead><tr><th>Started</th><th>Got to</th><th>Who</th><th>Rung</th><th>Booked</th></tr></thead><tbody>
-          ${d.quiz.map((s) => `<tr><td style="white-space:nowrap">${t(s.started)}</td><td>${s.completed === "Yes" ? '<span class="badge good">Finished</span>' : esc(s.last_step || "")}</td><td>${who(s.email, s.name)}</td><td>${esc(s.rung || "")}</td><td>${s.booked === "Yes" ? "Yes" : ""}</td></tr>`).join("")}</tbody></table>` : empty("No quiz sessions in this range.")}</div></div></div>`}`;
+        ${tab === "web" ? `<div id="siteTab">${siteTab(d.web, d.track, eb, range)}</div>` : `<div id="frontTab">${frontTab(d, eb, range)}</div>`}`;
       const gi = el.querySelector("[data-goint]"); if (gi) gi.onclick = () => sessionStorage.setItem("stab", "integrations");
       el.querySelectorAll("[data-etab]").forEach((x) => (x.onclick = () => { PAGES.engagement._tab = x.dataset.etab; rerender(); }));
       if (tab === "web") {
         const pages = (d.web && d.web.pages) || [];
         const draw = async () => { $("siteTab").innerHTML = siteTab(d.web, d.track, eb, range); if ($("srcCard")) await sourcesCard(eb, pages); };
-        // The swap animates: each graph glides and resizes into its new place (View Transitions; a plain swap where unsupported).
-        const swap = () => (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches ? document.startViewTransition(draw) : draw());
         if ($("srcCard")) sourcesCard(eb, pages);
         // Click a small graph to make it the big one; the breakdowns underneath switch to match it.
-        $("siteTab").addEventListener("click", (e) => {
-          const g = e.target.closest(".sg[data-sg]");
-          if (!g || g.classList.contains("big") || e.target.closest("select, a, button, input, label")) return;
-          PAGES.engagement._siteBig = g.dataset.sg; swap();
-        });
-      }
+        onSwap($("siteTab"), (k) => (PAGES.engagement._siteBig = k), draw);
+      } else onSwap($("frontTab"), (k) => (PAGES.engagement._frontBig = k), () => { $("frontTab").innerHTML = frontTab(d, eb, range); });
     } },
 
     social: { title: "Social media", sub: "Instagram and X engagement and post conversion.", async render(el) {
@@ -1542,6 +1507,73 @@
       <div class="grid two"><div class="card"><h2>Managed rulesets</h2><div class="table-wrap">${managed}</div></div><div class="card"><h2>IP rules</h2><div class="table-wrap">${ips}</div></div></div>
       <p class="hint" style="margin-top:14px">Read live from Vercel${f.deployment_protection ? `. Preview deployments need a Vercel sign-in (${esc(f.deployment_protection.replace(/_/g, " "))})` : ""}.</p>`;
   }
+  // A compact breakdown list: label (and a small second line) with its number, a faint bar behind for size.
+  // Link targets for list rows: site pages open on the live site, referrers open their site.
+  const pageUrl = (p) => (p && p.startsWith("/") ? `https://www.agentized.com${p}` : "");
+  const hostUrl = (h) => (h && /^[a-z0-9.-]+\.[a-z]{2,}$/i.test(h) ? `https://${h}` : "");
+  const anyUrl = (u) => (/^https?:\/\//.test(u || "") ? u : pageUrl(u));
+  function miniList(title, rows, { unit = "views", note = "" } = {}) {
+    const n = (v) => Number(v || 0).toLocaleString("en-US"), max = Math.max(1, ...rows.map((r) => r.v || 0));
+    return `<section class="mini"><header><b>${esc(title)}</b><span>${n(rows.length)}</span></header>${note ? `<p class="mini-note">${note}</p>` : ""}
+      <div class="mini-rows">${rows.length ? rows.map((r) => `<div class="mini-row" title="${esc(r.tip || `${r.label}: ${n(r.v)} ${unit}`)}"><i style="width:${(((r.v || 0) / max) * 100).toFixed(1)}%"></i><span class="mini-l">${r.href ? `<a href="${esc(r.href)}" target="_blank" rel="noopener">${esc(r.label)}</a>` : esc(r.label)}${r.sub ? `<small>${esc(r.sub)}</small>` : ""}</span><span class="mini-v">${r.vText || n(r.v)}</span></div>`).join("") : '<p class="mini-empty">Nothing in this range yet.</p>'}</div></section>`;
+  }
+  // One big graph and smaller ones beside it; click a small one to make it big (animated where the browser can).
+  function swapGrid(order, big, panel) {
+    return `<div class="sg-grid${order.length === 1 ? " one" : ""}">${panel[big](big)}<div class="sg-small">${order.filter((k) => k !== big).map((k) => panel[k](k)).join("")}</div></div>`;
+  }
+  function onSwap(box, setBig, draw) {
+    const swap = () => (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches ? document.startViewTransition(draw) : draw());
+    box.addEventListener("click", (e) => {
+      const g = e.target.closest(".sg[data-sg]");
+      if (!g || g.classList.contains("big") || e.target.closest("select, a, button, input, label")) return;
+      setBig(g.dataset.sg); swap();
+    });
+  }
+  // Engagement → Frontend engagement: three graphs (signups, quiz, forms), then compact breakdowns for the big one.
+  function frontTab(d, eb, range) {
+    const n = (v) => Number(v || 0).toLocaleString("en-US"), at = (r, k = "at") => Date.parse(r[k] || "") || 0;
+    const per = (list, key = "at") => countIn(eb, list, (r) => at(r, key)), labels = eb.map((b) => b.label), every = everyOf(eb);
+    const pct = (x, of) => (of ? `${Math.round((x / of) * 100)}%` : "–");
+    const done = d.quiz.filter((s) => s.completed === "Yes"), gave = d.quiz.filter((s) => s.email), reqs = [...d.forms, ...d.readiness.map((r) => ({ ...r, form: "Agent Readiness request" }))];
+    const order = ["signups", "quiz", "forms"], big = order.includes(PAGES.engagement._frontBig) ? PAGES.engagement._frontBig : "quiz";
+    const h = (k) => (k === big ? 240 : 130), cls = (k) => `card sg${k === big ? " big" : " small"}`;
+    const S = {
+      signups: [{ name: "Newsletter signups", color: "#257de0", values: per(d.newsletter) }],
+      quiz: [{ name: "Quiz started", color: "#f47230", values: per(d.quiz, "started") }, { name: "Gave email", color: "#6a4ce2", values: per(gave, "started") }, { name: "Quiz finished", color: "#00b894", values: per(done, "completed_at") }],
+      forms: [{ name: "Forms", color: "#f2a600", values: per(d.forms) }, { name: "Readiness requests", color: "#ec4647", values: per(d.readiness) }],
+    };
+    const hint = {
+      signups: `${n(d.newsletter.length)} emails typed into Subscribe`,
+      quiz: `${n(d.quiz.length)} started, ${n(gave.length)} gave an email (${pct(gave.length, d.quiz.length)}), ${n(done.length)} finished (${pct(done.length, d.quiz.length)})`,
+      forms: `${n(reqs.length)} sent: ${n(d.forms.length)} forms, ${n(d.readiness.length)} readiness requests`,
+    };
+    const title = { signups: "Newsletter signups", quiz: "Quiz", forms: "Forms & readiness requests" };
+    const panel = Object.fromEntries(order.map((key) => [key, (k) => `<div class="${cls(k)}" data-sg="${key}" style="view-transition-name:sg-${key}"><h2>${title[key]}</h2><p class="hint">${hint[key]}${k === big ? `, ${byWhat(eb)}.` : ""}</p>${k === big && S[key].length > 1 ? legend(S[key]) : ""}${lineChart(S[key], labels, { every, height: h(k) })}</div>`]));
+    const ago = (iso) => { const m = Math.round((Date.now() - Date.parse(iso)) / 6e4); return m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : dateLabel(iso); };
+    const count = (list, f) => { const m = new Map(); list.forEach((r) => { const k = f(r) || "(unknown)"; m.set(k, (m.get(k) || 0) + 1); }); return [...m.entries()].sort((a, b) => b[1] - a[1]).map(([label, v]) => ({ label, v })); };
+    const newest = (list, k = "at") => list.slice().sort((a, b) => String(b[k] || "").localeCompare(String(a[k] || "")));
+    const STEP = { start: "Started", q1: "Question 1", q2: "Question 2", q3: "Question 3", q4: "Question 4", q5: "Question 5", q6: "Question 6", q7: "Question 7", q8: "Question 8",
+      gate: "Email screen", lead: "Gave email", result: "Saw result", fit_open: "Opened fit check", qualify: "Sent fit check", book_click: "Clicked Book a call" };
+    const starts = (d.funnel.find((f) => f.step === "start") || {}).reached || 0;
+    const person = (r) => r.name || r.email || "Anonymous visitor";
+    const parts = {
+      signups: [
+        miniList("Signed up on", count(d.newsletter, (r) => r.page).map((r) => ({ ...r, href: pageUrl(r.label) })), { unit: "signups" }),
+        miniList("Latest signups", newest(d.newsletter).map((r) => ({ label: r.email || "(no email)", href: r.email ? `mailto:${r.email}` : "", sub: r.page, v: 0, vText: ago(r.at), tip: `${r.email} on ${r.page || "?"}, ${dateLabel(r.at)}` })), { unit: "" }),
+      ],
+      quiz: [
+        miniList("Funnel", d.funnel.map((f) => ({ label: STEP[f.step] || f.step, v: f.reached, vText: `${n(f.reached)} <small class="muted">${pct(f.reached, starts)}</small>`, tip: `${STEP[f.step] || f.step}: ${n(f.reached)} sessions, ${pct(f.reached, starts)} of starts` })), { unit: "sessions", note: "Sessions that reached each step, all time." }),
+        miniList("Where people stopped", count(d.quiz.filter((s) => s.completed !== "Yes"), (s) => s.last_step || "the start"), { unit: "sessions" }),
+        miniList("Rungs", count(d.quiz.filter((s) => s.rung), (s) => `Rung ${s.rung}`), { unit: "sessions" }),
+        miniList("Sessions", newest(d.quiz, "started").map((s) => ({ label: person(s), href: s.email ? `mailto:${s.email}` : "", sub: [s.name && s.email, s.company, s.completed === "Yes" ? "Finished" : `Stopped at ${s.last_step || "the start"}`, s.booked === "Yes" ? "Clicked Book a call" : ""].filter(Boolean).join(" · "), v: 0, vText: ago(s.started) })), { unit: "" }),
+      ],
+      forms: [
+        miniList("By form", count(reqs, (r) => r.form), { unit: "sent" }),
+        miniList("Latest", newest(reqs).map((r) => ({ label: person(r), href: r.email ? `mailto:${r.email}` : "", sub: [r.form, r.name && r.email, r.detail].filter(Boolean).join(" · "), v: 0, vText: ago(r.at) })), { unit: "" }),
+      ],
+    }[big];
+    return `${swapGrid(order, big, panel)}<h2 class="bd-title">Breakdowns: ${title[big]}</h2><div class="mini-grid">${parts.join("")}</div>`;
+  }
   // Engagement → Site analytics: the graphs first, then one dropdown per breakdown underneath.
   function siteTab(w, t, eb, range) {
     const n = (v) => Number(v || 0).toLocaleString("en-US"), ok = w && w.connected && !w.error;
@@ -1571,29 +1603,25 @@
             const series = [{ name: "Page views", color: "#257de0", values: sum("pageviews") }, { name: "Visitors", color: "#f47230", values: sum("visitors") }];
             return `<p class="hint">${n(w.total.pageviews)} page views from ${n(w.total.visitors)} visitors${k === big ? `, ${byWhat(eb)}. Live site only.` : ""}</p>${k === big ? legend(series) : ""}${lineChart(series, labels, { every, height: h(k) })}`; })()
         : visits}</div>`,
-      sources: (k) => `<div class="card sg${k === big ? " big" : " small"}" data-sg="sources" id="srcCard" style="view-transition-name:sg-sources"><h2>Where visits come from</h2><p class="muted">Loading…</p></div>`,
+      sources: (k) => `<div class="card sg${k === big ? " big" : " small"}" data-sg="sources" id="srcCard" style="view-transition-name:sg-sources"><h2>Visitor references</h2><p class="muted">Loading…</p></div>`,
       activity: (k) => `<div class="card sg${k === big ? " big" : " small"}" data-sg="activity" style="view-transition-name:sg-activity"><h2>Clicks and AI crawlers</h2><p class="hint">${n(sumOf(clicks))} clicks and ${n(sumOf(bots))} AI crawler fetches${k === big ? `, ${byWhat(eb)}.` : ""}</p>${k === big ? legend(act) : ""}${lineChart(act, labels, { every, height: h(k) })}</div>`,
     };
     const graphs = `<div class="sg-grid${order.length === 1 ? " one" : ""}">${panel[big](big)}<div class="sg-small">${order.filter((k) => k !== big).map((k) => panel[k](k)).join("")}</div></div>`;
     // The breakdowns that go with the big graph: compact lists side by side, each scrolling on its own.
-    const mini = (title, rows, { unit = "views", note = "" } = {}) => {
-      const max = Math.max(1, ...rows.map((r) => r.v));
-      return `<section class="mini"><header><b>${esc(title)}</b><span>${n(rows.length)}</span></header>${note ? `<p class="mini-note">${note}</p>` : ""}
-        <div class="mini-rows">${rows.length ? rows.map((r) => `<div class="mini-row" title="${esc(r.tip || `${r.label}: ${n(r.v)} ${unit}`)}"><i style="width:${((r.v / max) * 100).toFixed(1)}%"></i><span class="mini-l">${esc(r.label)}${r.sub ? `<small>${esc(r.sub)}</small>` : ""}</span><span class="mini-v">${r.vText || n(r.v)}</span></div>`).join("") : '<p class="mini-empty">Nothing in this range yet.</p>'}</div></section>`;
-    };
-    const vlist = (list) => list.map((r) => ({ label: r.key || "(direct or unknown)", v: r.pageviews, tip: `${r.key || "(direct or unknown)"}: ${n(r.pageviews)} views, ${n(r.visitors)} visitors` }));
+    const mini = miniList;
+    const vlist = (list, link) => list.map((r) => ({ label: r.key || "(direct or unknown)", href: link ? link(r.key) : "", v: r.pageviews, tip: `${r.key || "(direct or unknown)"}: ${n(r.pageviews)} views, ${n(r.visitors)} visitors` }));
     const ago = (iso) => { const m = Math.round((Date.now() - Date.parse(iso)) / 6e4); return m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : dateLabel(iso); };
     const parts = {
-      visits: ok ? [mini("Top pages", vlist(w.pages)), mini("Referrers", vlist(w.referrers)), mini("Countries", vlist(w.countries))] : [],
+      visits: ok ? [mini("Top pages", vlist(w.pages, pageUrl)), mini("Referrers", vlist(w.referrers, hostUrl)), mini("Countries", vlist(w.countries))] : [],
       sources: [`<section class="mini wide"><header><b>Sources per page</b><span>views</span></header><div id="srcPivot"><p class="mini-empty">Loading…</p></div></section>`],
       activity: t ? [
-        mini("Button and link clicks", t.clicks.map((c) => ({ label: c.label || "(no text)", sub: `${c.page} → ${c.href}`, v: c.count })), { unit: "clicks" }),
+        mini("Button and link clicks", t.clicks.map((c) => ({ label: c.label || "(no text)", href: anyUrl(c.href), sub: `${c.page} → ${c.href}`, v: c.count })), { unit: "clicks" }),
         mini("AI services reading the site", t.bots.map((b) => ({ label: b.bot, sub: b.company, v: b.count })), { unit: "fetches", note: "Spotted by the name each crawler sends, so close, not exact." }),
-        mini("Pages AI reads most", t.bot_pages.map((p) => ({ label: p.page, sub: p.bot, v: p.count })), { unit: "fetches" }),
-        mini("Latest AI fetches", t.bot_recent.map((r) => ({ label: r.page, sub: r.bot, v: 1, vText: ago(r.at), tip: `${r.bot} read ${r.page}, ${dateLabel(r.at)}` })), { unit: "" }),
+        mini("Pages AI reads most", t.bot_pages.map((p) => ({ label: p.page, href: pageUrl(p.page), sub: p.bot, v: p.count })), { unit: "fetches" }),
+        mini("Latest AI fetches", t.bot_recent.map((r) => ({ label: r.page, href: pageUrl(r.page), sub: r.bot, v: 1, vText: ago(r.at), tip: `${r.bot} read ${r.page}, ${dateLabel(r.at)}` })), { unit: "" }),
       ] : [],
     }[big];
-    const title = { visits: "Website visits", sources: "Where visits come from", activity: "Clicks and AI crawlers" }[big];
+    const title = { visits: "Website visits", sources: "Visitor references", activity: "Clicks and AI crawlers" }[big];
     return `${graphs}<h2 class="bd-title">Breakdowns: ${title}</h2><div class="mini-grid">${parts.length ? parts.join("") : empty("Nothing to break down yet.")}</div>${big === "activity" ? `<p class="hint" style="margin-top:12px">Not tracked yet: ${WEBSITE_TODO_ITEMS.map(([h]) => esc(h)).join(", ")}.</p>` : ""}`;
   }
 
@@ -1601,12 +1629,12 @@
   // Colours follow the source (Google is always blue, and so on), never its rank.
   const SOURCE_COLOR = { "Direct or unknown": "#6a4ce2", Google: "#257de0", ChatGPT: "#00b894", Perplexity: "#f2a600", LinkedIn: "#f47230", Bing: "#ee7fac", X: "#008a17", Claude: "#ec4647" };
   const SPARE_COLORS = ["#0f8b8d", "#8c5a2b", "#b04fbf", "#5b6b00", "#c2185b", "#455a64"];
-  function stackChart(series, labels, { fmt = (v) => v.toLocaleString("en-US"), height = 220, every = 1 } = {}) {
+  function stackChart(series, labels, { fmt = (v) => v.toLocaleString("en-US"), height = 220, every = 1, pick = "" } = {}) {
     const W = 560, H = height, L = 46, B = 22, T = 16, R = 8, n = labels.length;
     const totals = labels.map((_, i) => series.reduce((a, s) => a + (s.values[i] || 0), 0));
     const ax = axisTicks(Math.max(0, ...totals), true), nice = ax.top || 1;
     const step = (W - L - R) / n, x = (i) => L + i * step + step / 2, y = (v) => T + (H - T - B) * (1 - v / nice);
-    let svg = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img">`;
+    let svg = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" data-top="${nice}" data-t="${T}" data-plot="${H - T - B}">`;
     for (let i = 0; i <= ax.n; i++) { const gy = T + (H - T - B) * (1 - i / ax.n); svg += `<line class="grid-line" x1="${L}" x2="${W - R}" y1="${gy}" y2="${gy}"/><text x="${L - 6}" y="${gy + 4}" text-anchor="end">${esc(fmt(ax.step * i))}</text>`; }
     labels.forEach((lab, i) => { if (i % every === 0) svg += `<text x="${x(i)}" y="${H - 6}" text-anchor="middle">${esc(lab)}</text>`; });
     const base = labels.map(() => 0);
@@ -1614,12 +1642,12 @@
       const top = s.values.map((v, i) => base[i] + (v || 0));
       const pts = n === 1 ? [[x(0) - step / 3, 0], [x(0) + step / 3, 0]] : labels.map((_, i) => [x(i), i]);
       const up = pts.map(([px, i]) => `${px},${y(top[i] ?? top[0])}`), down = pts.slice().reverse().map(([px, i]) => `${px},${y(base[i] ?? base[0])}`);
-      svg += `<polygon points="${up.concat(down).join(" ")}" fill="${s.color}" fill-opacity=".82" stroke="var(--card, #fff)" stroke-width="1"/>`;
+      svg += `<polygon class="band${pick && pick !== s.name ? " dim" : ""}" data-band="${esc(s.name)}" points="${up.concat(down).join(" ")}" fill="${s.color}" fill-opacity=".82" stroke="var(--card, #fff)" stroke-width="1"/>`;
       top.forEach((v, i) => (base[i] = v));
     }
     labels.forEach((lab, i) => {
       const t = `${lab} · ${fmt(totals[i])} visits · ` + series.filter((s) => s.values[i]).map((s) => `${s.name}: ${fmt(s.values[i])}`).join(" · ");
-      svg += `<g class="col"><line class="cross" x1="${x(i)}" x2="${x(i)}" y1="${T}" y2="${H - B}"/><rect x="${L + i * step}" y="${T}" width="${step}" height="${H - T - B}" fill="transparent" data-tip="${esc(t)}"/></g>`;
+      svg += `<g class="col"><line class="cross" x1="${x(i)}" x2="${x(i)}" y1="${T}" y2="${H - B}"/><rect x="${L + i * step}" y="${T}" width="${step}" height="${H - T - B}" fill="transparent" data-col="${i}" data-tip="${esc(t)}"/></g>`;
     });
     return svg + "</svg>";
   }
@@ -1639,13 +1667,13 @@
     }
     if (!$("srcCard")) return;
     card.style.opacity = "";
-    const head = `<h2>Where visits come from</h2>`;
+    const head = `<h2>Visitor references</h2>`;
     if (!d.connected) { card.innerHTML = `${head}<p class="hint" style="margin:0">Needs Vercel Web Analytics (Settings → Integrations → Vercel).</p>`; return; }
     if (d.error) { card.innerHTML = `${head}<div class="msg msg-err">Couldn't read Vercel Web Analytics: ${esc(d.error)}</div>`; return; }
     drawSources(card, d, eb, pages, path, daily);
   }
   function drawSources(card, d, eb, pages, path, daily) {
-    const head = `<h2>Where visits come from</h2>`, hidden = srcHidden(), n = (v) => v.toLocaleString("en-US");
+    const head = `<h2>Visitor references</h2>`, hidden = srcHidden(), n = (v) => v.toLocaleString("en-US");
     // Bands: the 6 biggest sources, then "Everything else". Bands and colours are fixed for the data set, so hiding
     // one (click it in the key) only takes it out of the stack; nothing gets repainted.
     const all = new Map(); d.over_time.forEach((r) => all.set(r.source, (all.get(r.source) || 0) + r.pageviews));
@@ -1677,7 +1705,36 @@
     const key = `<div class="lg-key" role="group" aria-label="Show or hide a source">${bands.map((b) => `<button type="button" class="lg-tog${hidden.has(b) ? " off" : ""}" data-tog="${esc(b)}" aria-pressed="${!hidden.has(b)}" title="${hidden.has(b) ? "Show" : "Hide"} ${esc(b)}"><i style="background:${colorOf(b)}"></i>${esc(b)}<span>${n(b === OTHER ? ranked.filter((k) => !top.includes(k)).reduce((a, k) => a + all.get(k), 0) : all.get(b))}</span></button>`).join("")}</div>`;
     card.innerHTML = `<div class="card-head"><div>${head}<p class="hint" style="margin:0">${n(total)} page views shown, by the site that sent the visitor, ${byWhat(eb)}. Click a source in the key to hide or show it. "Direct or unknown" means typed in, bookmarked, or the site didn't say.</p></div>
         <select class="inline" id="srcPath" aria-label="Page"><option value="">All pages</option>${groups.map(([g, l]) => `<optgroup label="${g} (${l.length})">${l.map(opt).join("")}</optgroup>`).join("")}</select></div>
-      ${key}${series.length ? stackChart(series, eb.map((b) => b.label), { every: everyOf(eb), height: 240 }) : empty("Every source is hidden. Click one in the key to show it.")}`;
+      ${key}${series.length ? `<div class="src-chart">${stackChart(series, eb.map((b) => b.label), { every: everyOf(eb), height: 240, pick: series.some((x) => x.name === PAGES.engagement._srcPick) ? PAGES.engagement._srcPick : "" })}</div><p class="hint" style="margin:6px 0 0">Click a colour on the graph to see what it is.</p><div id="srcPick"></div>` : empty("Every source is hidden. Click one in the key to show it.")}`;
+    // Click a colour band: say which source it is and where its visitors landed.
+    const showPick = () => {
+      const box = $("srcPick"), b = PAGES.engagement._srcPick, sv = series.find((x) => x.name === b); if (!box) return;
+      card.querySelectorAll("polygon.band").forEach((p) => p.classList.toggle("dim", !!sv && p.dataset.band !== b));
+      if (!sv) { box.innerHTML = ""; return; }
+      const sum = sv.values.reduce((a, v) => a + v, 0), peak = sv.values.indexOf(Math.max(...sv.values));
+      const members = b === OTHER ? ranked.filter((k) => !top.includes(k)) : [b];
+      const what = b === OTHER ? `The smaller sources added together: ${esc(members.map((k) => `${k} (${n(all.get(k))})`).join(", "))}.`
+        : b === "Direct or unknown" ? "Visitors who typed the address, used a bookmark, or came from a site or app that didn't say where they came from."
+        : b === "Other sites" ? "Sites Vercel lumps together because each sent too few visits to list on its own." : `Visitors who arrived from a link on ${esc(b)}.`;
+      const pg = new Map(); d.by_page.filter((r) => members.includes(r.source)).forEach((r) => pg.set(r.page, (pg.get(r.page) || 0) + r.pageviews));
+      const rows = [...pg.entries()].sort((x, y) => y[1] - x[1]).map(([page, v]) => ({ label: page, href: pageUrl(page), v }));
+      const srcRows = b === OTHER ? members.map((k) => ({ label: k, v: all.get(k) })) : [];
+      box.innerHTML = `<div class="src-pick"><div class="src-pick-head"><span><i style="background:${colorOf(b)}"></i><b>${esc(b)}</b></span><button type="button" class="link" data-unpick>Close</button></div>
+        <p class="hint" style="margin:4px 0 8px">${what} ${n(sum)} page views in this range (${total ? Math.round((sum / total) * 100) : 0}% of what's shown)${sum ? `, busiest in ${esc(eb[peak].label)}` : ""}.</p>
+        <div class="mini-grid">${miniList(path ? `Pages (filtered to ${path})` : "Pages it sent visitors to", rows)}${srcRows.length ? miniList("Sources inside", srcRows) : ""}</div></div>`;
+      box.querySelector("[data-unpick]").onclick = () => { PAGES.engagement._srcPick = ""; showPick(); };
+    };
+    const svg = card.querySelector(".src-chart svg");
+    if (svg) svg.addEventListener("click", (e) => {
+      const r = e.target.closest("[data-col]"); if (!r) return;
+      const i = Number(r.dataset.col), pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+      const yv = pt.matrixTransform(svg.getScreenCTM().inverse()).y, v = Number(svg.dataset.top) * (1 - (yv - Number(svg.dataset.t)) / Number(svg.dataset.plot));
+      let acc = 0, hit = "";
+      for (const sr of series) { const val = sr.values[i] || 0; if (val && v >= acc && v <= acc + val) { hit = sr.name; break; } acc += val; }
+      if (!hit) return;
+      PAGES.engagement._srcPick = hit === PAGES.engagement._srcPick ? "" : hit; showPick();
+    });
+    showPick();
     card.querySelectorAll("[data-tog]").forEach((b) => (b.onclick = () => { const h = srcHidden(); h.has(b.dataset.tog) ? h.delete(b.dataset.tog) : h.add(b.dataset.tog); setSrcHidden(h); drawSources(card, d, eb, pages, path, daily); }));
     $("srcPath").onchange = (e) => { PAGES.engagement._srcPath = e.target.value; card.style.opacity = ".6"; sourcesCard(eb, pages); };
     // Breakdown: pages down the side, sources across, shaded by views (hidden sources left out).
@@ -1686,7 +1743,7 @@
     for (const r of d.by_page) { const b = bandOf(r.source); if (hidden.has(b)) continue; const row = rowsBy.get(r.page) || { page: r.page, total: 0 }; row[b] = (row[b] || 0) + r.pageviews; row.total += r.pageviews; rowsBy.set(r.page, row); }
     const rows = [...rowsBy.values()].sort((a, b) => b.total - a.total), max = Math.max(1, ...rows.flatMap((r) => cols.map((c) => r[c] || 0)));
     box.innerHTML = rows.length ? `<div class="pivot-wrap"><table class="pivot keep"><thead><tr><th>Page</th>${cols.map((c) => `<th class="num" title="${esc(c)}"><i style="background:${colorOf(c)}"></i>${esc(c)}</th>`).join("")}<th class="num">Total</th></tr></thead><tbody>
-      ${rows.map((r) => `<tr><td title="${esc(r.page)}">${esc(r.page)}</td>${cols.map((c) => { const v = r[c] || 0; return `<td class="num" style="background:${v ? `rgba(47,93,69,${(0.08 + 0.5 * v / max).toFixed(2)})` : "transparent"}" title="${esc(r.page)} ← ${esc(c)}: ${n(v)} views">${v ? n(v) : ""}</td>`; }).join("")}<td class="num"><b>${n(r.total)}</b></td></tr>`).join("")}</tbody></table></div>` : empty("No visits in this range.");
+      ${rows.map((r) => `<tr><td title="${esc(r.page)}">${pageUrl(r.page) ? `<a href="${esc(pageUrl(r.page))}" target="_blank" rel="noopener">${esc(r.page)}</a>` : esc(r.page)}</td>${cols.map((c) => { const v = r[c] || 0; return `<td class="num" style="background:${v ? `rgba(47,93,69,${(0.08 + 0.5 * v / max).toFixed(2)})` : "transparent"}" title="${esc(r.page)} ← ${esc(c)}: ${n(v)} views">${v ? n(v) : ""}</td>`; }).join("")}<td class="num"><b>${n(r.total)}</b></td></tr>`).join("")}</tbody></table></div>` : empty("No visits in this range.");
   }
 
 

@@ -674,8 +674,6 @@ html[data-theme="dark"] .hbar-track i { background: #7BD3A6; }
 .src-hidden { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 10px 0 0; font-size: 13px; color: var(--faint); }
 .chip { border: 1px solid var(--line-2); background: var(--card); border-radius: 999px; padding: 2px 10px; font-size: 12.5px; cursor: pointer; color: var(--ink); }
 .chip:hover { background: var(--hover); }
-.src-pick { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
-.src-pick input { margin: 0 2px 0 0; accent-color: var(--green); }
 tr.src-off td { opacity: .45; }
 #srcCard .card-head { flex-wrap: wrap; }
 #srcCard .card-head > div { flex: 1 1 220px; min-width: 0; }
@@ -693,9 +691,12 @@ tr.src-off td { opacity: .45; }
 .bd-body { padding: 0 18px 16px; }
 
 /* Swap animation between the big and small graphs */
-::view-transition-group(sg-visits), ::view-transition-group(sg-sources), ::view-transition-group(sg-activity) { animation-duration: .38s; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
+::view-transition-group(sg-visits), ::view-transition-group(sg-sources), ::view-transition-group(sg-activity),
+::view-transition-group(sg-signups), ::view-transition-group(sg-quiz), ::view-transition-group(sg-forms) { animation-duration: .38s; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
 ::view-transition-old(sg-visits), ::view-transition-old(sg-sources), ::view-transition-old(sg-activity),
-::view-transition-new(sg-visits), ::view-transition-new(sg-sources), ::view-transition-new(sg-activity) { height: 100%; object-fit: cover; object-position: top left; }
+::view-transition-new(sg-visits), ::view-transition-new(sg-sources), ::view-transition-new(sg-activity),
+::view-transition-old(sg-signups), ::view-transition-old(sg-quiz), ::view-transition-old(sg-forms),
+::view-transition-new(sg-signups), ::view-transition-new(sg-quiz), ::view-transition-new(sg-forms) { height: 100%; object-fit: cover; object-position: top left; }
 ::view-transition-group(root) { animation-duration: .2s; }
 /* Clickable key: hide or show a source */
 .lg-key { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 4px; }
@@ -728,3 +729,18 @@ html[data-theme="dark"] .mini-row > i { background: rgba(123, 211, 166, .14); }
 .pivot td:first-child { max-width: 320px; overflow: hidden; text-overflow: ellipsis; position: sticky; left: 0; background: var(--card); }
 .tool-pick { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 13px; }
 .tool-pick select { min-width: 260px; font-weight: 400; }
+
+/* Lists: links inside rows; the picked colour band on the sources graph */
+.mini-l a { color: inherit; text-decoration: underline; text-decoration-color: var(--faint); text-underline-offset: 2px; }
+.mini-l a:hover { color: var(--green); text-decoration-color: currentColor; }
+.mini-v small { font-weight: 400; margin-left: 4px; }
+.pivot td a { color: inherit; text-decoration: underline; text-decoration-color: var(--faint); }
+.pivot td a:hover { color: var(--green); }
+.src-chart svg { cursor: pointer; }
+.src-chart polygon.band { transition: fill-opacity .15s; }
+.src-chart polygon.band.dim { fill-opacity: .18; }
+.src-pick { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; }
+.src-pick-head { display: flex; justify-content: space-between; align-items: center; }
+.src-pick-head span { display: inline-flex; align-items: center; gap: 8px; }
+.src-pick-head i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.src-pick-head .link { background: none; border: 0; padding: 0; color: var(--green); font: inherit; font-size: 13px; cursor: pointer; }
