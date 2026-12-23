@@ -1252,6 +1252,12 @@
         <div id="socialTab">${socialTab(net, d, eb)}</div>`;
       el.querySelectorAll("[data-snet]").forEach((x) => (x.onclick = () => { PAGES.social._net = x.dataset.snet; rerender(); }));
       el.querySelector("[data-sreload]").onclick = () => { PAGES.social._cache = null; rerender(); };
+      $("socialTab").addEventListener("click", (e) => {
+        const b = e.target.closest("[data-stog]"); if (!b) return;
+        const h = socHidden(net); h.has(b.dataset.stog) ? h.delete(b.dataset.stog) : h.add(b.dataset.stog);
+        try { localStorage.setItem("agz-soc-hide-" + net, JSON.stringify([...h])); } catch {}
+        $("socialTab").innerHTML = socialTab(net, d, eb);
+      });
       if ($("socialTab").querySelector(".sg")) onSwap($("socialTab"), (k) => (PAGES.social[`_big_${net}`] = k), () => { $("socialTab").innerHTML = socialTab(net, d, eb); });
     } },
 
@@ -1589,6 +1595,7 @@
   }
   // Marketing → Social media: one network at a time, same layout as Engagement (big/small graphs, compact breakdowns).
   // Post numbers are counted on the day each post went up.
+  const socHidden = (net) => { try { return new Set(JSON.parse(localStorage.getItem("agz-soc-hide-" + net) || "[]")); } catch { return new Set(); } };
   function socialTab(net, d, eb) {
     const n = (v) => Number(v || 0).toLocaleString("en-US"), NAME = { instagram: "Instagram", x: "X" }[net];
     if (!d || !d.connected) return notConnected([[NAME, net === "x"
@@ -1602,11 +1609,11 @@
     const a = d.account || {};
     const head = `<p class="hint" style="margin:-4px 0 14px"><a href="${esc(a.url || "#")}" target="_blank" rel="noopener">@${esc(a.username || "")}</a> · ${n(a.followers)} followers · ${n(a.following)} following · ${n(a.posts)} posts in all · ${n(posts.length)} in this range</p>`;
     const G = net === "instagram" ? {
-      reach: { title: "Reach", hint: d.daily.length ? `${n(eb.map((b) => d.daily.filter((x) => { const t = dayMs(x.day); return t >= b.from && t < b.to; }).reduce((q, x) => q + x.reach, 0)).reduce((q, v) => q + v, 0))} accounts reached` : "Account reach per day isn't available for this token",
+      reach: { title: "Reach", hint: d.daily_error && !d.daily.length ? `Instagram didn't give account reach: ${esc(d.daily_error)}` : d.daily.length ? `${n(eb.map((b) => d.daily.filter((x) => { const t = dayMs(x.day); return t >= b.from && t < b.to; }).reduce((q, x) => q + x.reach, 0)).reduce((q, v) => q + v, 0))} accounts reached` : "Account reach per day isn't available for this token",
         series: [{ name: "Accounts reached", color: "#257de0", values: eb.map((b) => d.daily.filter((x) => { const t = dayMs(x.day); return t >= b.from && t < b.to; }).reduce((q, x) => q + x.reach, 0)) }], metric: "reach", unit: "reached" },
       engagement: { title: "Likes, comments, saves and shares", hint: `${n(tot("likes"))} likes, ${n(tot("comments"))} comments, ${n(tot("saves"))} saves, ${n(tot("shares"))} shares`,
         series: [{ name: "Likes", color: "#ec4647", values: sumIn("likes") }, { name: "Comments", color: "#257de0", values: sumIn("comments") }, { name: "Saves", color: "#f2a600", values: sumIn("saves") }, { name: "Shares", color: "#00b894", values: sumIn("shares") }], metric: "eng", unit: "interactions" },
-      views: { title: "Post views", hint: has("views") ? `${n(tot("views"))} views across ${n(posts.length)} posts` : "Views aren't available for these posts",
+      views: { title: "Post views", hint: has("views") ? `${n(tot("views"))} views across ${n(posts.length)} posts` : d.post_insights_error ? `Instagram didn't give post views: ${esc(d.post_insights_error)}` : "Views aren't available for these posts",
         series: [{ name: "Views", color: "#6a4ce2", values: sumIn("views") }], metric: "views", unit: "views" },
     } : {
       views: { title: "Views", hint: `${n(tot("views"))} views across ${n(posts.length)} posts`, series: [{ name: "Views", color: "#257de0", values: sumIn("views") }], metric: "views", unit: "views" },
@@ -1616,7 +1623,15 @@
         series: [{ name: "Link clicks", color: "#f47230", values: sumIn("link_clicks") }, { name: "Profile clicks", color: "#6a4ce2", values: sumIn("profile_clicks") }], metric: "link_clicks", unit: "link clicks" },
     };
     const order = Object.keys(G), big = order.includes(PAGES.social[`_big_${net}`]) ? PAGES.social[`_big_${net}`] : order[0];
-    const panel = Object.fromEntries(order.map((key) => [key, (k) => `<div class="card sg${k === big ? " big" : " small"}" data-sg="${key}" style="view-transition-name:sg-${key}"><h2>${G[key].title}</h2><p class="hint">${G[key].hint}${k === big ? `, ${byWhat(eb)}${key === "reach" ? "" : ", counted on the day each post went up"}.` : ""}</p>${k === big ? legend(G[key].series) : ""}${lineChart(G[key].series, labels, { every, height: k === big ? 240 : 130 })}</div>`]));
+    // The likes/comments graph is a stacked volume graph (like Visitor references): click a name in the key to hide it.
+    const hid = socHidden(net), tsum = (sr) => sr.values.reduce((q, v) => q + v, 0);
+    const chart = (key, k) => {
+      if (key !== "engagement") return `${k === big ? legend(G[key].series) : ""}${lineChart(G[key].series, labels, { every, height: k === big ? 240 : 130 })}`;
+      const shown = G[key].series.filter((sr) => !hid.has(sr.name));
+      const keyRow = k === big ? `<div class="lg-key" role="group" aria-label="Show or hide">${G[key].series.map((sr) => `<button type="button" class="lg-tog${hid.has(sr.name) ? " off" : ""}" data-stog="${esc(sr.name)}" aria-pressed="${!hid.has(sr.name)}" title="${hid.has(sr.name) ? "Show" : "Hide"} ${esc(sr.name)}"><i style="background:${sr.color}"></i>${esc(sr.name)}<span>${n(tsum(sr))}</span></button>`).join("")}</div>` : "";
+      return `${keyRow}${shown.length ? stackChart(shown, labels, { every, height: k === big ? 240 : 130, unit: "interactions" }) : empty("Everything is hidden. Click a name in the key to show it.")}`;
+    };
+    const panel = Object.fromEntries(order.map((key) => [key, (k) => `<div class="card sg${k === big ? " big" : " small"}" data-sg="${key}" style="view-transition-name:sg-${key}"><h2>${G[key].title}</h2><p class="hint">${G[key].hint}${k === big ? `, ${byWhat(eb)}${key === "reach" ? "" : ", counted on the day each post went up"}${key === "engagement" ? ". Click a name in the key to hide it" : ""}.` : ""}</p>${chart(key, k)}</div>`]));
     // Breakdowns for the big graph
     const eng = (p) => net === "x" ? p.likes + p.reposts + p.replies + p.quotes + p.bookmarks : p.likes + p.comments + (p.saves || 0) + (p.shares || 0);
     const val = (p) => (G[big].metric === "eng" ? eng(p) : G[big].metric === "reach" ? Number(p.reach || 0) : Number(p[G[big].metric] || 0));
@@ -1690,7 +1705,7 @@
   // Colours follow the source (Google is always blue, and so on), never its rank.
   const SOURCE_COLOR = { "Direct or unknown": "#6a4ce2", Google: "#257de0", ChatGPT: "#00b894", Perplexity: "#f2a600", LinkedIn: "#f47230", Bing: "#ee7fac", X: "#008a17", Claude: "#ec4647" };
   const SPARE_COLORS = ["#0f8b8d", "#8c5a2b", "#b04fbf", "#5b6b00", "#c2185b", "#455a64"];
-  function stackChart(series, labels, { fmt = (v) => v.toLocaleString("en-US"), height = 220, every = 1, pick = "" } = {}) {
+  function stackChart(series, labels, { fmt = (v) => v.toLocaleString("en-US"), height = 220, every = 1, pick = "", unit = "visits" } = {}) {
     const W = 560, H = height, L = 46, B = 22, T = 16, R = 8, n = labels.length;
     const totals = labels.map((_, i) => series.reduce((a, s) => a + (s.values[i] || 0), 0));
     const ax = axisTicks(Math.max(0, ...totals), true), nice = ax.top || 1;
@@ -1707,7 +1722,7 @@
       top.forEach((v, i) => (base[i] = v));
     }
     labels.forEach((lab, i) => {
-      const t = `${lab} · ${fmt(totals[i])} visits · ` + series.filter((s) => s.values[i]).map((s) => `${s.name}: ${fmt(s.values[i])}`).join(" · ");
+      const t = `${lab} · ${fmt(totals[i])} ${unit} · ` + series.filter((s) => s.values[i]).map((s) => `${s.name}: ${fmt(s.values[i])}`).join(" · ");
       svg += `<g class="col"><line class="cross" x1="${x(i)}" x2="${x(i)}" y1="${T}" y2="${H - B}"/><rect x="${L + i * step}" y="${T}" width="${step}" height="${H - T - B}" fill="transparent" data-col="${i}" data-tip="${esc(t)}"/></g>`;
     });
     return svg + "</svg>";
