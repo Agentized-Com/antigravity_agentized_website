@@ -31,7 +31,7 @@ import { saveTypeImage, typeImage, typeImages } from "../lib/type-images.js";
 import { firewallStatus } from "../lib/vercel-firewall.js";
 import { webAnalytics, articleViews, webSources } from "../lib/vercel-analytics.js";
 import { instagram, xStats } from "../lib/social.js";
-import { socialSync, followerHistory } from "../lib/social-sync.js";
+import { socialSync, followerHistory, saveFollowers } from "../lib/social-sync.js";
 import { DURATIONS, LogSettingsError, cleanup, loadSettings, logStats, logTypes, saveSettings } from "../lib/log-settings.js";
 
 const STAGING = "https://antigravityagentizedwebsite-git-staging-wasin23s-projects.vercel.app";
@@ -95,7 +95,10 @@ export const GET = {
   social: async (s, ctx, q) => {
     const opt = { days: Number(q.get("days")) || 30, until: q.get("until") || "" };
     const end = opt.until || new Date().toISOString().slice(0, 10), start = new Date(Date.parse(`${end}T00:00:00Z`) - Math.min(Math.max(opt.days, 1), 730) * 864e5).toISOString().slice(0, 10);
-    const [ig, x, igF, xF] = await Promise.all([instagram(ctx, opt), xStats(ctx, opt), followerHistory(ctx, "instagram", { since: start, until: end }), followerHistory(ctx, "x", { since: start, until: end })]);
+    const [ig, x] = await Promise.all([instagram(ctx, opt), xStats(ctx, opt)]);
+    // Opening the page also saves today's follower counts (the sync does this too), so the history starts right away.
+    await Promise.all([["instagram", ig], ["x", x]].map(([net, r]) => (r.connected && !r.error ? saveFollowers(ctx.store, net, r.account).catch(() => {}) : null)));
+    const [igF, xF] = await Promise.all([followerHistory(ctx, "instagram", { since: start, until: end }), followerHistory(ctx, "x", { since: start, until: end })]);
     return { instagram: { ...ig, followers: igF }, x: { ...x, followers: xF } };
   },
   "web-sources": (s, ctx, q) => webSources(ctx, { days: Number(q.get("days")) || 30, until: q.get("until") || "", path: q.get("path") || "", step: q.get("step") || "" }),
