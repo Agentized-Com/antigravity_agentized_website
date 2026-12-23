@@ -399,6 +399,77 @@
       <div class="hbar-track"><i style="width:${Math.max(1.5, (r.value / max) * 100).toFixed(1)}%"></i></div></div>`).join("")}</div>`;
   }
   // Articles page, right side: views of article pages over the chosen range, and the 5 most-read (Vercel Web Analytics).
+  // Calendar date picker. Click a day (or a month or year) for just that; right-click one, then right-click another, for
+  // a range. Saved per key in localStorage as { from, to (exclusive), unit }.
+  function calGet(key) { try { const v = JSON.parse(localStorage.getItem(`agz-cal-${key}`) || "null"); return v && v.from < v.to ? v : null; } catch { return null; } }
+  function calLabel(v) {
+    const F = { day: { month: "short", day: "numeric", year: "numeric" }, month: { month: "short", year: "numeric" }, year: { year: "numeric" } }[v.unit || "day"];
+    const a = new Date(v.from).toLocaleDateString("en-US", F), b = new Date(v.to - 1).toLocaleDateString("en-US", F);
+    return a === b ? a : `${a} – ${b}`;
+  }
+  const CAL_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
+  function calButton(key) {
+    const v = calGet(key);
+    return `<span class="calw" data-cal="${key}"><button type="button" class="btn btn-ghost btn-sm cal-btn" aria-haspopup="dialog">${CAL_ICON}<span>${esc(v ? calLabel(v) : "All time")}</span></button></span>`;
+  }
+  function bindCal(key, onChange) {
+    const w = document.querySelector(`[data-cal="${key}"]`); if (!w) return;
+    const btn = w.querySelector(".cal-btn"), v0 = calGet(key);
+    let pop = null, view = v0?.unit || "day", cur = new Date(v0 ? v0.from : Date.now()), anchor = null, hover = null;
+    const outside = (e) => { if (!w.contains(e.target)) close(); }, onKey = (e) => { if (e.key === "Escape") close(); };
+    function close() { if (pop) pop.remove(); pop = null; anchor = hover = null; document.removeEventListener("mousedown", outside, true); document.removeEventListener("keydown", onKey); }
+    const apply = (v) => {
+      if (v) localStorage.setItem(`agz-cal-${key}`, JSON.stringify(v)); else localStorage.removeItem(`agz-cal-${key}`);
+      close(); onChange(v);
+    };
+    const cells = () => {
+      const y = cur.getFullYear(), m = cur.getMonth(), out = [];
+      if (view === "day") {
+        const lead = new Date(y, m, 1).getDay(), n = new Date(y, m + 1, 0).getDate();
+        for (let i = 0; i < lead; i++) out.push(null);
+        for (let d = 1; d <= n; d++) out.push({ s: new Date(y, m, d).getTime(), e: new Date(y, m, d + 1).getTime(), t: d });
+        return { title: cur.toLocaleDateString("en-US", { month: "long", year: "numeric" }), out };
+      }
+      if (view === "month") {
+        for (let i = 0; i < 12; i++) out.push({ s: new Date(y, i, 1).getTime(), e: new Date(y, i + 1, 1).getTime(), t: new Date(y, i, 1).toLocaleDateString("en-US", { month: "short" }) });
+        return { title: String(y), out };
+      }
+      const y0 = y - (y % 12);
+      for (let i = 0; i < 12; i++) out.push({ s: new Date(y0 + i, 0, 1).getTime(), e: new Date(y0 + i + 1, 0, 1).getTime(), t: y0 + i });
+      return { title: `${y0}–${y0 + 11}`, out };
+    };
+    const draw = () => {
+      const { title, out } = cells(), sel = anchor ? { from: Math.min(anchor.s, (hover || anchor).s), to: Math.max(anchor.e, (hover || anchor).e) } : calGet(key);
+      const today = Date.now();
+      pop.innerHTML = `<div class="cal-views">${[["day", "Days"], ["month", "Months"], ["year", "Years"]].map(([k, l]) => `<button type="button" data-cv="${k}"${k === view ? ' class="on"' : ""}>${l}</button>`).join("")}</div>
+        <div class="cal-head"><button type="button" data-cn="-1" aria-label="Previous">‹</button><b>${esc(title)}</b><button type="button" data-cn="1" aria-label="Next">›</button></div>
+        <div class="cal-grid cal-${view}">${view === "day" ? ["S", "M", "T", "W", "T", "F", "S"].map((d) => `<span class="cal-dow">${d}</span>`).join("") : ""}
+        ${out.map((c) => !c ? "<span></span>" : `<button type="button" data-s="${c.s}" data-e="${c.e}" class="${[sel && c.s >= sel.from && c.e <= sel.to ? "in" : "", sel && (c.s === sel.from || c.e === sel.to) ? "end" : "", anchor && c.s === anchor.s ? "anchor" : "", today >= c.s && today < c.e ? "today" : ""].filter(Boolean).join(" ")}">${c.t}</button>`).join("")}</div>
+        <div class="cal-foot"><span>${anchor ? `Right-click the other end of the range.` : `Click: one ${view}. Right-click two: a range.`}</span><button type="button" class="btn btn-ghost btn-sm" data-call>All time</button></div>`;
+    };
+    btn.onclick = () => {
+      if (pop) return close();
+      pop = document.createElement("div"); pop.className = "cal-pop"; pop.setAttribute("role", "dialog"); w.append(pop); draw();
+      document.addEventListener("mousedown", outside, true); document.addEventListener("keydown", onKey);
+      pop.onclick = (e) => {
+        const b = e.target.closest("button"); if (!b) return;
+        if (b.dataset.cv) { view = b.dataset.cv; anchor = hover = null; return draw(); }
+        if (b.dataset.cn) { const n = Number(b.dataset.cn); cur = view === "day" ? new Date(cur.getFullYear(), cur.getMonth() + n, 1) : new Date(cur.getFullYear() + n * (view === "month" ? 1 : 12), 0, 1); return draw(); }
+        if (b.dataset.call != null) return apply(null);
+        if (b.dataset.s) apply({ from: Number(b.dataset.s), to: Number(b.dataset.e), unit: view });
+      };
+      pop.oncontextmenu = (e) => {
+        const b = e.target.closest("button[data-s]"); e.preventDefault(); if (!b) return;
+        const c = { s: Number(b.dataset.s), e: Number(b.dataset.e) };
+        if (!anchor) { anchor = c; hover = null; return draw(); }
+        apply({ from: Math.min(anchor.s, c.s), to: Math.max(anchor.e, c.e), unit: view });
+      };
+      pop.onmouseover = (e) => {
+        if (!anchor) return; const b = e.target.closest("button[data-s]"); if (!b || Number(b.dataset.s) === hover?.s) return;
+        hover = { s: Number(b.dataset.s), e: Number(b.dataset.e) }; draw();
+      };
+    };
+  }
   async function articleViewsCards(articles) {
     const box = $("artViews"), topBox = $("artTop"); if (!box) return;
     const rg = getRange("art-views"), b = rangeBuckets(rg, firstOf(articles, (a) => Date.parse(a.published_at || "")));
@@ -990,13 +1061,13 @@
       const waiting = drafts.filter((d) => d.status === "pending"), words = as.reduce((n, a) => n + a.words, 0);
       const authors = [...new Set(as.map((a) => a.author).filter(Boolean))];
       // The list's own date filter (starts on All time); rows keep their index for the details pop-up.
-      const listRange = getRange("art-list", "all"), lb = listRange === "all" ? null : rangeBuckets(listRange);
-      const shown = as.map((a, i) => [a, i]).filter(([a]) => !lb || (pubMs(a) >= lb[0].from && pubMs(a) < lb[lb.length - 1].to));
+      const sel = calGet("art-list");
+      const shown = as.map((a, i) => [a, i]).filter(([a]) => !sel || (pubMs(a) >= sel.from && pubMs(a) < sel.to));
       el.innerHTML = (!as.length && me.storage === "dynamodb" ? `<div class="banner"><span>No articles in DynamoDB yet. They're still in Vercel Blob until you copy them over.</span><a class="btn btn-primary btn-sm" href="#developer">Copy on the Developer page</a></div>` : "")
         + `<div class="grid tiles">${tile("Articles live", as.length, authors.join(", "))}${tile("Waiting for approval", waiting.length, "Emailed to the author")}
           ${tile("Words published", words.toLocaleString("en-US"), as.length ? `About ${Math.round(words / as.length).toLocaleString("en-US")} per article` : "")}
           ${tile("Sources cited", as.reduce((n, a) => n + a.sources, 0), "In the Sources sections")}</div>
-        <div class="ov-split"><div class="card"><div class="card-head"><div><h2>Articles</h2><p class="hint" style="margin:0">${listRange === "all" ? "" : `Showing ${shown.length} of ${as.length} (${esc(rangeName(listRange))}). `}<span id="artListHint">Click a title for its summary and details.</span></p></div><span style="display:flex;gap:8px;align-items:center">${can("articles.views") ? `<button type="button" class="btn btn-ghost btn-sm art-flip" id="artFlip" aria-pressed="${!!PAGES.articles._stats}" title="Switch between article details and view stats" aria-label="Switch between article details and view stats"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h15M15 4l4 4-4 4"/><path d="M20 16H5M9 12l-4 4 4 4"/></svg></button>` : ""}${rangePicker("art-list", listRange)}${can("articles.submit") ? '<button class="btn btn-primary btn-sm" id="artNew">Submit article</button>' : ""}</span></div><div class="table-wrap" id="artList">${shown.length ? `<table><thead><tr><th>Title</th><th>Author</th><th>Published</th><th>Updated</th><th class="num">Words</th><th class="num">Read</th><th class="num">Sections</th><th class="num">Sources</th><th class="num">Links</th><th class="num">Images</th></tr></thead><tbody>
+        <div class="ov-split"><div class="card"><div class="card-head"><div><h2>Articles</h2><p class="hint" style="margin:0">${!sel ? "" : `Showing ${shown.length} of ${as.length} (${esc(calLabel(sel))}). `}<span id="artListHint">Click a title for its summary and details.</span></p></div><span style="display:flex;gap:8px;align-items:center">${can("articles.views") ? `<button type="button" class="btn btn-ghost btn-sm art-flip" id="artFlip" aria-pressed="${!!PAGES.articles._stats}" title="Switch between article details and view stats" aria-label="Switch between article details and view stats"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h15M15 4l4 4-4 4"/><path d="M20 16H5M9 12l-4 4 4 4"/></svg></button>` : ""}${calButton("art-list")}${can("articles.submit") ? '<button class="btn btn-primary btn-sm" id="artNew">Submit article</button>' : ""}</span></div><div class="table-wrap" id="artList">${shown.length ? `<table><thead><tr><th>Title</th><th>Author</th><th>Published</th><th>Updated</th><th class="num">Words</th><th class="num">Read</th><th class="num">Sections</th><th class="num">Sources</th><th class="num">Links</th><th class="num">Images</th></tr></thead><tbody>
           ${shown.map(([a, i]) => `<tr><td><button class="link-btn" data-art="${i}">${esc(a.title)}</button></td><td>${esc(a.author)}</td><td style="white-space:nowrap">${dateLabel(a.published_at)}</td><td class="muted" style="white-space:nowrap">${a.updated_at ? dateLabel(a.updated_at) : ""}</td>
             <td class="num">${a.words.toLocaleString("en-US")}</td><td class="num">${a.minutes} min</td><td class="num">${a.sections}</td><td class="num">${a.sources}</td><td class="num">${a.links}</td><td class="num">${a.images}</td></tr>`).join("")}</tbody></table>` : empty(as.length ? "No articles published in this period." : "No articles yet.")}</div></div>
         <div class="ov-side"><div class="card">${chartHead("Published", "articles", artRange)}<p class="hint">Articles published, ${byWhat(ab)}.</p>${lineChart([{ name: "Articles", color: "#2F5D45", values: per }], ab.map((x) => x.label), { every: everyOf(ab) })}</div>
@@ -1009,32 +1080,33 @@
       const detailsHtml = $("artList").innerHTML, detailsHint = $("artListHint").textContent;
       const ymdOf = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
       const secsText = (n) => (n == null ? "" : n < 60 ? `${n}s` : `${Math.floor(n / 60)}m ${String(n % 60).padStart(2, "0")}s`);
+      // paginate() puts its pager just after the table box; drop it before swapping the table or each swap adds another.
+      const setList = (html) => { const box = $("artList"), nx = box.nextElementSibling; if (nx && nx.classList.contains("pager")) nx.remove(); box.innerHTML = html; box.querySelectorAll("[data-art]").forEach((b) => (b.onclick = openArt)); };
       const showStats = async () => {
         const box = $("artList"), hint = $("artListHint");
         hint.textContent = "Loading view stats…";
-        const from = lb ? lb[0].from : Math.min(...as.map(pubMs).filter(Number.isFinite), Date.now()), to = lb ? lb[lb.length - 1].to - 1 : Date.now();
+        const from = sel ? sel.from : Math.min(...as.map(pubMs).filter(Number.isFinite), Date.now()), to = sel ? sel.to - 1 : Date.now();
         let d; try { d = await api(`article-stats?since=${ymdOf(from)}&until=${ymdOf(to)}`); } catch (e) { d = { error: e.message }; }
         if (!PAGES.articles._stats || !$("artList")) return;
         if (d.error) { hint.textContent = `Couldn't load view stats: ${d.error}`; return; }
         const by = new Map(d.articles.map((r) => [r.slug, r])), n = (v) => (v || 0).toLocaleString("en-US"), dash = '<span class="muted">–</span>';
-        hint.textContent = `${listRange === "all" ? "All time" : rangeName(listRange)}. Views, visitors and referrers are from Vercel (live site${d.vercel === "ok" ? "" : `; ${d.vercel === "not connected" ? "Vercel isn't connected" : `Vercel didn't answer: ${d.vercel}`}`}). Top referrer leaves out direct visits. AI referrals are visits from ChatGPT, Perplexity, Claude, Gemini or Copilot. AI reads are fetches by AI crawlers and assistants. Average time is how long readers kept the page open.`;
-        box.innerHTML = shown.length ? `<table><thead><tr><th>Title</th><th>Author</th><th class="num">Views</th><th class="num">Visitors</th><th class="num">Avg. time</th><th>Top referrer</th><th class="num">AI referrals</th><th class="num">AI reads</th></tr></thead><tbody>
+        hint.textContent = d.vercel === "ok" ? detailsHint : `${detailsHint} Vercel ${d.vercel === "not connected" ? "isn't connected" : `didn't answer: ${d.vercel}`}, so views and referrers are missing.`;
+        setList(shown.length ? `<table><thead><tr><th>Title</th><th>Author</th><th class="num">Views</th><th class="num">Visitors</th><th class="num">Avg. time</th><th>Top referrer</th><th class="num">AI referrals</th><th class="num">AI reads</th></tr></thead><tbody>
           ${shown.map(([a, i]) => { const r = by.get(a.slug) || {}, bots = Object.entries(r.ai_bots || {}).sort((x, y) => y[1] - x[1]);
             return `<tr><td><button class="link-btn" data-art="${i}">${esc(a.title)}</button></td><td>${esc(a.author)}</td><td class="num">${n(r.pageviews)}</td><td class="num">${n(r.visitors)}</td>
             <td class="num"${r.readers ? ` title="${r.readers.toLocaleString("en-US")} ${r.readers === 1 ? "reader" : "readers"}"` : ""}>${r.avg_secs != null ? secsText(r.avg_secs) : dash}</td>
             <td>${r.top_referrer ? `${esc(r.top_referrer.source)} <span class="muted">(${n(r.top_referrer.views)})</span>` : dash}</td><td class="num">${n(r.ai_referrals)}</td>
-            <td class="num"${bots.length ? ` title="${esc(bots.map(([b, c]) => `${b}: ${c}`).join(", "))}"` : ""}>${n(r.ai_reads)}</td></tr>`; }).join("")}</tbody></table>` : detailsHtml;
-        box.querySelectorAll("[data-art]").forEach((b) => (b.onclick = openArt));
+            <td class="num"${bots.length ? ` title="${esc(bots.map(([b, c]) => `${b}: ${c}`).join(", "))}"` : ""}>${n(r.ai_reads)}</td></tr>`; }).join("")}</tbody></table>` : detailsHtml);
       };
       if ($("artFlip")) $("artFlip").onclick = () => {
         PAGES.articles._stats = !PAGES.articles._stats; $("artFlip").setAttribute("aria-pressed", String(PAGES.articles._stats));
         if (PAGES.articles._stats) return showStats();
-        $("artList").innerHTML = detailsHtml; $("artListHint").textContent = detailsHint;
-        $("artList").querySelectorAll("[data-art]").forEach((b) => (b.onclick = openArt));
+        setList(detailsHtml); $("artListHint").textContent = detailsHint;
       };
       function openArt() { openArticle(as[this.dataset.art]); }
       el.querySelectorAll("[data-art]").forEach((b) => (b.onclick = openArt));
       if (PAGES.articles._stats && $("artFlip")) showStats();
+      bindCal("art-list", () => route());
       function openArticle(a) {
         const bg = modal(`<h2>${esc(a.title)}</h2>${a.cover ? `<img src="${esc(a.cover)}" alt="" style="width:100%;max-height:220px;object-fit:cover;margin-bottom:12px">` : ""}
           <p>${esc(a.summary)}</p><table><tbody>
