@@ -107,6 +107,16 @@
         signature: b2u(cred.response.signature), userHandle: cred.response.userHandle ? b2u(cred.response.userHandle) : undefined } };
   }
   const canPasskey = () => !!(window.PublicKeyCredential && navigator.credentials);
+  // Safari (iPhone, iPad, Mac) only opens the passkey prompt straight from a tap; waiting on the server first cancels it.
+  // So the options are fetched as soon as the button shows, and the tap uses them right away. A challenge lasts
+  // 5 minutes, so options older than 4 are fetched again (rare; Safari may then need a second tap).
+  function prefetched(load) {
+    let p, at = 0;
+    const fresh = () => { at = Date.now(); p = load(); p.catch(() => {}); };
+    fresh();
+    return { take() { if (Date.now() - at > 240e3) fresh(); const out = p; fresh(); return out; } };
+  }
+  const hasFaceId = async () => { try { return canPasskey() && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable(); } catch { return false; } };
 
   // ---------- sign-in ----------
   // Password first, then always a passkey (Windows Hello, Face ID, Touch ID). No passkey on this site: the
@@ -121,7 +131,9 @@
     $("codeTo").textContent = signinEmail; step("stepCode"); $("code").value = ""; $("code").focus();
   }
   const showPassword = () => { step("stepPassword"); err("errPassword"); $("pwUser").value = signinEmail; $("password").value = ""; setTimeout(() => $("password").focus(), 50); };
-  const showPasskey = () => { step("stepPasskey"); err("errPasskey"); $("pkTitle").textContent = pwDone ? "Confirm it's you" : "Use your passkey"; };
+  let loginOpts = null;
+  const showPasskey = () => { step("stepPasskey"); err("errPasskey"); $("pkTitle").textContent = pwDone ? "Confirm it's you" : "Use your passkey";
+    loginOpts = prefetched(() => api("passkey-login-options", { email: signinEmail })); };
   const showTotp = () => { step("stepTotp"); err("errTotp"); $("totp").value = ""; setTimeout(() => $("totp").focus(), 50); };
   function showOther() {
     step("stepOther"); err("errOther");
@@ -164,15 +176,16 @@
   $("usePasskey").addEventListener("click", async () => {
     err("errPasskey");
     try {
-      const { options, challenge_id } = await api("passkey-login-options", { email: signinEmail });
+      const { options, challenge_id } = await (loginOpts || prefetched(() => api("passkey-login-options", { email: signinEmail }))).take();
       const response = await passkeyGet(options);
       await api("passkey-login-verify", { challenge_id, response });
-      boot();
+      // Signed in with a passkey from another device (the QR code): offer to add one on this device.
+      if (response.authenticatorAttachment === "cross-platform") offerDevicePasskey(); else boot();
     } catch (x) { err("errPasskey", x.name === "NotAllowedError" ? "The passkey prompt was closed or no passkey for this site was found. Try again, or pick Try another way." : x.message); }
   });
   $("formTotp").addEventListener("submit", async (e) => {
     e.preventDefault(); err("errTotp"); const btn = e.submitter; btn.disabled = true;
-    try { await api("totp-login", { email: signinEmail, code: $("totp").value }); boot(); }
+    try { await api("totp-login", { email: signinEmail, code: $("totp").value }); offerDevicePasskey(); }
     catch (x) { err("errTotp", x.message); $("totp").select(); } finally { btn.disabled = false; }
   });
 
@@ -243,10 +256,11 @@
       setupScreen(3, "Add a passkey", `<p class="signin-note">Use Windows Hello, Face ID, Touch ID or a security key on this device. After your password, this is how you confirm it's you.</p>
         <div class="signin-actions split"><button class="pk-link" type="button" id="suApp">Use an authenticator app instead</button><button class="btn btn-primary" type="button" id="suPk">Add passkey</button></div>`);
       $("suApp").onclick = () => setupKey(token, info, true);
+      const setupOpts = prefetched(() => api("setup-options", { token }));
       $("suPk").onclick = async () => {
         err("errEnroll"); $("suPk").disabled = true;
         try {
-          const { options, challenge_id } = await api("setup-options", { token });
+          const { options, challenge_id } = await setupOpts.take();
           const response = await passkeyCreate(options);
           await api("setup-verify", { token, challenge_id, response, name: deviceName() });
           done();
@@ -265,12 +279,32 @@
     const u = navigator.userAgent;
     return /iPhone/.test(u) ? "iPhone" : /iPad/.test(u) ? "iPad" : /Android/.test(u) ? "Android" : /Mac/.test(u) ? "Mac" : /Windows/.test(u) ? "Windows" : "Passkey";
   }
+  // After signing in on a device without its own passkey: offer Face ID, Touch ID or Windows Hello here.
+  // "Not now" is remembered on this device.
+  async function offerDevicePasskey() {
+    if (localStorage.getItem("agz-pk-offer") === "no" || !(await hasFaceId())) return boot();
+    const name = deviceName(), what = /iPhone|iPad|Mac/.test(name) ? "Face ID or Touch ID" : name === "Windows" ? "Windows Hello" : "your fingerprint or face";
+    setupScreen(0, `Add a passkey for this ${name === "Passkey" ? "device" : name}`, `<p class="signin-note">Next time, sign in here with ${what} instead of a code or another device.</p>
+      <div class="signin-actions split"><button class="pk-link" type="button" id="pkNo">Not now</button><button class="btn btn-primary" type="button" id="pkYes">Add passkey</button></div>`);
+    const regOpts = prefetched(() => api("passkey-register-options", {}));
+    $("pkNo").onclick = () => { localStorage.setItem("agz-pk-offer", "no"); boot(); };
+    $("pkYes").onclick = async () => {
+      err("errEnroll"); $("pkYes").disabled = true;
+      try {
+        const { options, challenge_id } = await regOpts.take();
+        const response = await passkeyCreate(options);
+        await api("passkey-register-verify", { challenge_id, response, name });
+        boot();
+      } catch (x) { err("errEnroll", x.name === "NotAllowedError" ? "The passkey prompt was closed. Try again, or pick Not now." : x.name === "InvalidStateError" ? "This device already has a passkey for your account." : x.message); }
+      finally { $("pkYes").disabled = false; }
+    };
+  }
   $("resend").addEventListener("click", () => sendCode().catch((x) => err("errCode", x.message)));
   document.querySelectorAll(".js-back").forEach((b) => b.addEventListener("click", () => { step("stepEmail"); $("email").focus(); }));
   $("formCode").addEventListener("submit", async (e) => {
     e.preventDefault(); err("errCode");
     const btn = e.submitter; btn.disabled = true;
-    try { await api("verify", { email: signinEmail, code: $("code").value }); boot(); }
+    try { await api("verify", { email: signinEmail, code: $("code").value }); offerDevicePasskey(); }
     catch (x) { err("errCode", x.message); } finally { btn.disabled = false; }
   });
   $("signout").addEventListener("click", async () => { await api("signout", {}).catch(() => {}); showSignin(); });
@@ -1400,15 +1434,17 @@
       if ($("pwRm")) $("pwRm").onclick = () => pwForm(true);
       if ($("totpRm")) $("totpRm").onclick = async () => { if (!confirm("Remove your authenticator? You'll need a passkey or an emailed code to sign in.")) return; await api("totp-remove", {}); rerender(); };
       const btn = $("addPk");
+      if (btn) regPrefetch = prefetched(() => api("passkey-register-options", {}));
       if (btn) btn.onclick = () => addPasskey().then(rerender).catch((x) => { const m = $("pkMsg"); m.className = "msg msg-err"; m.textContent = x.name === "NotAllowedError" ? "The passkey prompt was closed." : x.message; m.hidden = false; });
       el.querySelectorAll("[data-rm]").forEach((b) => (b.onclick = async () => { if (!confirm("Remove this passkey?")) return; await api("passkey-remove", { id: b.dataset.rm }); rerender(); }));
     } },
   };
 
+  let regPrefetch = null;
   async function addPasskey() {
-    const name = (prompt("Name this passkey (for example: Cole's laptop)", "") || "Passkey").slice(0, 60);
-    const { options, challenge_id } = await api("passkey-register-options", {});
+    const { options, challenge_id } = await (regPrefetch || prefetched(() => api("passkey-register-options", {}))).take();
     const response = await passkeyCreate(options);
+    const name = (prompt("Name this passkey (for example: Cole's iPhone)", deviceName()) || deviceName()).slice(0, 60);
     await api("passkey-register-verify", { challenge_id, response, name });
   }
 
