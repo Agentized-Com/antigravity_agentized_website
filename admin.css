@@ -823,3 +823,7 @@ html:not([data-theme="dark"]) .btn-ghost { border-color: rgba(21,34,25,.16); }
 .cal-grid button.in { background: color-mix(in srgb, var(--green-2) 16%, transparent); border-radius: 0; }
 .cal-grid button.end, .cal-grid button.anchor { background: var(--green); color: #fff; border-radius: 8px; }
 .cal-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; font-size: 12px; color: var(--faint); }
+/* Instagram and X logos in the News label and the Social media tabs */
+svg.brand { width: 1.05em; height: 1.05em; flex: none; vertical-align: -.15em; }
+.nt-type svg.brand { width: 12px; height: 12px; margin-right: 4px; vertical-align: -2px; }
+.tab svg.brand { margin-right: 6px; }

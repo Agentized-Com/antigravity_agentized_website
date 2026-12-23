@@ -880,6 +880,12 @@
   };
   const RICH_GROUP = { product: "g_business", meetings: "g_business", customers: "g_business", outreach: "g_business", solutions: "g_business", devnotes: "g_business", articles: "g_articles", instagram_posts: "g_social" };
   // The default picture for a log type: its group's colour and an icon (the type's own for the main business types).
+  // Instagram and X logos (one colour, follows the text colour), for the News label and the Social media tabs.
+  const BRAND = {
+    instagram: '<svg class="brand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="5.5"/><circle cx="12" cy="12" r="4.3"/><circle cx="17.6" cy="6.4" r="1.2" fill="currentColor" stroke="none"/></svg>',
+    x: '<svg class="brand" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>',
+  };
+  const UNIT_BRAND = { instagram_posts: "instagram", x_posts: "x" };
   function typeArt(unit, group, color) {
     const g = group || RICH_GROUP[unit] || "other", c = color || GROUP_COLOR[g] || "#9E9E9E";
     return `<span class="nt-art" style="--c:${esc(c)}"><i class="nt-ring"></i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${GLYPH[unit] || GLYPH[g] || GLYPH.other}</svg></span>`;
@@ -959,7 +965,7 @@
         const thumb = (n) => {
           const t = feed?.types?.[n.unit] || {}, pic = n.img || TYPE_PIC[n.unit];
           const img = pic ? `<img src="${esc(pic)}" alt="" loading="lazy">` : typeArt(n.unit, t.group, t.color);
-          return `<div class="nt-thumb">${n.href && n.img ? `<a href="${esc(n.href)}" target="_blank" rel="noopener" title="Open the post">${img}</a>` : img}${t.name || n.unit ? `<span class="nt-type">${esc(t.name || ({ product: "Product tracker", meetings: "Meetings", customers: "Customers", outreach: "Outreach", solutions: "Solutions", devnotes: "Developer notes", articles: "Articles", instagram_posts: "Instagram posts" })[n.unit] || n.unit)}</span>` : ""}</div>`;
+          return `<div class="nt-thumb">${n.href && n.img ? `<a href="${esc(n.href)}" target="_blank" rel="noopener" title="Open the post">${img}</a>` : img}${t.name || n.unit ? `<span class="nt-type">${BRAND[UNIT_BRAND[n.unit]] || ""}${esc(t.name || ({ product: "Product tracker", meetings: "Meetings", customers: "Customers", outreach: "Outreach", solutions: "Solutions", devnotes: "Developer notes", articles: "Articles", instagram_posts: "Instagram posts" })[n.unit] || n.unit)}</span>` : ""}</div>`;
         };
         const byline = (n) => n.who ? `${avatar(n.who, 20)}<b>${esc(nameOf(n.who))}</b>` : n.name ? `<span class="av" style="width:20px;height:20px;font-size:9px">${esc(n.initials || "")}</span><b>${n.name}</b>` : "";
         $("newsList").innerHTML = news.length ? `<ul class="news">${news.slice(pg * PER, (pg + 1) * PER).map((n) => `<li>${thumb(n)}
@@ -1375,7 +1381,7 @@
       const all = PAGES.social._cache.d, d = all[net];
       const first = d && d.posts && d.posts.length ? Math.min(...d.posts.map((p) => Date.parse(p.at))) : Date.now();
       const eb = pre || rangeBuckets("all", first);
-      el.innerHTML = `<div class="tabs" role="tablist">${[["instagram", "Instagram"], ["x", "X"]].map(([k, l]) => `<button role="tab" class="tab${k === net ? " on" : ""}" data-snet="${k}">${l}</button>`).join("")}</div>
+      el.innerHTML = `<div class="tabs" role="tablist">${[["instagram", "Instagram"], ["x", "X"]].map(([k, l]) => `<button role="tab" class="tab${k === net ? " on" : ""}" data-snet="${k}">${BRAND[k]}${l}</button>`).join("")}</div>
         <div class="toolbar" style="margin-bottom:14px">${rangePicker("social", range)}<button type="button" class="btn btn-ghost btn-sm" data-sreload>Refresh</button>${can("social.sync") ? `<button type="button" class="btn btn-ghost btn-sm" data-ssync title="Save new Instagram posts (for the News feed) and today's follower counts now. Runs by itself every 15 minutes.">Check for new posts now</button><span class="hint" id="syncMsg" style="margin:0"></span>` : ""}</div>
         <div id="socialTab">${socialTab(net, d, eb)}</div>`;
       el.querySelectorAll("[data-snet]").forEach((x) => (x.onclick = () => { PAGES.social._net = x.dataset.snet; rerender(); }));
