@@ -1243,8 +1243,7 @@
       const t = (iso) => `${dateLabel(iso)} <span class="muted">${new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</span>`;
       el.innerHTML = `<div class="tabs" role="tablist">${[["site", "Frontend engagement"], ["web", "Site analytics"]].map(([k, l]) => `<button role="tab" class="tab${k === tab ? " on" : ""}" data-etab="${k}">${l}</button>`).join("")}</div>
         <div class="toolbar" style="margin-bottom:14px">${rangePicker("engagement", range)}</div>
-        ${tab === "web" ? webCard(d.web, eb, range) + (can("engagement.sources") ? '<div class="card" style="margin-bottom:18px" id="srcCard"><h2>Where visits come from</h2><p class="muted">Loading…</p></div>' : "")
-          + `<h2 style="margin:26px 0 10px">Website & AI visitors</h2>${trackCards(d.track, rangeName(range))}${notConnected(WEBSITE_TODO_ITEMS)}` : `<div class="grid tiles">${tile("Newsletter signups", d.newsletter.length, "Emails typed into Subscribe")}${tile("Quiz started", d.quiz.length, `${gave.length} gave an email (${pct(gave.length, d.quiz.length)})`)}
+        ${tab === "web" ? siteTab(d.web, d.track, eb, range) : `<div class="grid tiles">${tile("Newsletter signups", d.newsletter.length, "Emails typed into Subscribe")}${tile("Quiz started", d.quiz.length, `${gave.length} gave an email (${pct(gave.length, d.quiz.length)})`)}
           ${tile("Quiz finished", done.length, `${pct(done.length, d.quiz.length)} of those who started`)}${tile("Forms & readiness requests", forms, `${d.forms.length} forms, ${d.readiness.length} readiness`)}</div>
         <div class="card" style="margin-bottom:18px"><h2>Over time</h2><p class="hint">${esc(rangeName(range))}, ${byWhat(eb)}.</p>${legend(series)}<div style="max-width:760px">${lineChart(series, eb.map((x) => x.label), { every: everyOf(eb) })}</div></div>
         <div class="card" style="margin-bottom:18px"><h2>Recent engagement</h2><p class="hint">Everything visitors did in the range above, newest first. Quiz takers who didn't give an email show as anonymous.</p><div class="table-wrap">${feed.length ? `<table><thead><tr><th>When</th><th>What</th><th>Who</th><th>Detail</th></tr></thead><tbody>
@@ -1443,22 +1442,6 @@
   function leadTable(rows) {
     return rows.length ? `<table><thead><tr><th>Date</th><th>Source</th><th>Name</th><th>Email</th><th>Detail</th></tr></thead><tbody>${rows.map((l) => `<tr><td style="white-space:nowrap">${dateLabel(l.at)}</td><td><span class="badge">${esc(l.source)}</span></td><td>${esc(l.name)}</td><td>${l.email ? `<a href="mailto:${esc(l.email)}">${esc(l.email)}</a>` : ""}</td><td class="muted">${esc(l.detail)}</td></tr>`).join("")}</tbody></table>` : empty("No leads yet.");
   }
-  // Website & AI visitors (shown at the bottom of Engagement → Frontend engagement): not tracked yet.
-  // Clicks come from /track.js on every public page; AI crawler visits from middleware.js (see lib/track.js).
-  function trackCards(t, rangeLabel) {
-    if (!t) return "";
-    const total = (o) => Object.values(o || {}).reduce((a, n) => a + n, 0), clicks = total(t.clicks_per_day), fetches = total(t.bots_per_day);
-    const n = (v) => Number(v).toLocaleString("en-US");
-    return `<div class="grid tiles">${tile("Button & link clicks", n(clicks), rangeLabel || `Last ${t.days} days`)}${tile("AI crawler page fetches", n(fetches), `${t.bots.length} AI services`)}</div>
-      <div class="card" style="margin-bottom:18px"><h2>Button and link clicks</h2><p class="hint">Which buttons and links people click, on which page. Page views are in Site analytics.</p><div class="table-wrap">${t.clicks.length ? `<table><thead><tr><th>Page</th><th>Button or link</th><th>Goes to</th><th class="num">Clicks</th></tr></thead><tbody>
-        ${t.clicks.map((c) => `<tr><td>${esc(c.page)}</td><td><b>${esc(c.label || "(no text)")}</b></td><td class="muted">${esc(c.href)}</td><td class="num">${n(c.count)}</td></tr>`).join("")}</tbody></table>` : empty("No clicks in this range yet.")}</div></div>
-      <div class="grid two" style="margin-bottom:18px"><div class="card"><h2>AI services reading the site</h2><p class="hint">Page fetches by AI crawlers and assistants, spotted by the name they send. A visitor could fake one, so treat these as close, not exact.</p><div class="table-wrap">${t.bots.length ? `<table><thead><tr><th>Bot</th><th>Who</th><th class="num">Fetches</th></tr></thead><tbody>
-        ${t.bots.map((b) => `<tr><td><b>${esc(b.bot)}</b></td><td class="muted">${esc(b.company)}</td><td class="num">${n(b.count)}</td></tr>`).join("")}</tbody></table>` : empty("No AI crawler visits in this range yet.")}</div></div>
-      <div class="card"><h2>Latest AI fetches</h2><div class="table-wrap">${t.bot_recent.length ? `<table><thead><tr><th>When</th><th>Bot</th><th>Page</th></tr></thead><tbody>
-        ${t.bot_recent.map((r) => `<tr><td style="white-space:nowrap">${dateLabel(r.at)} <span class="muted">${new Date(r.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</span></td><td>${esc(r.bot)}</td><td>${esc(r.page)}</td></tr>`).join("")}</tbody></table>` : empty("None yet.")}</div></div></div>
-      ${t.bot_pages.length ? `<div class="card" style="margin-bottom:18px"><h2>Pages AI reads most</h2><div class="table-wrap"><table><thead><tr><th>Page</th><th>Bot</th><th class="num">Fetches</th></tr></thead><tbody>
-        ${t.bot_pages.map((p) => `<tr><td>${esc(p.page)}</td><td>${esc(p.bot)}</td><td class="num">${n(p.count)}</td></tr>`).join("")}</tbody></table></div></div>` : ""}`;
-  }
   const WEBSITE_TODO_ITEMS = [
         ["Knowing who a visitor is", "Matching an IP address to an email is unreliable (offices, phones and VPNs share and change IPs). The dependable way is a first-party cookie set when someone submits a form, so later visits from that browser show who it is. This is personal data: the privacy page must cover it, and visitors in California and the EU may need a consent choice."],
   ];
@@ -1547,6 +1530,49 @@
       <div class="grid two"><div class="card"><h2>Managed rulesets</h2><div class="table-wrap">${managed}</div></div><div class="card"><h2>IP rules</h2><div class="table-wrap">${ips}</div></div></div>
       <p class="hint" style="margin-top:14px">Read live from Vercel${f.deployment_protection ? `. Preview deployments need a Vercel sign-in (${esc(f.deployment_protection.replace(/_/g, " "))})` : ""}.</p>`;
   }
+  // Engagement → Site analytics: the graphs first, then one dropdown per breakdown underneath.
+  function siteTab(w, t, eb, range) {
+    const n = (v) => Number(v || 0).toLocaleString("en-US"), ok = w && w.connected && !w.error;
+    const dayIn = (k, b) => { const ms = new Date(String(k).slice(0, 10) + "T00:00").getTime(); return ms >= b.from && ms < b.to; };
+    const perBucket = (obj) => eb.map((b) => Object.entries(obj || {}).reduce((a, [k, v]) => a + (dayIn(k, b) ? v : 0), 0));
+    const labels = eb.map((b) => b.label), every = everyOf(eb);
+    const setup = `Save a Vercel access token and the project ID under ${can("integrations.view") ? '<a href="#settings" data-goint>Settings → Integrations → Vercel</a>' : "Settings → Integrations → Vercel"}.`;
+    // Graphs
+    let visits;
+    if (!w || !w.connected) visits = `<p class="hint" style="margin:0">Needs Vercel Web Analytics. ${setup}</p>`;
+    else if (w.error) visits = `<div class="msg msg-err">Couldn't read Vercel Web Analytics: ${esc(w.error)}</div>`;
+    else {
+      const sum = (k) => eb.map((b) => w.over_time.filter((p) => dayIn(p.key, b)).reduce((a, p) => a + (p[k] || 0), 0));
+      const series = [{ name: "Page views", color: "#257de0", values: sum("pageviews") }, { name: "Visitors", color: "#f47230", values: sum("visitors") }];
+      visits = `<p class="hint">${n(w.total.pageviews)} page views from ${n(w.total.visitors)} visitors, ${byWhat(eb)}. Live site only.</p>${legend(series)}${lineChart(series, labels, { every })}`;
+    }
+    const clicks = t ? perBucket(t.clicks_per_day) : [], bots = t ? perBucket(t.bots_per_day) : [];
+    const act = [{ name: "Button & link clicks", color: "#00b894", values: clicks }, { name: "AI crawler page fetches", color: "#6a4ce2", values: bots }];
+    const graphs = `<div class="site-graphs">
+        <div class="card"><h2>Website visits</h2>${visits}</div>
+        ${can("engagement.sources") ? '<div class="card src-wide" id="srcCard"><h2>Where visits come from</h2><p class="muted">Loading…</p></div>' : ""}
+        <div class="card"><h2>Clicks and AI crawlers</h2><p class="hint">${n(clicks.reduce((a, v) => a + v, 0))} clicks and ${n(bots.reduce((a, v) => a + v, 0))} AI crawler fetches, ${byWhat(eb)}.</p>${legend(act)}${lineChart(act, labels, { every })}</div></div>`;
+    // Breakdowns
+    const bd = (title, count, body, id = "") => `<details class="card bd"${id ? ` id="${id}"` : ""}><summary><b>${esc(title)}</b><span class="bd-n">${esc(count)}</span></summary><div class="bd-body">${body}</div></details>`;
+    const tbl = (head, rows) => rows.length ? `<div class="table-wrap"><table data-page-size="15"><thead><tr>${head.map((h, i) => `<th${i >= head.length - (head.numCols || 0) ? ' class="num"' : ""}>${h}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>` : empty("Nothing in this range yet.");
+    const numHead = (cols, k) => Object.assign(cols, { numCols: k });
+    const vrows = (list) => list.map((r) => `<tr><td>${esc(r.key || "(none)")}</td><td class="num">${n(r.pageviews)}</td><td class="num">${n(r.visitors)}</td></tr>`);
+    const when = (iso) => `${dateLabel(iso)} <span class="muted">${new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</span>`;
+    const parts = [
+      ok && bd("Top pages", `${w.pages.length} pages`, tbl(numHead(["Page", "Views", "Visitors"], 2), vrows(w.pages))),
+      can("engagement.sources") && bd("Sources per page", "Loading…", '<p class="muted">Loading…</p>', "srcTable"),
+      ok && bd("Referrers", `${w.referrers.length} sites`, tbl(numHead(["Site", "Views", "Visitors"], 2), vrows(w.referrers))),
+      ok && bd("Countries", `${w.countries.length} countries`, tbl(numHead(["Country", "Views", "Visitors"], 2), vrows(w.countries))),
+      t && bd("Button and link clicks", `${n(clicks.reduce((a, v) => a + v, 0))} clicks`, tbl(numHead(["Page", "Button or link", "Goes to", "Clicks"], 1),
+        t.clicks.map((c) => `<tr><td>${esc(c.page)}</td><td><b>${esc(c.label || "(no text)")}</b></td><td class="muted">${esc(c.href)}</td><td class="num">${n(c.count)}</td></tr>`))),
+      t && bd("AI services reading the site", `${t.bots.length} services`, `<p class="hint">Spotted by the name each crawler sends. A visitor could fake one, so treat these as close, not exact.</p>` + tbl(numHead(["Service", "Company", "Fetches"], 1),
+        t.bots.map((b) => `<tr><td><b>${esc(b.bot)}</b></td><td class="muted">${esc(b.company)}</td><td class="num">${n(b.count)}</td></tr>`))),
+      t && bd("Pages AI reads most", `${t.bot_pages.length} rows`, tbl(numHead(["Page", "Service", "Fetches"], 1), t.bot_pages.map((p) => `<tr><td>${esc(p.page)}</td><td>${esc(p.bot)}</td><td class="num">${n(p.count)}</td></tr>`))),
+      t && bd("Latest AI fetches", `${t.bot_recent.length} latest`, tbl(numHead(["When", "Service", "Page"], 0), t.bot_recent.map((r) => `<tr><td style="white-space:nowrap">${when(r.at)}</td><td>${esc(r.bot)}</td><td>${esc(r.page)}</td></tr>`))),
+      bd("Not tracked yet", `${WEBSITE_TODO_ITEMS.length} item${WEBSITE_TODO_ITEMS.length === 1 ? "" : "s"}`, notConnected(WEBSITE_TODO_ITEMS)),
+    ].filter(Boolean);
+    return `${graphs}<h2 class="bd-title">Breakdowns</h2><div class="bd-list">${parts.join("")}</div>`;
+  }
   // Engagement → Site analytics: which sites sent visitors, per page, and their volume over time (stacked).
   // Colours follow the source (Google is always blue, and so on), never its rank.
   const SOURCE_COLOR = { "Direct or unknown": "#6a4ce2", Google: "#257de0", ChatGPT: "#00b894", Perplexity: "#f2a600", LinkedIn: "#f47230", Bing: "#ee7fac", X: "#008a17", Claude: "#ec4647" };
@@ -1573,6 +1599,9 @@
     });
     return svg + "</svg>";
   }
+  // Sources you untick in the table are left out of the chart (kept per browser), so the rest compare fairly.
+  const srcHidden = () => { try { return new Set(JSON.parse(localStorage.getItem("agz-src-hide") || "[]")); } catch { return new Set(); } };
+  const setSrcHidden = (set) => { try { localStorage.setItem("agz-src-hide", JSON.stringify([...set])); } catch {} };
   async function sourcesCard(eb, pages) {
     const card = $("srcCard"); if (!card) return;
     const ymd = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
@@ -1582,45 +1611,46 @@
     try { d = await api(`web-sources?days=${days}&until=${ymd(eb[eb.length - 1].to - 1)}&step=${daily ? "day" : "month"}${path ? `&path=${encodeURIComponent(path)}` : ""}`); }
     catch (e) { d = { connected: true, error: e.message }; }
     if (!$("srcCard")) return;
+    card.style.opacity = "";
     const head = `<h2>Where visits come from</h2>`;
     if (!d.connected) { card.innerHTML = `${head}<p class="hint" style="margin:0">Needs Vercel Web Analytics (Settings → Integrations → Vercel).</p>`; return; }
     if (d.error) { card.innerHTML = `${head}<div class="msg msg-err">Couldn't read Vercel Web Analytics: ${esc(d.error)}</div>`; return; }
-    // The 6 biggest sources get their own band; the rest are added up as "Everything else".
-    const totals = new Map(); d.over_time.forEach((r) => totals.set(r.source, (totals.get(r.source) || 0) + r.pageviews));
-    const top = [...totals.entries()].sort((a, b) => b[1] - a[1]).map(([k]) => k).slice(0, 6);
-    let spare = 0; const colorOf = (name) => SOURCE_COLOR[name] || SPARE_COLORS[spare++ % SPARE_COLORS.length];
-    const bandOf = (src) => (top.includes(src) ? src : "Everything else");
-    const names = [...top, ...(totals.size > top.length ? ["Everything else"] : [])];
-    const series = names.map((name) => ({ name, color: name === "Everything else" ? "#8A8A8A" : colorOf(name), values: eb.map(() => 0) }));
+    drawSources(card, d, eb, pages, path, daily);
+  }
+  function drawSources(card, d, eb, pages, path, daily) {
+    const head = `<h2>Where visits come from</h2>`, hidden = srcHidden(), n = (v) => v.toLocaleString("en-US");
+    // Colours are fixed per source for the whole data set, so hiding one never repaints the others.
+    const all = new Map(); d.over_time.forEach((r) => all.set(r.source, (all.get(r.source) || 0) + r.pageviews));
+    d.by_page.forEach((r) => all.has(r.source) || all.set(r.source, 0));
+    let spare = 0; const color = new Map([...all.entries()].sort((a, b) => b[1] - a[1]).map(([k]) => [k, SOURCE_COLOR[k] || SPARE_COLORS[spare++ % SPARE_COLORS.length]]));
+    // The 6 biggest shown sources get their own band; the rest are added up as "Everything else".
+    const shown = [...all.entries()].filter(([k]) => !hidden.has(k)).sort((a, b) => b[1] - a[1]).map(([k]) => k);
+    const top = shown.slice(0, 6), names = [...top, ...(shown.length > top.length ? ["Everything else"] : [])];
+    const series = names.map((name) => ({ name, color: name === "Everything else" ? "#8A8A8A" : color.get(name), values: eb.map(() => 0) }));
     for (const r of d.over_time) {
+      if (hidden.has(r.source)) continue;
       const k = String(r.at).slice(0, daily ? 10 : 7), i = eb.findIndex((b) => b.k === k);
-      if (i >= 0) series.find((s) => s.name === bandOf(r.source)).values[i] += r.pageviews;
+      if (i >= 0) series.find((s) => s.name === (top.includes(r.source) ? r.source : "Everything else")).values[i] += r.pageviews;
     }
     const pageOpts = [...new Set([path, ...pages.map((p) => p.key), ...d.by_page.map((r) => r.page)].filter((p) => p && p !== "Others" && p !== "Other pages"))];
-    const rows = d.by_page.slice(0, 60), n = (v) => v.toLocaleString("en-US");
-    card.innerHTML = `<div class="card-head"><div>${head}<p class="hint" style="margin:0">Page views by the site that sent the visitor (its referrer), ${byWhat(eb)}. "Direct or unknown" means typed in, bookmarked, or the site didn't say. Live site only.</p></div>
+    const hiddenList = [...hidden].filter((k) => all.has(k));
+    card.innerHTML = `<div class="card-head"><div>${head}<p class="hint" style="margin:0">Page views by the site that sent the visitor (its referrer), ${byWhat(eb)}. "Direct or unknown" means typed in, bookmarked, or the site didn't say. Untick a source under Sources per page to leave it out.</p></div>
         <select class="inline" id="srcPath" aria-label="Page"><option value="">All pages</option>${pageOpts.map((p) => `<option value="${esc(p)}"${p === path ? " selected" : ""}>${esc(p)}</option>`).join("")}</select></div>
-      ${series.length ? `${legend(series)}<div style="max-width:760px">${stackChart(series, eb.map((b) => b.label), { every: everyOf(eb) })}</div>` : empty("No visits in this range.")}
-      <h3 style="margin-top:18px">${path ? `Sources for ${esc(path)}` : "Sources per page"}</h3>
-      <div class="table-wrap">${rows.length ? `<table data-page-size="15"><thead><tr><th>Page</th><th>Source</th><th class="num">Views</th><th class="num">Visitors</th></tr></thead><tbody>
-        ${rows.map((r) => `<tr><td>${esc(r.page)}</td><td><i class="src-dot" style="background:${(series.find((x) => x.name === r.source) || {}).color || SOURCE_COLOR[r.source] || "#8A8A8A"}"></i>${esc(r.source)}</td><td class="num">${n(r.pageviews)}</td><td class="num">${n(r.visitors)}</td></tr>`).join("")}</tbody></table>` : empty("No visits in this range.")}</div>`;
-    $("srcPath").onchange = (e) => { PAGES.engagement._srcPath = e.target.value; card.querySelector(".table-wrap").style.opacity = ".5"; sourcesCard(eb, pages); };
-    if (typeof paginate === "function") paginate(card);
+      ${hiddenList.length ? `<p class="src-hidden">Left out: ${hiddenList.map((k) => `<button type="button" class="chip" data-unhide="${esc(k)}">${esc(k)} <span aria-hidden="true">×</span></button>`).join("")}</p>` : ""}
+      ${series.length ? `${legend(series)}<div class="src-chart">${stackChart(series, eb.map((b) => b.label), { every: everyOf(eb) })}</div>` : empty(hiddenList.length ? "Every source is left out." : "No visits in this range.")}`;
+    const rows = d.by_page.slice(0, 60), tbl = $("srcTable");
+    if (tbl) {
+      tbl.querySelector("summary b").textContent = path ? `Sources for ${path}` : "Sources per page";
+      tbl.querySelector(".bd-n").textContent = `${d.by_page.length} rows${hiddenList.length ? `, ${hiddenList.length} source${hiddenList.length > 1 ? "s" : ""} left out` : ""}`;
+      tbl.querySelector(".bd-body").innerHTML = `<p class="hint">Untick a source to leave it out of the chart above.</p><div class="table-wrap">${rows.length ? `<table data-page-size="15"><thead><tr><th>Page</th><th>Source</th><th class="num">Views</th><th class="num">Visitors</th></tr></thead><tbody>
+        ${rows.map((r) => `<tr class="${hidden.has(r.source) ? "src-off" : ""}"><td>${esc(r.page)}</td><td><label class="src-pick"><input type="checkbox" data-src="${esc(r.source)}"${hidden.has(r.source) ? "" : " checked"}><i class="src-dot" style="background:${color.get(r.source) || "#8A8A8A"}"></i>${esc(r.source)}</label></td><td class="num">${n(r.pageviews)}</td><td class="num">${n(r.visitors)}</td></tr>`).join("")}</tbody></table>` : empty("No visits in this range.")}</div>`;
+      paginate(tbl);
+      tbl.querySelectorAll("[data-src]").forEach((c) => (c.onchange = () => { const h = srcHidden(); c.checked ? h.delete(c.dataset.src) : h.add(c.dataset.src); setSrcHidden(h); drawSources(card, d, eb, pages, path, daily); }));
+    }
+    card.querySelectorAll("[data-unhide]").forEach((b) => (b.onclick = () => { const h = srcHidden(); h.delete(b.dataset.unhide); setSrcHidden(h); drawSources(card, d, eb, pages, path, daily); }));
+    $("srcPath").onchange = (e) => { PAGES.engagement._srcPath = e.target.value; card.style.opacity = ".6"; sourcesCard(eb, pages); };
   }
-  function webCard(w, eb, range) {
-    const head = `<div class="card" style="margin-bottom:18px"><h2>Website visits</h2>`;
-    if (!w || !w.connected) return `${head}<p class="hint" style="margin:0">From Vercel Web Analytics. Save a Vercel access token and the project ID under ${can("integrations.view") ? '<a href="#settings" data-goint>Settings → Integrations → Vercel</a>' : "Settings → Integrations → Vercel"} to show page views here.</p></div>`;
-    if (w.error) return `${head}<div class="msg msg-err">Couldn't read Vercel Web Analytics: ${esc(w.error)}</div><p class="hint" style="margin:0">Check the token, project ID and team ID under Settings → Integrations → Vercel.</p></div>`;
-    const pts = w.over_time, inB = (b, p) => { const t = new Date(String(p.key).slice(0, 10) + "T00:00").getTime(); return t >= b.from && t < b.to; };
-    const sum = (k) => eb.map((b) => pts.filter((p) => inB(b, p)).reduce((a, p) => a + (p[k] || 0), 0));
-    const series = [{ name: "Page views", color: "#257de0", values: sum("pageviews") }, { name: "Visitors", color: "#f47230", values: sum("visitors") }];
-    const table = (title, rows, name) => `<div><h3>${title}</h3>${rows.length ? `<table><thead><tr><th>${name}</th><th class="num">Views</th><th class="num">Visitors</th></tr></thead><tbody>${rows.map((r) => `<tr><td>${esc(r.key || "(none)")}</td><td class="num">${r.pageviews.toLocaleString("en-US")}</td><td class="num">${r.visitors.toLocaleString("en-US")}</td></tr>`).join("")}</tbody></table>` : '<p class="muted">Nothing yet.</p>'}</div>`;
-    return `${head}<p class="hint">From Vercel Web Analytics, live site only, ${esc(rangeName(range))}, ${byWhat(eb)}. The totals and tables below cover from the start of the range up to today.</p>
-      <div class="grid tiles" style="margin-bottom:14px">${tile("Page views", w.total.pageviews.toLocaleString("en-US"), "In this range")}${tile("Visitors", w.total.visitors.toLocaleString("en-US"), "Unique, in this range")}
-        ${tile("Top page", w.pages[0] ? w.pages[0].key : "–", w.pages[0] ? `${w.pages[0].pageviews.toLocaleString("en-US")} views` : "")}${tile("Top referrer", w.referrers.find((r) => r.key) ? w.referrers.find((r) => r.key).key : "–", w.referrers.find((r) => r.key) ? `${w.referrers.find((r) => r.key).visitors.toLocaleString("en-US")} visitors` : "")}</div>
-      ${pts.length ? `${legend(series)}<div style="max-width:760px">${lineChart(series, eb.map((b) => b.label), { every: everyOf(eb) })}</div>` : ""}
-      <div class="grid three web-tables">${table("Top pages", w.pages, "Page")}${table("Referrers", w.referrers, "Site")}${table("Countries", w.countries, "Country")}</div></div>`;
-  }
+
 
   const draftBadge = (d) => d.status === "pending" ? '<span class="badge warn">Waiting</span>' : d.status === "published" || d.status === "updated" || d.status === "deleted" ? `<span class="badge good">${esc(d.status.charAt(0).toUpperCase() + d.status.slice(1))}${d.auto ? " (auto)" : ""}</span>` : `<span class="badge">${esc(d.status || "")}</span>`;
 
