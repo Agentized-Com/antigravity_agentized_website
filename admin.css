@@ -827,3 +827,6 @@ html:not([data-theme="dark"]) .btn-ghost { border-color: rgba(21,34,25,.16); }
 svg.brand { width: 1.05em; height: 1.05em; flex: none; vertical-align: -.15em; }
 .nt-type svg.brand { width: 12px; height: 12px; margin-right: 4px; vertical-align: -2px; }
 .tab svg.brand { margin-right: 6px; }
+.tab:has(svg.brand) { display: inline-flex; align-items: center; }
+.tab svg.brand { vertical-align: 0; }
+.tab[data-snet="x"] svg.brand { margin-right: 0; }

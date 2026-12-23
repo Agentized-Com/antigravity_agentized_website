@@ -1381,7 +1381,7 @@
       const all = PAGES.social._cache.d, d = all[net];
       const first = d && d.posts && d.posts.length ? Math.min(...d.posts.map((p) => Date.parse(p.at))) : Date.now();
       const eb = pre || rangeBuckets("all", first);
-      el.innerHTML = `<div class="tabs" role="tablist">${[["instagram", "Instagram"], ["x", "X"]].map(([k, l]) => `<button role="tab" class="tab${k === net ? " on" : ""}" data-snet="${k}">${BRAND[k]}${l}</button>`).join("")}</div>
+      el.innerHTML = `<div class="tabs" role="tablist">${[["instagram", "Instagram"], ["x", "X"]].map(([k, l]) => `<button role="tab" class="tab${k === net ? " on" : ""}" data-snet="${k}"${k === "x" ? ' aria-label="X" title="X"' : ""}>${BRAND[k]}${k === "x" ? "" : l}</button>`).join("")}</div>
         <div class="toolbar" style="margin-bottom:14px">${rangePicker("social", range)}<button type="button" class="btn btn-ghost btn-sm" data-sreload>Refresh</button>${can("social.sync") ? `<button type="button" class="btn btn-ghost btn-sm" data-ssync title="Save new Instagram posts (for the News feed) and today's follower counts now. Runs by itself every 15 minutes.">Check for new posts now</button><span class="hint" id="syncMsg" style="margin:0"></span>` : ""}</div>
         <div id="socialTab">${socialTab(net, d, eb)}</div>`;
       el.querySelectorAll("[data-snet]").forEach((x) => (x.onclick = () => { PAGES.social._net = x.dataset.snet; rerender(); }));
