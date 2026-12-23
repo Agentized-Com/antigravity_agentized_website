@@ -726,3 +726,5 @@ html[data-theme="dark"] .mini-row > i { background: rgba(123, 211, 166, .14); }
 .pivot thead th { position: sticky; top: 0; background: var(--card); z-index: 1; font-weight: 600; }
 .pivot th i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; }
 .pivot td:first-child { max-width: 320px; overflow: hidden; text-overflow: ellipsis; position: sticky; left: 0; background: var(--card); }
+.tool-pick { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 13px; }
+.tool-pick select { min-width: 260px; font-weight: 400; }

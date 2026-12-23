@@ -1005,7 +1005,7 @@
       const cur = d.tools.find((t) => t.name === PAGES.mcp._tool) || d.tools[0];
       const c = d.counts[cur.name] || { total: 0, day: 0, last: null };
       el.innerHTML = `<div class="card" style="margin-bottom:14px"><div class="card-head"><div><h2>Server</h2><p class="hint" style="margin:0">Agents connect at <code>https://www.agentized.com/api/mcp</code>. ${d.tools.filter((t) => t.enabled).length} of ${d.tools.length} tools on.</p></div><button class="btn btn-ghost btn-sm" id="mcpRefresh">Refresh</button></div></div>
-        <div class="tabs" role="tablist">${d.tools.map((t) => `<button role="tab" class="tab${t.name === cur.name ? " on" : ""}" data-tool="${esc(t.name)}"><i class="dot ${t.enabled ? "on" : ""}"></i>${esc(t.name)}<span class="count">${(d.counts[t.name] || {}).day || ""}</span></button>`).join("")}</div>
+        <div class="toolbar" style="margin-bottom:14px"><label class="tool-pick"><span>Tool</span><select class="inline" id="mcpTool" aria-label="Tool">${d.tools.map((t) => { const c = (d.counts[t.name] || {}).day; return `<option value="${esc(t.name)}"${t.name === cur.name ? " selected" : ""}>${esc(t.name)}${t.enabled ? "" : " (off)"}${c ? ` · ${c} today` : ""}</option>`; }).join("")}</select></label></div>
         <div class="card" style="margin-bottom:18px"><div class="card-head"><div><h2><code>${esc(cur.name)}</code></h2></div>
           <label class="switch"><input type="checkbox" id="mcpOn"${cur.enabled ? " checked" : ""}><span></span><b>${cur.enabled ? "On" : "Off"}</b></label></div>
           <p style="margin:0 0 12px;max-width:760px">${esc(cur.description)}</p>
@@ -1019,7 +1019,7 @@
         <div class="card"><div class="card-head"><div><h2>Logs</h2><p class="hint" style="margin:0">The last 100 calls to <code>${esc(cur.name)}</code>. Agent IDs, account keys, files and article text are never logged.</p></div></div><div class="table-wrap" id="mcpLogs"><div class="muted">Loading…</div></div></div>
         ${can("agentkeys.manage") ? '<div class="card" style="margin-top:18px" id="akAll"></div>' : ""}`;
       if ($("akAll")) agentKeysCard($("akAll"), true);
-      el.querySelectorAll("[data-tool]").forEach((b) => (b.onclick = () => { PAGES.mcp._tool = b.dataset.tool; rerender(); }));
+      $("mcpTool").onchange = (e) => { PAGES.mcp._tool = e.target.value; rerender(); };
       if (!can("mcp.toggle")) $("mcpOn").disabled = true;
       if (!can("mcp.revoke")) el.querySelectorAll("[data-rmagent]").forEach((b) => b.remove());
       $("mcpRefresh").onclick = rerender;
