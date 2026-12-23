@@ -3,7 +3,7 @@
 // and the person's role must allow the op (lib/permissions.js OP_PERMS; every op below must be listed there).
 // POSTs must be JSON from this same site (Origin check), and nothing here sends CORS headers.
 import {
-  passwordLogin, passwordSet, passwordStatus, selfSetupBegin, setupPassword, setupSendCode, setupVerifyCode, setupTotpFinish, setupTotpStart, totpConfirm, totpLogin, totpRemove, totpStart, totpStatus,
+  passwordLogin, passwordSet, passwordStatus, selfSetupBegin, setupPassword, setupSendCode, setupVerifyCode, setupTotpFinish, setupTotpStart, setupFinishWithoutKey, totpConfirm, totpLogin, totpRemove, totpStart, totpStatus,
   articleDetails, draftDetails, itemImage, saveItemImage, clearIntegration, lockIntegration, integrations, saveIntegration,
   AdminError, clearCookie, createSetupLink, setupInfo, setupKeyOk, setupOptions, setupVerify, deleteItem, leads, listCollection, passkeyList, passkeyLoginOptions, passkeyLoginVerify,
   passkeyRegisterOptions, passkeyRegisterVerify, passkeyRemove, saveItem, sendCode, sessionCookie, sessionFor, signOut,
@@ -53,6 +53,7 @@ const OPEN = {
   "setup-info": (b, ctx) => setupInfo(b, ctx),
   "setup-options": (b, ctx) => setupOptions(b, ctx),
   "setup-totp-start": (b, ctx) => setupTotpStart(b, ctx),
+  "setup-finish-nokey": (b, ctx) => setupFinishWithoutKey(b, ctx),
   "setup-code": (b, ctx) => setupSendCode(b, ctx),
   "setup-code-verify": (b, ctx) => setupVerifyCode(b, ctx),
   "setup-password": (b, ctx) => setupPassword(b, ctx),
@@ -80,7 +81,7 @@ function myAccess(access) {
 export const GET = {
   me: async (s, ctx, q, access) => ({
     email: s.email, method: s.method, profile: publicPerson(access.person),
-    role: access.role ? { id: access.role.id, name: access.role.name } : null, perms: [...access.perms], passkeys: await passkeyList(s, ctx), authenticator: await totpStatus(s, ctx), password: await passwordStatus(s, ctx), storage: store.backend, table: store.table || null,
+    role: access.role ? { id: access.role.id, name: access.role.name } : null, perms: [...access.perms], passkeys: await passkeyList(s, ctx), authenticator: null, password: await passwordStatus(s, ctx), storage: store.backend, table: store.table || null,
     copy_last: await store.readRecord(COPY_LAST).catch(() => null),
     staging_url: STAGING, live_url: "https://www.agentized.com",
   }),

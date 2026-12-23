@@ -140,7 +140,6 @@
     const ways = [
       opts.password && !pwDone && ["pw", "Use my password", "Then confirm with your passkey."],
       opts.passkey && canPasskey() && ["pk", "Use a passkey", "Windows Hello, Face ID, Touch ID or a security key."],
-      opts.authenticator && ["totp", "Use my authenticator app", "Enter the 6-digit code it shows."],
       ["code", "Email me a code", `Sent to ${signinEmail}.`],
     ].filter(Boolean);
     $("ways").innerHTML = ways.map(([k, t, d]) => `<button type="button" class="way" data-way="${k}"><b>${esc(t)}</b><span>${esc(d)}</span></button>`).join("");
@@ -159,7 +158,6 @@
       opts = await api("start", { email: signinEmail });
       if (opts.password) showPassword();
       else if (opts.passkey && canPasskey()) showPasskey();
-      else if (opts.authenticator) showTotp();
       else if (opts.self_setup) { const { token } = await api("self-setup-begin", { email: signinEmail }); location.hash = `#setup=${token}`; }
       else { step("stepNone"); err("errNone"); }
     } catch (x) { err("errEmail", x.message); } finally { btn.disabled = false; }
@@ -170,7 +168,7 @@
     try {
       const n = await api("password-login", { email: signinEmail, password: $("password").value });
       pwDone = true;
-      if (n.passkey && canPasskey()) showPasskey(); else if (n.authenticator) showTotp(); else await sendCode();
+      if (n.passkey && canPasskey()) showPasskey(); else await sendCode();
     } catch (x) { err("errPassword", x.message); $("password").select(); } finally { btn.disabled = false; }
   });
   $("usePasskey").addEventListener("click", async () => {
@@ -181,7 +179,11 @@
       await api("passkey-login-verify", { challenge_id, response });
       // Signed in with a passkey from another device (the QR code): offer to add one on this device.
       if (response.authenticatorAttachment === "cross-platform") offerDevicePasskey(); else boot();
-    } catch (x) { err("errPasskey", x.name === "NotAllowedError" ? "The passkey prompt was closed or no passkey for this site was found. Try again, or pick Try another way." : x.message); }
+    } catch (x) {
+      if (x.name !== "NotAllowedError") return err("errPasskey", x.message);
+      err("errPasskey", "No passkey on this device yet? Get an emailed code instead. After you sign in, you can add Windows Hello, Face ID or Touch ID here.");
+      if (!$("pkCode")) { $("errPasskey").insertAdjacentHTML("afterend", '<p class="signin-links"><button class="link" id="pkCode" type="button">Email me a code</button></p>'); $("pkCode").onclick = () => sendCode().catch((y) => err("errPasskey", y.message)); }
+    }
   });
   $("formTotp").addEventListener("submit", async (e) => {
     e.preventDefault(); err("errTotp"); const btn = e.submitter; btn.disabled = true;
@@ -251,11 +253,11 @@
     };
     setTimeout(() => $("suPw1").focus(), 50);
   }
-  async function setupKey(token, info, useApp = !canPasskey()) {
-    if (!useApp) {
+  async function setupKey(token, info) {
+    if (canPasskey()) {
       setupScreen(3, "Add a passkey", `<p class="signin-note">Use Windows Hello, Face ID, Touch ID or a security key on this device. After your password, this is how you confirm it's you.</p>
-        <div class="signin-actions split"><button class="pk-link" type="button" id="suApp">Use an authenticator app instead</button><button class="btn btn-primary" type="button" id="suPk">Add passkey</button></div>`);
-      $("suApp").onclick = () => setupKey(token, info, true);
+        <div class="signin-actions split"><button class="pk-link" type="button" id="suApp">Skip: I'll use emailed codes</button><button class="btn btn-primary" type="button" id="suPk">Add passkey</button></div>`);
+      $("suApp").onclick = async () => { try { await api("setup-finish-nokey", { token }); done(); } catch (x) { err("errEnroll", x.message); } };
       const setupOpts = prefetched(() => api("setup-options", { token }));
       $("suPk").onclick = async () => {
         err("errEnroll"); $("suPk").disabled = true;
@@ -269,11 +271,9 @@
       };
       return;
     }
-    setupScreen(3, "Set up your authenticator app", "");
-    let d; try { d = await api("setup-totp-start", { token }); } catch (x) { err("errEnroll", x.message); return; }
-    $("enrollBody").innerHTML = enrollHtml(d, canPasskey() ? `<button class="pk-link" type="button" id="suBack">Use a passkey instead</button>` : "");
-    if ($("suBack")) $("suBack").onclick = () => setupKey(token, info, false);
-    wireEnroll($("enrollBody"), async (code) => { await api("setup-totp-finish", { token, code }); done(); }, (m) => err("errEnroll", m));
+    setupScreen(3, "Finish setup", `<p class="signin-note">This browser can't make passkeys. You'll sign in with your password and an emailed code. To use Windows Hello, Face ID or Touch ID, add a passkey later in My profile from a device that has it.</p>
+      <div class="signin-actions"><button class="btn btn-primary" type="button" id="suDone">Finish</button></div>`);
+    $("suDone").onclick = async () => { try { await api("setup-finish-nokey", { token }); done(); } catch (x) { err("errEnroll", x.message); } };
   }
   function deviceName() {
     const u = navigator.userAgent;
@@ -1208,7 +1208,7 @@
         await renderNewsSettings(body);
       } else {
         await PAGES.account.render(body, rerender);
-        body.insertAdjacentHTML("beforeend", `<div class="card" style="margin-top:16px"><h2>How sign-in works</h2><table><tbody>${row("Who can sign in", "Only @agentized.com addresses")}${row("Sign-in methods", "Passkey, authenticator app, or emailed code (backup)")}${row("Sessions", "12 hours, then sign in again")}${row("New teammates", "One-time setup links, valid 24 hours")}</tbody></table></div>`);
+        body.insertAdjacentHTML("beforeend", `<div class="card" style="margin-top:16px"><h2>How sign-in works</h2><table><tbody>${row("Who can sign in", "Only @agentized.com addresses")}${row("Sign-in methods", "Password, then a passkey (Windows Hello, Face ID, Touch ID), or an emailed code as backup")}${row("Sessions", "12 hours, then sign in again")}${row("New teammates", "One-time setup links, valid 24 hours")}</tbody></table></div>`);
       }
     } },
 
@@ -1392,32 +1392,22 @@
       wireAppearance(el, me.profile, rerender);
     } },
 
-    account: { title: "Sign-in & security", sub: "Your password, authenticator app and passkeys.", async render(el, rerender) {
+    account: { title: "Sign-in & security", sub: "Your password and passkeys (Windows Hello, Face ID, Touch ID).", async render(el, rerender) {
       const me = await api("me"), how = { authenticator: "your authenticator app", passkey: "a passkey", code: "an emailed code" }[me.method] || "a code";
-      const a = me.authenticator;
       const pw = me.password;
       el.innerHTML = `<div class="card" style="margin-bottom:18px"><div class="card-head"><div><h2>Password</h2><p class="hint">${pw ? `Set ${dateLabel(pw.set_at)}${pw.last_used ? `, last used ${dateLabel(pw.last_used)}` : ""}. You type it first when you sign in, then confirm with your passkey (or a code).` : "Not set. Add one to sign in with your password and then your passkey."}</p></div>
         <span style="display:flex;gap:8px">${pw ? '<button class="btn btn-ghost btn-sm" id="pwRm">Remove</button>' : ""}<button class="btn btn-primary btn-sm" id="pwSet">${pw ? "Change" : "Set a password"}</button></span></div></div>
-        <div class="card" style="margin-bottom:18px"><div class="card-head"><div><h2>Authenticator app</h2><p class="hint">Signed in as ${esc(me.email)} with ${how}. ${a ? `Set up ${dateLabel(a.created)}${a.last_used ? `, last used ${dateLabel(a.last_used)}` : ""}. It works on staging and the live site.` : "Not set up yet. Add it so you can sign in with a 6-digit code from Apple Passwords, Google Authenticator or Microsoft Authenticator."}</p></div>
-        <span style="display:flex;gap:8px">${a ? '<button class="btn btn-ghost btn-sm" id="totpRm">Remove</button>' : ""}<button class="btn btn-primary btn-sm" id="totpSet">${a ? "Replace" : "Set up"}</button></span></div></div>
         <div class="card"><div class="card-head"><div><h2>Your passkeys</h2><p class="hint">Signed in as ${esc(me.email)} with ${me.method === "passkey" ? "a passkey" : "an emailed code"}. Passkeys work only on the site where they were added, so staging and the live site each need their own.</p></div>
         ${canPasskey() ? '<button class="btn btn-primary btn-sm" id="addPk">Add a passkey</button>' : ""}</div><div class="msg" id="pkMsg" hidden></div>
         ${me.passkeys.length ? `<table><thead><tr><th>Name</th><th>Added</th><th>Last used</th><th></th></tr></thead><tbody>${me.passkeys.map((p) => `<tr><td>${esc(p.name)} <span class="muted">${p.device === "multiDevice" ? "(synced)" : ""}</span></td><td>${dateLabel(p.created)}</td><td class="muted">${p.last_used ? dateLabel(p.last_used) : "Never"}</td><td class="row-actions"><button class="btn btn-ghost btn-sm" data-rm="${esc(p.id)}">Remove</button></td></tr>`).join("")}</tbody></table>`
         : empty("No passkeys yet. Add one so you can sign in without waiting for a code.")}</div>
         ${can("agentkeys.view") ? '<div class="card" style="margin-top:18px" id="akCard"></div>' : ""}`;
       if ($("akCard")) agentKeysCard($("akCard"), false);
-      $("totpSet").onclick = async () => {
-        let d; try { d = await api("totp-start", {}); } catch (x) { alert(x.message); return; }
-        const bg = modal(`<h2>${a ? "Replace" : "Set up"} your authenticator</h2><div class="msg msg-err" hidden></div>${enrollHtml(d)}<div class="actions"><span></span><button class="btn btn-ghost" data-x>Cancel</button></div>`);
-        bg.querySelector("[data-x]").onclick = () => bg.remove();
-        const box = bg.querySelector(".msg");
-        wireEnroll(bg, async (code) => { await api("totp-confirm", { code }); bg.remove(); rerender(); }, (m) => { box.textContent = m; box.hidden = !m; });
-      };
       const pwForm = (remove) => {
         const bg = modal(`<h2>${remove ? "Remove your password" : pw ? "Change your password" : "Set a password"}</h2><div class="msg msg-err" hidden></div><form>
           <input type="email" autocomplete="username" value="${esc(me.email)}" hidden>
           ${pw ? '<label class="field"><span>Current password</span><input type="password" name="cur" autocomplete="current-password" required></label>' : ""}
-          ${remove ? '<p class="hint">You can still sign in with a passkey, the authenticator app or an emailed code.</p>' : '<label class="field"><span>New password (at least 10 characters)</span><input type="password" name="p1" autocomplete="new-password" minlength="10" required></label><label class="field"><span>Type it again</span><input type="password" name="p2" autocomplete="new-password" required></label>'}
+          ${remove ? '<p class="hint">You can still sign in with a passkey or an emailed code.</p>' : '<label class="field"><span>New password (at least 10 characters)</span><input type="password" name="p1" autocomplete="new-password" minlength="10" required></label><label class="field"><span>Type it again</span><input type="password" name="p2" autocomplete="new-password" required></label>'}
           <div class="actions"><span></span><span style="display:flex;gap:8px"><button type="button" class="btn btn-ghost" data-x>Cancel</button><button class="btn btn-primary">${remove ? "Remove" : "Save"}</button></span></div></form>`);
         const f = bg.querySelector("form"), box = bg.querySelector(".msg");
         addEyes(f); const rulesOk = remove ? () => true : pwChecklist(f.elements.namedItem("p1"), f.elements.namedItem("p2"), me.email);
@@ -1432,7 +1422,6 @@
       };
       $("pwSet").onclick = () => pwForm(false);
       if ($("pwRm")) $("pwRm").onclick = () => pwForm(true);
-      if ($("totpRm")) $("totpRm").onclick = async () => { if (!confirm("Remove your authenticator? You'll need a passkey or an emailed code to sign in.")) return; await api("totp-remove", {}); rerender(); };
       const btn = $("addPk");
       if (btn) regPrefetch = prefetched(() => api("passkey-register-options", {}));
       if (btn) btn.onclick = () => addPasskey().then(rerender).catch((x) => { const m = $("pkMsg"); m.className = "msg msg-err"; m.textContent = x.name === "NotAllowedError" ? "The passkey prompt was closed." : x.message; m.hidden = false; });
@@ -1621,13 +1610,13 @@
       ${people.map((p) => `<tr><td><span class="who">${avatar(p.email, 32)}<span><b>${esc(p.name || p.email.split("@")[0])}</b><span class="muted sub2">${esc(p.email)}</span></span></span></td>
         <td>${esc(p.title)}${p.department ? `<span class="muted sub2">${esc(p.department)}</span>` : ""}</td>
         <td>${touch(p) ? `<select class="inline" data-role="${esc(p.email)}" aria-label="Role">${r.roles.map((x) => `<option value="${esc(x.id)}"${x.id === p.role ? " selected" : ""}>${esc(x.name)}</option>`).join("")}</select>` : `${esc(roleName(p.role))}${manage ? `<span class="muted sub2">${lockNote(p)}</span>` : ""}`}</td>
-        <td class="muted">${[p.password ? "Password" : "", p.passkeys ? `${p.passkeys} passkey${p.passkeys > 1 ? "s" : ""}` : "", p.authenticator ? "Authenticator app" : ""].filter(Boolean).join(" · ") || "Emailed code"}</td>
+        <td class="muted">${[p.password ? "Password" : "", p.passkeys ? `${p.passkeys} passkey${p.passkeys > 1 ? "s" : ""}` : "", ""].filter(Boolean).join(" · ") || "Emailed code"}</td>
         <td class="muted">${p.last_seen ? dateLabel(p.last_seen) : "Not yet"}</td>
         <td>${touch(p) ? `<label class="switch"><input type="checkbox" data-access="${esc(p.email)}"${p.disabled ? "" : " checked"}><span></span>${p.disabled ? "Off" : "On"}</label>` : p.disabled ? '<span class="badge bad">Off</span>' : '<span class="badge good">On</span>'}</td>
         <td class="row-actions"><button class="btn btn-ghost btn-sm" data-prof="${esc(p.email)}">${touch(p) || p.email === MY_EMAIL ? "Edit profile" : "Profile"}</button></td></tr>`).join("")}
       </tbody></table></div></div>`
       + (can("people.invite") ? `<div class="card" style="margin-top:16px"><h2>Set up a teammate</h2>
-        <p class="hint">Makes a one-time link for an @agentized.com address. Opening it lets them set up their authenticator app and signs them in. It works once and expires in 24 hours. Send it to them directly.</p>
+        <p class="hint">Makes a one-time link for an @agentized.com address. Opening it lets them set a password and add a passkey (Windows Hello, Face ID, Touch ID), and signs them in. It works once and expires in 24 hours. Send it to them directly.</p>
         <form id="inviteForm" class="toolbar"><input id="inviteEmail" type="email" placeholder="name@agentized.com" required style="min-width:260px">
           <select id="inviteRole" class="inline" aria-label="Role">${(manage ? r.roles : r.roles.filter((x) => x.id === r.default_role)).map((x) => `<option value="${esc(x.id)}"${x.id === r.default_role ? " selected" : ""}>${esc(x.name)}</option>`).join("")}</select>
           <button class="btn btn-primary btn-sm">Make setup link</button></form><div class="msg" id="inviteMsg" hidden></div></div>` : "");
@@ -2074,7 +2063,7 @@
       drawMe(me);
       applyLook(me.profile);
       route();
-      if (!me.authenticator && !me.passkeys.length && !sessionStorage.getItem("totpAsked")) { sessionStorage.setItem("totpAsked", "1"); location.hash = "#account"; }
+      if (!me.passkeys.length && canPasskey() && !sessionStorage.getItem("totpAsked")) { sessionStorage.setItem("totpAsked", "1"); location.hash = "#account"; }
     } catch (x) { showSignin(); }
   }
   const setupToken = (location.hash.match(/^#setup=([A-Za-z0-9_-]+)$/) || [])[1];

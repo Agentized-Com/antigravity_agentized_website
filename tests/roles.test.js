@@ -301,17 +301,18 @@ test("setup goes emailed code -> password -> key, and a password never signs in 
   assert.deepEqual(await A.setupInfo({ token }, ctx), { email: "newhire@agentized.com", verified: false, password: false, min_password: 10 });
   // Out of order is refused.
   await assert.rejects(A.setupPassword({ token, password: "a-long-enough-pass" }, ctx), /emailed code first/);
-  await assert.rejects(A.setupTotpStart({ token }, ctx), /emailed code first/);
+  await assert.rejects(A.setupFinishWithoutKey({ token }, ctx), /emailed code first/);
   await A.setupSendCode({ token }, ctx);
   const code = sent.at(-1).subject.match(/(\d{6})$/)[1];
   await assert.rejects(A.setupVerifyCode({ token, code: code === "000000" ? "111111" : "000000" }, ctx), /Wrong code/);
   await A.setupVerifyCode({ token, code }, ctx);
-  await assert.rejects(A.setupTotpStart({ token }, ctx), /password first/);
+  await assert.rejects(A.setupFinishWithoutKey({ token }, ctx), /password first/);
   await assert.rejects(A.setupPassword({ token, password: "short" }, ctx), /at least 10/);
   await assert.rejects(A.setupPassword({ token, password: "newhire-secret-1" }, ctx), /email name/);
   await A.setupPassword({ token, password: "blue-harbor-lantern" }, ctx);
   assert.deepEqual(await A.setupInfo({ token }, ctx), { email: "newhire@agentized.com", verified: true, password: true, min_password: 10 });
-  assert.ok((await A.setupTotpStart({ token }, ctx)).secret, "key setup opens after the code and password");
+  await assert.rejects(A.setupTotpStart({ token }, ctx), /no longer used/);
+  assert.ok(await A.setupFinishWithoutKey({ token }, ctx), "finishing opens after the code and password");
   // The account record keeps only a salted hash.
   const user = await store.readRecord(`admin/users/${sha("newhire@agentized.com")}.json`);
   assert.equal(user.password.algo, "scrypt"); assert.ok(!JSON.stringify(user).includes("blue-harbor-lantern"));
