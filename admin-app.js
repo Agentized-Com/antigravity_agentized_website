@@ -1212,7 +1212,7 @@
       }
     } },
 
-    engagement: { title: "Engagement", sub: "Who signs up, takes the quiz and fills in forms on the site.", async render(el, rerender) {
+    engagement: { title: "Engagement", sub: "Who signs up, takes the quiz and fills in forms on the site.", wide: true, async render(el, rerender) {
       // One date range for the whole page (the same choices as every chart). Fetch enough days back, then keep only the range.
       const range = getRange("engagement"), tab = PAGES.engagement._tab || "site", pre = range === "all" ? null : rangeBuckets(range);
       const days = pre ? Math.min(3650, Math.ceil((Date.now() - pre[0].from) / 864e5) + 1) : 3650, raw = await api(`engagement?days=${days}${pre ? `&until=${pre[pre.length - 1].k.length === 10 ? pre[pre.length - 1].k : new Date(pre[pre.length - 1].to - 864e5).toISOString().slice(0, 10)}` : ""}`);
@@ -1243,7 +1243,7 @@
       const t = (iso) => `${dateLabel(iso)} <span class="muted">${new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</span>`;
       el.innerHTML = `<div class="tabs" role="tablist">${[["site", "Frontend engagement"], ["web", "Site analytics"]].map(([k, l]) => `<button role="tab" class="tab${k === tab ? " on" : ""}" data-etab="${k}">${l}</button>`).join("")}</div>
         <div class="toolbar" style="margin-bottom:14px">${rangePicker("engagement", range)}</div>
-        ${tab === "web" ? siteTab(d.web, d.track, eb, range) : `<div class="grid tiles">${tile("Newsletter signups", d.newsletter.length, "Emails typed into Subscribe")}${tile("Quiz started", d.quiz.length, `${gave.length} gave an email (${pct(gave.length, d.quiz.length)})`)}
+        ${tab === "web" ? `<div id="siteTab">${siteTab(d.web, d.track, eb, range)}</div>` : `<div class="grid tiles">${tile("Newsletter signups", d.newsletter.length, "Emails typed into Subscribe")}${tile("Quiz started", d.quiz.length, `${gave.length} gave an email (${pct(gave.length, d.quiz.length)})`)}
           ${tile("Quiz finished", done.length, `${pct(done.length, d.quiz.length)} of those who started`)}${tile("Forms & readiness requests", forms, `${d.forms.length} forms, ${d.readiness.length} readiness`)}</div>
         <div class="card" style="margin-bottom:18px"><h2>Over time</h2><p class="hint">${esc(rangeName(range))}, ${byWhat(eb)}.</p>${legend(series)}<div style="max-width:760px">${lineChart(series, eb.map((x) => x.label), { every: everyOf(eb) })}</div></div>
         <div class="card" style="margin-bottom:18px"><h2>Recent engagement</h2><p class="hint">Everything visitors did in the range above, newest first. Quiz takers who didn't give an email show as anonymous.</p><div class="table-wrap">${feed.length ? `<table><thead><tr><th>When</th><th>What</th><th>Who</th><th>Detail</th></tr></thead><tbody>
@@ -1254,7 +1254,17 @@
           ${d.quiz.map((s) => `<tr><td style="white-space:nowrap">${t(s.started)}</td><td>${s.completed === "Yes" ? '<span class="badge good">Finished</span>' : esc(s.last_step || "")}</td><td>${who(s.email, s.name)}</td><td>${esc(s.rung || "")}</td><td>${s.booked === "Yes" ? "Yes" : ""}</td></tr>`).join("")}</tbody></table>` : empty("No quiz sessions in this range.")}</div></div></div>`}`;
       const gi = el.querySelector("[data-goint]"); if (gi) gi.onclick = () => sessionStorage.setItem("stab", "integrations");
       el.querySelectorAll("[data-etab]").forEach((x) => (x.onclick = () => { PAGES.engagement._tab = x.dataset.etab; rerender(); }));
-      if (tab === "web" && $("srcCard")) sourcesCard(eb, (d.web && d.web.pages) || []);
+      if (tab === "web") {
+        const pages = (d.web && d.web.pages) || [];
+        const draw = () => { $("siteTab").innerHTML = siteTab(d.web, d.track, eb, range); paginate($("siteTab")); if ($("srcCard")) sourcesCard(eb, pages); };
+        if ($("srcCard")) sourcesCard(eb, pages);
+        // Click a small graph to make it the big one; the breakdowns underneath switch to match it.
+        $("siteTab").addEventListener("click", (e) => {
+          const g = e.target.closest(".sg[data-sg]");
+          if (!g || g.classList.contains("big") || e.target.closest("select, a, button, input, label")) return;
+          PAGES.engagement._siteBig = g.dataset.sg; draw();
+        });
+      }
     } },
 
     social: { title: "Social media", sub: "Instagram and X engagement and post conversion.", async render(el) {
@@ -1548,30 +1558,46 @@
     }
     const clicks = t ? perBucket(t.clicks_per_day) : [], bots = t ? perBucket(t.bots_per_day) : [];
     const act = [{ name: "Button & link clicks", color: "#00b894", values: clicks }, { name: "AI crawler page fetches", color: "#6a4ce2", values: bots }];
-    const graphs = `<div class="site-graphs">
-        <div class="card"><h2>Website visits</h2>${visits}</div>
-        ${can("engagement.sources") ? '<div class="card src-wide" id="srcCard"><h2>Where visits come from</h2><p class="muted">Loading…</p></div>' : ""}
-        <div class="card"><h2>Clicks and AI crawlers</h2><p class="hint">${n(clicks.reduce((a, v) => a + v, 0))} clicks and ${n(bots.reduce((a, v) => a + v, 0))} AI crawler fetches, ${byWhat(eb)}.</p>${legend(act)}${lineChart(act, labels, { every })}</div></div>`;
-    // Breakdowns
+    const sumOf = (a) => a.reduce((x, v) => x + v, 0);
+    // One big graph on the left, the other two small on the right (click a small one to swap it in).
+    const order = ["visits", ...(can("engagement.sources") ? ["sources"] : []), "activity"];
+    const big = order.includes(PAGES.engagement._siteBig) ? PAGES.engagement._siteBig : "visits";
+    const h = (k) => (k === big ? 240 : 130);
+    const panel = {
+      visits: (k) => `<div class="card sg${k === big ? " big" : " small"}" data-sg="visits"><h2>Website visits</h2>${ok
+        ? (() => { const sum = (f) => eb.map((b) => w.over_time.filter((p) => dayIn(p.key, b)).reduce((a, p) => a + (p[f] || 0), 0));
+            const series = [{ name: "Page views", color: "#257de0", values: sum("pageviews") }, { name: "Visitors", color: "#f47230", values: sum("visitors") }];
+            return `<p class="hint">${n(w.total.pageviews)} page views from ${n(w.total.visitors)} visitors${k === big ? `, ${byWhat(eb)}. Live site only.` : ""}</p>${k === big ? legend(series) : ""}${lineChart(series, labels, { every, height: h(k) })}`; })()
+        : visits}</div>`,
+      sources: (k) => `<div class="card sg${k === big ? " big" : " small"}" data-sg="sources" id="srcCard"><h2>Where visits come from</h2><p class="muted">Loading…</p></div>`,
+      activity: (k) => `<div class="card sg${k === big ? " big" : " small"}" data-sg="activity"><h2>Clicks and AI crawlers</h2><p class="hint">${n(sumOf(clicks))} clicks and ${n(sumOf(bots))} AI crawler fetches${k === big ? `, ${byWhat(eb)}.` : ""}</p>${k === big ? legend(act) : ""}${lineChart(act, labels, { every, height: h(k) })}</div>`,
+    };
+    const graphs = `<div class="sg-grid${order.length === 1 ? " one" : ""}">${panel[big](big)}<div class="sg-small">${order.filter((k) => k !== big).map((k) => panel[k](k)).join("")}</div></div>`;
+    // The breakdowns that go with the big graph
     const bd = (title, count, body, id = "") => `<details class="card bd"${id ? ` id="${id}"` : ""}><summary><b>${esc(title)}</b><span class="bd-n">${esc(count)}</span></summary><div class="bd-body">${body}</div></details>`;
-    const tbl = (head, rows) => rows.length ? `<div class="table-wrap"><table data-page-size="15"><thead><tr>${head.map((h, i) => `<th${i >= head.length - (head.numCols || 0) ? ' class="num"' : ""}>${h}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>` : empty("Nothing in this range yet.");
+    const tbl = (head, rows) => rows.length ? `<div class="table-wrap"><table data-page-size="15"><thead><tr>${head.map((x, i) => `<th${i >= head.length - (head.numCols || 0) ? ' class="num"' : ""}>${x}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>` : empty("Nothing in this range yet.");
     const numHead = (cols, k) => Object.assign(cols, { numCols: k });
     const vrows = (list) => list.map((r) => `<tr><td>${esc(r.key || "(none)")}</td><td class="num">${n(r.pageviews)}</td><td class="num">${n(r.visitors)}</td></tr>`);
     const when = (iso) => `${dateLabel(iso)} <span class="muted">${new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</span>`;
-    const parts = [
-      ok && bd("Top pages", `${w.pages.length} pages`, tbl(numHead(["Page", "Views", "Visitors"], 2), vrows(w.pages))),
-      can("engagement.sources") && bd("Sources per page", "Loading…", '<p class="muted">Loading…</p>', "srcTable"),
-      ok && bd("Referrers", `${w.referrers.length} sites`, tbl(numHead(["Site", "Views", "Visitors"], 2), vrows(w.referrers))),
-      ok && bd("Countries", `${w.countries.length} countries`, tbl(numHead(["Country", "Views", "Visitors"], 2), vrows(w.countries))),
-      t && bd("Button and link clicks", `${n(clicks.reduce((a, v) => a + v, 0))} clicks`, tbl(numHead(["Page", "Button or link", "Goes to", "Clicks"], 1),
-        t.clicks.map((c) => `<tr><td>${esc(c.page)}</td><td><b>${esc(c.label || "(no text)")}</b></td><td class="muted">${esc(c.href)}</td><td class="num">${n(c.count)}</td></tr>`))),
-      t && bd("AI services reading the site", `${t.bots.length} services`, `<p class="hint">Spotted by the name each crawler sends. A visitor could fake one, so treat these as close, not exact.</p>` + tbl(numHead(["Service", "Company", "Fetches"], 1),
-        t.bots.map((b) => `<tr><td><b>${esc(b.bot)}</b></td><td class="muted">${esc(b.company)}</td><td class="num">${n(b.count)}</td></tr>`))),
-      t && bd("Pages AI reads most", `${t.bot_pages.length} rows`, tbl(numHead(["Page", "Service", "Fetches"], 1), t.bot_pages.map((p) => `<tr><td>${esc(p.page)}</td><td>${esc(p.bot)}</td><td class="num">${n(p.count)}</td></tr>`))),
-      t && bd("Latest AI fetches", `${t.bot_recent.length} latest`, tbl(numHead(["When", "Service", "Page"], 0), t.bot_recent.map((r) => `<tr><td style="white-space:nowrap">${when(r.at)}</td><td>${esc(r.bot)}</td><td>${esc(r.page)}</td></tr>`))),
-      bd("Not tracked yet", `${WEBSITE_TODO_ITEMS.length} item${WEBSITE_TODO_ITEMS.length === 1 ? "" : "s"}`, notConnected(WEBSITE_TODO_ITEMS)),
-    ].filter(Boolean);
-    return `${graphs}<h2 class="bd-title">Breakdowns</h2><div class="bd-list">${parts.join("")}</div>`;
+    const parts = {
+      visits: ok ? [
+        bd("Top pages", `${w.pages.length} pages`, tbl(numHead(["Page", "Views", "Visitors"], 2), vrows(w.pages))),
+        bd("Referrers", `${w.referrers.length} sites`, tbl(numHead(["Site", "Views", "Visitors"], 2), vrows(w.referrers))),
+        bd("Countries", `${w.countries.length} countries`, tbl(numHead(["Country", "Views", "Visitors"], 2), vrows(w.countries))),
+      ] : [],
+      sources: [bd("Sources per page", "Loading…", '<p class="muted">Loading…</p>', "srcTable")],
+      activity: t ? [
+        bd("Button and link clicks", `${n(sumOf(clicks))} clicks`, tbl(numHead(["Page", "Button or link", "Goes to", "Clicks"], 1),
+          t.clicks.map((c) => `<tr><td>${esc(c.page)}</td><td><b>${esc(c.label || "(no text)")}</b></td><td class="muted">${esc(c.href)}</td><td class="num">${n(c.count)}</td></tr>`))),
+        bd("AI services reading the site", `${t.bots.length} services`, `<p class="hint">Spotted by the name each crawler sends. A visitor could fake one, so treat these as close, not exact.</p>` + tbl(numHead(["Service", "Company", "Fetches"], 1),
+          t.bots.map((b) => `<tr><td><b>${esc(b.bot)}</b></td><td class="muted">${esc(b.company)}</td><td class="num">${n(b.count)}</td></tr>`))),
+        bd("Pages AI reads most", `${t.bot_pages.length} rows`, tbl(numHead(["Page", "Service", "Fetches"], 1), t.bot_pages.map((p) => `<tr><td>${esc(p.page)}</td><td>${esc(p.bot)}</td><td class="num">${n(p.count)}</td></tr>`))),
+        bd("Latest AI fetches", `${t.bot_recent.length} latest`, tbl(numHead(["When", "Service", "Page"], 0), t.bot_recent.map((r) => `<tr><td style="white-space:nowrap">${when(r.at)}</td><td>${esc(r.bot)}</td><td>${esc(r.page)}</td></tr>`))),
+        bd("Not tracked yet", `${WEBSITE_TODO_ITEMS.length} item${WEBSITE_TODO_ITEMS.length === 1 ? "" : "s"}`, notConnected(WEBSITE_TODO_ITEMS)),
+      ] : [],
+    }[big];
+    const title = { visits: "Website visits", sources: "Where visits come from", activity: "Clicks and AI crawlers" }[big];
+    return `${graphs}<h2 class="bd-title">Breakdowns: ${title}</h2><div class="bd-list">${parts.length ? parts.join("") : empty("Nothing to break down yet.")}</div>`;
   }
   // Engagement → Site analytics: which sites sent visitors, per page, and their volume over time (stacked).
   // Colours follow the source (Google is always blue, and so on), never its rank.
@@ -1607,9 +1633,12 @@
     const ymd = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
     const daily = byWhat(eb) === "by day", path = PAGES.engagement._srcPath || "";
     const days = Math.max(1, Math.ceil((eb[eb.length - 1].to - eb[0].from) / 864e5));
-    let d;
-    try { d = await api(`web-sources?days=${days}&until=${ymd(eb[eb.length - 1].to - 1)}&step=${daily ? "day" : "month"}${path ? `&path=${encodeURIComponent(path)}` : ""}`); }
-    catch (e) { d = { connected: true, error: e.message }; }
+    const url = `web-sources?days=${days}&until=${ymd(eb[eb.length - 1].to - 1)}&step=${daily ? "day" : "month"}${path ? `&path=${encodeURIComponent(path)}` : ""}`;
+    let d = PAGES.engagement._srcCache && PAGES.engagement._srcCache.url === url ? PAGES.engagement._srcCache.d : null;
+    if (!d) {
+      try { d = await api(url); } catch (e) { d = { connected: true, error: e.message }; }
+      if (!d.error) PAGES.engagement._srcCache = { url, d };
+    }
     if (!$("srcCard")) return;
     card.style.opacity = "";
     const head = `<h2>Where visits come from</h2>`;
@@ -1634,10 +1663,15 @@
     }
     const pageOpts = [...new Set([path, ...pages.map((p) => p.key), ...d.by_page.map((r) => r.page)].filter((p) => p && p !== "Others" && p !== "Other pages"))];
     const hiddenList = [...hidden].filter((k) => all.has(k));
+    if (card.classList.contains("small")) {
+      const total = series.reduce((a, x) => a + x.values.reduce((b, v) => b + v, 0), 0);
+      card.innerHTML = `${head}<p class="hint">${n(total)} page views${path ? ` to ${esc(path)}` : ""}, top source ${esc(top[0] || "–")}</p>${series.length ? stackChart(series, eb.map((b) => b.label), { every: everyOf(eb), height: 130 }) : ""}`;
+      return;
+    }
     card.innerHTML = `<div class="card-head"><div>${head}<p class="hint" style="margin:0">Page views by the site that sent the visitor (its referrer), ${byWhat(eb)}. "Direct or unknown" means typed in, bookmarked, or the site didn't say. Untick a source under Sources per page to leave it out.</p></div>
         <select class="inline" id="srcPath" aria-label="Page"><option value="">All pages</option>${pageOpts.map((p) => `<option value="${esc(p)}"${p === path ? " selected" : ""}>${esc(p)}</option>`).join("")}</select></div>
       ${hiddenList.length ? `<p class="src-hidden">Left out: ${hiddenList.map((k) => `<button type="button" class="chip" data-unhide="${esc(k)}">${esc(k)} <span aria-hidden="true">×</span></button>`).join("")}</p>` : ""}
-      ${series.length ? `${legend(series)}<div class="src-chart">${stackChart(series, eb.map((b) => b.label), { every: everyOf(eb) })}</div>` : empty(hiddenList.length ? "Every source is left out." : "No visits in this range.")}`;
+      ${series.length ? `${legend(series)}${stackChart(series, eb.map((b) => b.label), { every: everyOf(eb), height: 240 })}` : empty(hiddenList.length ? "Every source is left out." : "No visits in this range.")}`;
     const rows = d.by_page.slice(0, 60), tbl = $("srcTable");
     if (tbl) {
       tbl.querySelector("summary b").textContent = path ? `Sources for ${path}` : "Sources per page";

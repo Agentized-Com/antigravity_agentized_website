@@ -661,10 +661,16 @@ html[data-theme="dark"] .hbar-track i { background: #7BD3A6; }
 .src-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
 
 /* Engagement → Site analytics: graphs, then one dropdown per breakdown */
-.site-graphs { display: grid; gap: 16px; margin-bottom: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
-.site-graphs > .src-wide { grid-column: 1 / -1; order: 3; }
-.src-chart { max-width: 900px; }
-@media (max-width: 900px) { .site-graphs { grid-template-columns: minmax(0, 1fr); } }
+/* Site analytics: one big graph, two small ones that swap in on click (like the goal panels on the Sarafyan overview) */
+.sg-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; align-items: stretch; margin-bottom: 8px; }
+.sg-grid.one { grid-template-columns: minmax(0, 1fr); }
+.sg-small { display: flex; flex-direction: column; gap: 16px; }
+.sg-grid .sg { margin: 0; }
+.sg.small { cursor: pointer; transition: border-color .15s, box-shadow .15s; flex: 1; }
+.sg.small:hover { border-color: var(--green); box-shadow: 0 0 0 1px var(--green); }
+.sg.small h2 { font-size: 15px; }
+.sg.small .hint { margin-bottom: 4px; }
+@media (max-width: 1000px) { .sg-grid { grid-template-columns: minmax(0, 1fr); } }
 .src-hidden { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 10px 0 0; font-size: 13px; color: var(--faint); }
 .chip { border: 1px solid var(--line-2); background: var(--card); border-radius: 999px; padding: 2px 10px; font-size: 12.5px; cursor: pointer; color: var(--ink); }
 .chip:hover { background: var(--hover); }
