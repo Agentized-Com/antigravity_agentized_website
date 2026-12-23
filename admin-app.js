@@ -1243,7 +1243,8 @@
       const t = (iso) => `${dateLabel(iso)} <span class="muted">${new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</span>`;
       el.innerHTML = `<div class="tabs" role="tablist">${[["site", "Frontend engagement"], ["web", "Site analytics"]].map(([k, l]) => `<button role="tab" class="tab${k === tab ? " on" : ""}" data-etab="${k}">${l}</button>`).join("")}</div>
         <div class="toolbar" style="margin-bottom:14px">${rangePicker("engagement", range)}</div>
-        ${tab === "web" ? webCard(d.web, eb, range) : `<div class="grid tiles">${tile("Newsletter signups", d.newsletter.length, "Emails typed into Subscribe")}${tile("Quiz started", d.quiz.length, `${gave.length} gave an email (${pct(gave.length, d.quiz.length)})`)}
+        ${tab === "web" ? webCard(d.web, eb, range) + (can("engagement.sources") ? '<div class="card" style="margin-bottom:18px" id="srcCard"><h2>Where visits come from</h2><p class="muted">Loading…</p></div>' : "")
+          + `<h2 style="margin:26px 0 10px">Website & AI visitors</h2>${trackCards(d.track, rangeName(range))}${notConnected(WEBSITE_TODO_ITEMS)}` : `<div class="grid tiles">${tile("Newsletter signups", d.newsletter.length, "Emails typed into Subscribe")}${tile("Quiz started", d.quiz.length, `${gave.length} gave an email (${pct(gave.length, d.quiz.length)})`)}
           ${tile("Quiz finished", done.length, `${pct(done.length, d.quiz.length)} of those who started`)}${tile("Forms & readiness requests", forms, `${d.forms.length} forms, ${d.readiness.length} readiness`)}</div>
         <div class="card" style="margin-bottom:18px"><h2>Over time</h2><p class="hint">${esc(rangeName(range))}, ${byWhat(eb)}.</p>${legend(series)}<div style="max-width:760px">${lineChart(series, eb.map((x) => x.label), { every: everyOf(eb) })}</div></div>
         <div class="card" style="margin-bottom:18px"><h2>Recent engagement</h2><p class="hint">Everything visitors did in the range above, newest first. Quiz takers who didn't give an email show as anonymous.</p><div class="table-wrap">${feed.length ? `<table><thead><tr><th>When</th><th>What</th><th>Who</th><th>Detail</th></tr></thead><tbody>
@@ -1251,10 +1252,10 @@
         <div class="grid two"><div class="card"><h2>Quiz funnel</h2><p class="hint">How many quiz sessions reached each step.</p><div class="table-wrap"><table><thead><tr><th>Step</th><th class="num">Sessions</th><th class="num">Of starts</th></tr></thead><tbody>
           ${d.funnel.map((f) => `<tr><td>${esc(STEP[f.step] || f.step)}</td><td class="num">${f.reached}</td><td class="num">${pct(f.reached, starts)}</td></tr>`).join("")}</tbody></table></div></div>
         <div class="card"><h2>Quiz sessions</h2><p class="hint">One row per visitor session.</p><div class="table-wrap">${d.quiz.length ? `<table><thead><tr><th>Started</th><th>Got to</th><th>Who</th><th>Rung</th><th>Booked</th></tr></thead><tbody>
-          ${d.quiz.map((s) => `<tr><td style="white-space:nowrap">${t(s.started)}</td><td>${s.completed === "Yes" ? '<span class="badge good">Finished</span>' : esc(s.last_step || "")}</td><td>${who(s.email, s.name)}</td><td>${esc(s.rung || "")}</td><td>${s.booked === "Yes" ? "Yes" : ""}</td></tr>`).join("")}</tbody></table>` : empty("No quiz sessions in this range.")}</div></div></div>
-        <h2 style="margin:26px 0 10px">Website & AI visitors</h2>${trackCards(d.track, rangeName(range))}${notConnected(WEBSITE_TODO_ITEMS)}`}`;
+          ${d.quiz.map((s) => `<tr><td style="white-space:nowrap">${t(s.started)}</td><td>${s.completed === "Yes" ? '<span class="badge good">Finished</span>' : esc(s.last_step || "")}</td><td>${who(s.email, s.name)}</td><td>${esc(s.rung || "")}</td><td>${s.booked === "Yes" ? "Yes" : ""}</td></tr>`).join("")}</tbody></table>` : empty("No quiz sessions in this range.")}</div></div></div>`}`;
       const gi = el.querySelector("[data-goint]"); if (gi) gi.onclick = () => sessionStorage.setItem("stab", "integrations");
       el.querySelectorAll("[data-etab]").forEach((x) => (x.onclick = () => { PAGES.engagement._tab = x.dataset.etab; rerender(); }));
+      if (tab === "web" && $("srcCard")) sourcesCard(eb, (d.web && d.web.pages) || []);
     } },
 
     social: { title: "Social media", sub: "Instagram and X engagement and post conversion.", async render(el) {
@@ -1545,6 +1546,66 @@
       <div class="card" style="margin-bottom:18px"><h2>Custom rules</h2><p class="hint">Your own rules, in the order Vercel runs them. Change them in ${vlink}.</p><div class="table-wrap">${rules}</div></div>
       <div class="grid two"><div class="card"><h2>Managed rulesets</h2><div class="table-wrap">${managed}</div></div><div class="card"><h2>IP rules</h2><div class="table-wrap">${ips}</div></div></div>
       <p class="hint" style="margin-top:14px">Read live from Vercel${f.deployment_protection ? `. Preview deployments need a Vercel sign-in (${esc(f.deployment_protection.replace(/_/g, " "))})` : ""}.</p>`;
+  }
+  // Engagement → Site analytics: which sites sent visitors, per page, and their volume over time (stacked).
+  // Colours follow the source (Google is always blue, and so on), never its rank.
+  const SOURCE_COLOR = { "Direct or unknown": "#6a4ce2", Google: "#257de0", ChatGPT: "#00b894", Perplexity: "#f2a600", LinkedIn: "#f47230", Bing: "#ee7fac", X: "#008a17", Claude: "#ec4647" };
+  const SPARE_COLORS = ["#0f8b8d", "#8c5a2b", "#b04fbf", "#5b6b00", "#c2185b", "#455a64"];
+  function stackChart(series, labels, { fmt = (v) => v.toLocaleString("en-US"), height = 220, every = 1 } = {}) {
+    const W = 560, H = height, L = 46, B = 22, T = 16, R = 8, n = labels.length;
+    const totals = labels.map((_, i) => series.reduce((a, s) => a + (s.values[i] || 0), 0));
+    const ax = axisTicks(Math.max(0, ...totals), true), nice = ax.top || 1;
+    const step = (W - L - R) / n, x = (i) => L + i * step + step / 2, y = (v) => T + (H - T - B) * (1 - v / nice);
+    let svg = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img">`;
+    for (let i = 0; i <= ax.n; i++) { const gy = T + (H - T - B) * (1 - i / ax.n); svg += `<line class="grid-line" x1="${L}" x2="${W - R}" y1="${gy}" y2="${gy}"/><text x="${L - 6}" y="${gy + 4}" text-anchor="end">${esc(fmt(ax.step * i))}</text>`; }
+    labels.forEach((lab, i) => { if (i % every === 0) svg += `<text x="${x(i)}" y="${H - 6}" text-anchor="middle">${esc(lab)}</text>`; });
+    const base = labels.map(() => 0);
+    for (const s of series) {
+      const top = s.values.map((v, i) => base[i] + (v || 0));
+      const pts = n === 1 ? [[x(0) - step / 3, 0], [x(0) + step / 3, 0]] : labels.map((_, i) => [x(i), i]);
+      const up = pts.map(([px, i]) => `${px},${y(top[i] ?? top[0])}`), down = pts.slice().reverse().map(([px, i]) => `${px},${y(base[i] ?? base[0])}`);
+      svg += `<polygon points="${up.concat(down).join(" ")}" fill="${s.color}" fill-opacity=".82" stroke="var(--card, #fff)" stroke-width="1"/>`;
+      top.forEach((v, i) => (base[i] = v));
+    }
+    labels.forEach((lab, i) => {
+      const t = `${lab} · ${fmt(totals[i])} visits · ` + series.filter((s) => s.values[i]).map((s) => `${s.name}: ${fmt(s.values[i])}`).join(" · ");
+      svg += `<g class="col"><line class="cross" x1="${x(i)}" x2="${x(i)}" y1="${T}" y2="${H - B}"/><rect x="${L + i * step}" y="${T}" width="${step}" height="${H - T - B}" fill="transparent" data-tip="${esc(t)}"/></g>`;
+    });
+    return svg + "</svg>";
+  }
+  async function sourcesCard(eb, pages) {
+    const card = $("srcCard"); if (!card) return;
+    const ymd = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+    const daily = byWhat(eb) === "by day", path = PAGES.engagement._srcPath || "";
+    const days = Math.max(1, Math.ceil((eb[eb.length - 1].to - eb[0].from) / 864e5));
+    let d;
+    try { d = await api(`web-sources?days=${days}&until=${ymd(eb[eb.length - 1].to - 1)}&step=${daily ? "day" : "month"}${path ? `&path=${encodeURIComponent(path)}` : ""}`); }
+    catch (e) { d = { connected: true, error: e.message }; }
+    if (!$("srcCard")) return;
+    const head = `<h2>Where visits come from</h2>`;
+    if (!d.connected) { card.innerHTML = `${head}<p class="hint" style="margin:0">Needs Vercel Web Analytics (Settings → Integrations → Vercel).</p>`; return; }
+    if (d.error) { card.innerHTML = `${head}<div class="msg msg-err">Couldn't read Vercel Web Analytics: ${esc(d.error)}</div>`; return; }
+    // The 6 biggest sources get their own band; the rest are added up as "Everything else".
+    const totals = new Map(); d.over_time.forEach((r) => totals.set(r.source, (totals.get(r.source) || 0) + r.pageviews));
+    const top = [...totals.entries()].sort((a, b) => b[1] - a[1]).map(([k]) => k).slice(0, 6);
+    let spare = 0; const colorOf = (name) => SOURCE_COLOR[name] || SPARE_COLORS[spare++ % SPARE_COLORS.length];
+    const bandOf = (src) => (top.includes(src) ? src : "Everything else");
+    const names = [...top, ...(totals.size > top.length ? ["Everything else"] : [])];
+    const series = names.map((name) => ({ name, color: name === "Everything else" ? "#8A8A8A" : colorOf(name), values: eb.map(() => 0) }));
+    for (const r of d.over_time) {
+      const k = String(r.at).slice(0, daily ? 10 : 7), i = eb.findIndex((b) => b.k === k);
+      if (i >= 0) series.find((s) => s.name === bandOf(r.source)).values[i] += r.pageviews;
+    }
+    const pageOpts = [...new Set([path, ...pages.map((p) => p.key), ...d.by_page.map((r) => r.page)].filter((p) => p && p !== "Others" && p !== "Other pages"))];
+    const rows = d.by_page.slice(0, 60), n = (v) => v.toLocaleString("en-US");
+    card.innerHTML = `<div class="card-head"><div>${head}<p class="hint" style="margin:0">Page views by the site that sent the visitor (its referrer), ${byWhat(eb)}. "Direct or unknown" means typed in, bookmarked, or the site didn't say. Live site only.</p></div>
+        <select class="inline" id="srcPath" aria-label="Page"><option value="">All pages</option>${pageOpts.map((p) => `<option value="${esc(p)}"${p === path ? " selected" : ""}>${esc(p)}</option>`).join("")}</select></div>
+      ${series.length ? `${legend(series)}<div style="max-width:760px">${stackChart(series, eb.map((b) => b.label), { every: everyOf(eb) })}</div>` : empty("No visits in this range.")}
+      <h3 style="margin-top:18px">${path ? `Sources for ${esc(path)}` : "Sources per page"}</h3>
+      <div class="table-wrap">${rows.length ? `<table data-page-size="15"><thead><tr><th>Page</th><th>Source</th><th class="num">Views</th><th class="num">Visitors</th></tr></thead><tbody>
+        ${rows.map((r) => `<tr><td>${esc(r.page)}</td><td><i class="src-dot" style="background:${(series.find((x) => x.name === r.source) || {}).color || SOURCE_COLOR[r.source] || "#8A8A8A"}"></i>${esc(r.source)}</td><td class="num">${n(r.pageviews)}</td><td class="num">${n(r.visitors)}</td></tr>`).join("")}</tbody></table>` : empty("No visits in this range.")}</div>`;
+    $("srcPath").onchange = (e) => { PAGES.engagement._srcPath = e.target.value; card.querySelector(".table-wrap").style.opacity = ".5"; sourcesCard(eb, pages); };
+    if (typeof paginate === "function") paginate(card);
   }
   function webCard(w, eb, range) {
     const head = `<div class="card" style="margin-bottom:18px"><h2>Website visits</h2>`;
