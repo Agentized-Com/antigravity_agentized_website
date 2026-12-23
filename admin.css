@@ -691,3 +691,38 @@ tr.src-off td { opacity: .45; }
 .bd > summary b { font-weight: 600; }
 .bd-n { margin-left: auto; color: var(--faint); font-size: 13px; }
 .bd-body { padding: 0 18px 16px; }
+
+/* Swap animation between the big and small graphs */
+::view-transition-group(sg-visits), ::view-transition-group(sg-sources), ::view-transition-group(sg-activity) { animation-duration: .38s; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
+::view-transition-old(sg-visits), ::view-transition-old(sg-sources), ::view-transition-old(sg-activity),
+::view-transition-new(sg-visits), ::view-transition-new(sg-sources), ::view-transition-new(sg-activity) { height: 100%; object-fit: cover; object-position: top left; }
+::view-transition-group(root) { animation-duration: .2s; }
+/* Clickable key: hide or show a source */
+.lg-key { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 4px; }
+.lg-tog { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--ink); font-size: 12.5px; cursor: pointer; }
+.lg-tog i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.lg-tog span { color: var(--faint); font-variant-numeric: tabular-nums; }
+.lg-tog:hover { background: var(--hover); }
+.lg-tog.off { color: var(--faint); text-decoration: line-through; }
+.lg-tog.off i { background: transparent !important; box-shadow: inset 0 0 0 1.5px var(--line-2); }
+/* Compact breakdowns */
+.mini-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+.mini { background: var(--card); border-radius: 8px; box-shadow: var(--shadow); padding: 10px 12px; min-width: 0; }
+.mini.wide { grid-column: 1 / -1; }
+.mini header { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; margin-bottom: 6px; }
+.mini header span { color: var(--faint); font-size: 12px; }
+.mini-note { margin: -2px 0 6px; font-size: 11.5px; color: var(--faint); }
+.mini-rows { max-height: 264px; overflow-y: auto; scrollbar-width: thin; }
+.mini-row { position: relative; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 3px 6px; font-size: 12.5px; line-height: 16px; border-radius: 4px; }
+.mini-row > i { position: absolute; left: 0; top: 1px; bottom: 1px; background: rgba(47, 93, 69, .1); border-radius: 4px; }
+html[data-theme="dark"] .mini-row > i { background: rgba(123, 211, 166, .14); }
+.mini-l { position: relative; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mini-l small { display: block; color: var(--faint); font-size: 11px; overflow: hidden; text-overflow: ellipsis; }
+.mini-v { position: relative; flex: none; font-variant-numeric: tabular-nums; font-weight: 600; }
+.mini-empty { margin: 6px 0; font-size: 12.5px; color: var(--faint); }
+.pivot-wrap { max-height: 360px; overflow: auto; scrollbar-width: thin; }
+.pivot { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12.5px; }
+.pivot th, .pivot td { padding: 4px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.pivot thead th { position: sticky; top: 0; background: var(--card); z-index: 1; font-weight: 600; }
+.pivot th i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; }
+.pivot td:first-child { max-width: 320px; overflow: hidden; text-overflow: ellipsis; position: sticky; left: 0; background: var(--card); }

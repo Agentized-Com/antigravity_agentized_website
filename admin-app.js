@@ -1256,13 +1256,15 @@
       el.querySelectorAll("[data-etab]").forEach((x) => (x.onclick = () => { PAGES.engagement._tab = x.dataset.etab; rerender(); }));
       if (tab === "web") {
         const pages = (d.web && d.web.pages) || [];
-        const draw = () => { $("siteTab").innerHTML = siteTab(d.web, d.track, eb, range); paginate($("siteTab")); if ($("srcCard")) sourcesCard(eb, pages); };
+        const draw = async () => { $("siteTab").innerHTML = siteTab(d.web, d.track, eb, range); if ($("srcCard")) await sourcesCard(eb, pages); };
+        // The swap animates: each graph glides and resizes into its new place (View Transitions; a plain swap where unsupported).
+        const swap = () => (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches ? document.startViewTransition(draw) : draw());
         if ($("srcCard")) sourcesCard(eb, pages);
         // Click a small graph to make it the big one; the breakdowns underneath switch to match it.
         $("siteTab").addEventListener("click", (e) => {
           const g = e.target.closest(".sg[data-sg]");
           if (!g || g.classList.contains("big") || e.target.closest("select, a, button, input, label")) return;
-          PAGES.engagement._siteBig = g.dataset.sg; draw();
+          PAGES.engagement._siteBig = g.dataset.sg; swap();
         });
       }
     } },
@@ -1564,41 +1566,37 @@
     const big = order.includes(PAGES.engagement._siteBig) ? PAGES.engagement._siteBig : "visits";
     const h = (k) => (k === big ? 240 : 130);
     const panel = {
-      visits: (k) => `<div class="card sg${k === big ? " big" : " small"}" data-sg="visits"><h2>Website visits</h2>${ok
+      visits: (k) => `<div class="card sg${k === big ? " big" : " small"}" data-sg="visits" style="view-transition-name:sg-visits"><h2>Website visits</h2>${ok
         ? (() => { const sum = (f) => eb.map((b) => w.over_time.filter((p) => dayIn(p.key, b)).reduce((a, p) => a + (p[f] || 0), 0));
             const series = [{ name: "Page views", color: "#257de0", values: sum("pageviews") }, { name: "Visitors", color: "#f47230", values: sum("visitors") }];
             return `<p class="hint">${n(w.total.pageviews)} page views from ${n(w.total.visitors)} visitors${k === big ? `, ${byWhat(eb)}. Live site only.` : ""}</p>${k === big ? legend(series) : ""}${lineChart(series, labels, { every, height: h(k) })}`; })()
         : visits}</div>`,
-      sources: (k) => `<div class="card sg${k === big ? " big" : " small"}" data-sg="sources" id="srcCard"><h2>Where visits come from</h2><p class="muted">Loading…</p></div>`,
-      activity: (k) => `<div class="card sg${k === big ? " big" : " small"}" data-sg="activity"><h2>Clicks and AI crawlers</h2><p class="hint">${n(sumOf(clicks))} clicks and ${n(sumOf(bots))} AI crawler fetches${k === big ? `, ${byWhat(eb)}.` : ""}</p>${k === big ? legend(act) : ""}${lineChart(act, labels, { every, height: h(k) })}</div>`,
+      sources: (k) => `<div class="card sg${k === big ? " big" : " small"}" data-sg="sources" id="srcCard" style="view-transition-name:sg-sources"><h2>Where visits come from</h2><p class="muted">Loading…</p></div>`,
+      activity: (k) => `<div class="card sg${k === big ? " big" : " small"}" data-sg="activity" style="view-transition-name:sg-activity"><h2>Clicks and AI crawlers</h2><p class="hint">${n(sumOf(clicks))} clicks and ${n(sumOf(bots))} AI crawler fetches${k === big ? `, ${byWhat(eb)}.` : ""}</p>${k === big ? legend(act) : ""}${lineChart(act, labels, { every, height: h(k) })}</div>`,
     };
     const graphs = `<div class="sg-grid${order.length === 1 ? " one" : ""}">${panel[big](big)}<div class="sg-small">${order.filter((k) => k !== big).map((k) => panel[k](k)).join("")}</div></div>`;
-    // The breakdowns that go with the big graph
-    const bd = (title, count, body, id = "") => `<details class="card bd"${id ? ` id="${id}"` : ""}><summary><b>${esc(title)}</b><span class="bd-n">${esc(count)}</span></summary><div class="bd-body">${body}</div></details>`;
-    const tbl = (head, rows) => rows.length ? `<div class="table-wrap"><table data-page-size="15"><thead><tr>${head.map((x, i) => `<th${i >= head.length - (head.numCols || 0) ? ' class="num"' : ""}>${x}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>` : empty("Nothing in this range yet.");
-    const numHead = (cols, k) => Object.assign(cols, { numCols: k });
-    const vrows = (list) => list.map((r) => `<tr><td>${esc(r.key || "(none)")}</td><td class="num">${n(r.pageviews)}</td><td class="num">${n(r.visitors)}</td></tr>`);
-    const when = (iso) => `${dateLabel(iso)} <span class="muted">${new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</span>`;
+    // The breakdowns that go with the big graph: compact lists side by side, each scrolling on its own.
+    const mini = (title, rows, { unit = "views", note = "" } = {}) => {
+      const max = Math.max(1, ...rows.map((r) => r.v));
+      return `<section class="mini"><header><b>${esc(title)}</b><span>${n(rows.length)}</span></header>${note ? `<p class="mini-note">${note}</p>` : ""}
+        <div class="mini-rows">${rows.length ? rows.map((r) => `<div class="mini-row" title="${esc(r.tip || `${r.label}: ${n(r.v)} ${unit}`)}"><i style="width:${((r.v / max) * 100).toFixed(1)}%"></i><span class="mini-l">${esc(r.label)}${r.sub ? `<small>${esc(r.sub)}</small>` : ""}</span><span class="mini-v">${r.vText || n(r.v)}</span></div>`).join("") : '<p class="mini-empty">Nothing in this range yet.</p>'}</div></section>`;
+    };
+    const vlist = (list) => list.map((r) => ({ label: r.key || "(direct or unknown)", v: r.pageviews, tip: `${r.key || "(direct or unknown)"}: ${n(r.pageviews)} views, ${n(r.visitors)} visitors` }));
+    const ago = (iso) => { const m = Math.round((Date.now() - Date.parse(iso)) / 6e4); return m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : dateLabel(iso); };
     const parts = {
-      visits: ok ? [
-        bd("Top pages", `${w.pages.length} pages`, tbl(numHead(["Page", "Views", "Visitors"], 2), vrows(w.pages))),
-        bd("Referrers", `${w.referrers.length} sites`, tbl(numHead(["Site", "Views", "Visitors"], 2), vrows(w.referrers))),
-        bd("Countries", `${w.countries.length} countries`, tbl(numHead(["Country", "Views", "Visitors"], 2), vrows(w.countries))),
-      ] : [],
-      sources: [bd("Sources per page", "Loading…", '<p class="muted">Loading…</p>', "srcTable")],
+      visits: ok ? [mini("Top pages", vlist(w.pages)), mini("Referrers", vlist(w.referrers)), mini("Countries", vlist(w.countries))] : [],
+      sources: [`<section class="mini wide"><header><b>Sources per page</b><span>views</span></header><div id="srcPivot"><p class="mini-empty">Loading…</p></div></section>`],
       activity: t ? [
-        bd("Button and link clicks", `${n(sumOf(clicks))} clicks`, tbl(numHead(["Page", "Button or link", "Goes to", "Clicks"], 1),
-          t.clicks.map((c) => `<tr><td>${esc(c.page)}</td><td><b>${esc(c.label || "(no text)")}</b></td><td class="muted">${esc(c.href)}</td><td class="num">${n(c.count)}</td></tr>`))),
-        bd("AI services reading the site", `${t.bots.length} services`, `<p class="hint">Spotted by the name each crawler sends. A visitor could fake one, so treat these as close, not exact.</p>` + tbl(numHead(["Service", "Company", "Fetches"], 1),
-          t.bots.map((b) => `<tr><td><b>${esc(b.bot)}</b></td><td class="muted">${esc(b.company)}</td><td class="num">${n(b.count)}</td></tr>`))),
-        bd("Pages AI reads most", `${t.bot_pages.length} rows`, tbl(numHead(["Page", "Service", "Fetches"], 1), t.bot_pages.map((p) => `<tr><td>${esc(p.page)}</td><td>${esc(p.bot)}</td><td class="num">${n(p.count)}</td></tr>`))),
-        bd("Latest AI fetches", `${t.bot_recent.length} latest`, tbl(numHead(["When", "Service", "Page"], 0), t.bot_recent.map((r) => `<tr><td style="white-space:nowrap">${when(r.at)}</td><td>${esc(r.bot)}</td><td>${esc(r.page)}</td></tr>`))),
-        bd("Not tracked yet", `${WEBSITE_TODO_ITEMS.length} item${WEBSITE_TODO_ITEMS.length === 1 ? "" : "s"}`, notConnected(WEBSITE_TODO_ITEMS)),
+        mini("Button and link clicks", t.clicks.map((c) => ({ label: c.label || "(no text)", sub: `${c.page} → ${c.href}`, v: c.count })), { unit: "clicks" }),
+        mini("AI services reading the site", t.bots.map((b) => ({ label: b.bot, sub: b.company, v: b.count })), { unit: "fetches", note: "Spotted by the name each crawler sends, so close, not exact." }),
+        mini("Pages AI reads most", t.bot_pages.map((p) => ({ label: p.page, sub: p.bot, v: p.count })), { unit: "fetches" }),
+        mini("Latest AI fetches", t.bot_recent.map((r) => ({ label: r.page, sub: r.bot, v: 1, vText: ago(r.at), tip: `${r.bot} read ${r.page}, ${dateLabel(r.at)}` })), { unit: "" }),
       ] : [],
     }[big];
     const title = { visits: "Website visits", sources: "Where visits come from", activity: "Clicks and AI crawlers" }[big];
-    return `${graphs}<h2 class="bd-title">Breakdowns: ${title}</h2><div class="bd-list">${parts.length ? parts.join("") : empty("Nothing to break down yet.")}</div>`;
+    return `${graphs}<h2 class="bd-title">Breakdowns: ${title}</h2><div class="mini-grid">${parts.length ? parts.join("") : empty("Nothing to break down yet.")}</div>${big === "activity" ? `<p class="hint" style="margin-top:12px">Not tracked yet: ${WEBSITE_TODO_ITEMS.map(([h]) => esc(h)).join(", ")}.</p>` : ""}`;
   }
+
   // Engagement → Site analytics: which sites sent visitors, per page, and their volume over time (stacked).
   // Colours follow the source (Google is always blue, and so on), never its rank.
   const SOURCE_COLOR = { "Direct or unknown": "#6a4ce2", Google: "#257de0", ChatGPT: "#00b894", Perplexity: "#f2a600", LinkedIn: "#f47230", Bing: "#ee7fac", X: "#008a17", Claude: "#ec4647" };
@@ -1648,42 +1646,49 @@
   }
   function drawSources(card, d, eb, pages, path, daily) {
     const head = `<h2>Where visits come from</h2>`, hidden = srcHidden(), n = (v) => v.toLocaleString("en-US");
-    // Colours are fixed per source for the whole data set, so hiding one never repaints the others.
+    // Bands: the 6 biggest sources, then "Everything else". Bands and colours are fixed for the data set, so hiding
+    // one (click it in the key) only takes it out of the stack; nothing gets repainted.
     const all = new Map(); d.over_time.forEach((r) => all.set(r.source, (all.get(r.source) || 0) + r.pageviews));
     d.by_page.forEach((r) => all.has(r.source) || all.set(r.source, 0));
-    let spare = 0; const color = new Map([...all.entries()].sort((a, b) => b[1] - a[1]).map(([k]) => [k, SOURCE_COLOR[k] || SPARE_COLORS[spare++ % SPARE_COLORS.length]]));
-    // The 6 biggest shown sources get their own band; the rest are added up as "Everything else".
-    const shown = [...all.entries()].filter(([k]) => !hidden.has(k)).sort((a, b) => b[1] - a[1]).map(([k]) => k);
-    const top = shown.slice(0, 6), names = [...top, ...(shown.length > top.length ? ["Everything else"] : [])];
-    const series = names.map((name) => ({ name, color: name === "Everything else" ? "#8A8A8A" : color.get(name), values: eb.map(() => 0) }));
+    const ranked = [...all.entries()].sort((a, b) => b[1] - a[1]).map(([k]) => k);
+    let spare = 0; const color = new Map(ranked.map((k) => [k, SOURCE_COLOR[k] || SPARE_COLORS[spare++ % SPARE_COLORS.length]]));
+    const top = ranked.slice(0, 6), OTHER = "Everything else", bandOf = (src) => (top.includes(src) ? src : OTHER);
+    const bands = [...top, ...(ranked.length > top.length ? [OTHER] : [])];
+    const colorOf = (b) => (b === OTHER ? "#8A8A8A" : color.get(b));
+    const series = bands.filter((b) => !hidden.has(b)).map((name) => ({ name, color: colorOf(name), values: eb.map(() => 0) }));
     for (const r of d.over_time) {
-      if (hidden.has(r.source)) continue;
-      const k = String(r.at).slice(0, daily ? 10 : 7), i = eb.findIndex((b) => b.k === k);
-      if (i >= 0) series.find((s) => s.name === (top.includes(r.source) ? r.source : "Everything else")).values[i] += r.pageviews;
+      const b = bandOf(r.source); if (hidden.has(b)) continue;
+      const k = String(r.at).slice(0, daily ? 10 : 7), i = eb.findIndex((x) => x.k === k);
+      if (i >= 0) series.find((x) => x.name === b).values[i] += r.pageviews;
     }
-    const pageOpts = [...new Set([path, ...pages.map((p) => p.key), ...d.by_page.map((r) => r.page)].filter((p) => p && p !== "Others" && p !== "Other pages"))];
-    const hiddenList = [...hidden].filter((k) => all.has(k));
+    const total = series.reduce((a, x) => a + x.values.reduce((q, v) => q + v, 0), 0);
     if (card.classList.contains("small")) {
-      const total = series.reduce((a, x) => a + x.values.reduce((b, v) => b + v, 0), 0);
-      card.innerHTML = `${head}<p class="hint">${n(total)} page views${path ? ` to ${esc(path)}` : ""}, top source ${esc(top[0] || "–")}</p>${series.length ? stackChart(series, eb.map((b) => b.label), { every: everyOf(eb), height: 130 }) : ""}`;
+      card.innerHTML = `${head}<p class="hint">${n(total)} page views${path ? ` to ${esc(path)}` : ""}, top source ${esc(series[0] ? series[0].name : "–")}</p>${series.length ? stackChart(series, eb.map((b) => b.label), { every: everyOf(eb), height: 130 }) : ""}`;
       return;
     }
-    card.innerHTML = `<div class="card-head"><div>${head}<p class="hint" style="margin:0">Page views by the site that sent the visitor (its referrer), ${byWhat(eb)}. "Direct or unknown" means typed in, bookmarked, or the site didn't say. Untick a source under Sources per page to leave it out.</p></div>
-        <select class="inline" id="srcPath" aria-label="Page"><option value="">All pages</option>${pageOpts.map((p) => `<option value="${esc(p)}"${p === path ? " selected" : ""}>${esc(p)}</option>`).join("")}</select></div>
-      ${hiddenList.length ? `<p class="src-hidden">Left out: ${hiddenList.map((k) => `<button type="button" class="chip" data-unhide="${esc(k)}">${esc(k)} <span aria-hidden="true">×</span></button>`).join("")}</p>` : ""}
-      ${series.length ? `${legend(series)}${stackChart(series, eb.map((b) => b.label), { every: everyOf(eb), height: 240 })}` : empty(hiddenList.length ? "Every source is left out." : "No visits in this range.")}`;
-    const rows = d.by_page.slice(0, 60), tbl = $("srcTable");
-    if (tbl) {
-      tbl.querySelector("summary b").textContent = path ? `Sources for ${path}` : "Sources per page";
-      tbl.querySelector(".bd-n").textContent = `${d.by_page.length} rows${hiddenList.length ? `, ${hiddenList.length} source${hiddenList.length > 1 ? "s" : ""} left out` : ""}`;
-      tbl.querySelector(".bd-body").innerHTML = `<p class="hint">Untick a source to leave it out of the chart above.</p><div class="table-wrap">${rows.length ? `<table data-page-size="15"><thead><tr><th>Page</th><th>Source</th><th class="num">Views</th><th class="num">Visitors</th></tr></thead><tbody>
-        ${rows.map((r) => `<tr class="${hidden.has(r.source) ? "src-off" : ""}"><td>${esc(r.page)}</td><td><label class="src-pick"><input type="checkbox" data-src="${esc(r.source)}"${hidden.has(r.source) ? "" : " checked"}><i class="src-dot" style="background:${color.get(r.source) || "#8A8A8A"}"></i>${esc(r.source)}</label></td><td class="num">${n(r.pageviews)}</td><td class="num">${n(r.visitors)}</td></tr>`).join("")}</tbody></table>` : empty("No visits in this range.")}</div>`;
-      paginate(tbl);
-      tbl.querySelectorAll("[data-src]").forEach((c) => (c.onchange = () => { const h = srcHidden(); c.checked ? h.delete(c.dataset.src) : h.add(c.dataset.src); setSrcHidden(h); drawSources(card, d, eb, pages, path, daily); }));
-    }
-    card.querySelectorAll("[data-unhide]").forEach((b) => (b.onclick = () => { const h = srcHidden(); h.delete(b.dataset.unhide); setSrcHidden(h); drawSources(card, d, eb, pages, path, daily); }));
+    // Page filter, grouped (main pages, articles, other) with each page's views, biggest first.
+    const views = new Map(); pages.forEach((p) => views.set(p.key, p.pageviews));
+    const fromRows = new Map(); d.by_page.forEach((r) => fromRows.set(r.page, (fromRows.get(r.page) || 0) + r.pageviews));
+    fromRows.forEach((v, k) => views.has(k) || views.set(k, v));
+    const list = [...new Set([path, ...views.keys()].filter((p) => p && p !== "Others" && p !== "Other pages"))].sort((a, b) => (views.get(b) || 0) - (views.get(a) || 0));
+    const group = (p) => (p.startsWith("/articles/") ? "Articles" : /^\/[^/]*$/.test(p) ? "Main pages" : "Other pages");
+    const opt = (p) => `<option value="${esc(p)}"${p === path ? " selected" : ""}>${esc(p)}${views.get(p) ? ` (${n(views.get(p))})` : ""}</option>`;
+    const groups = ["Main pages", "Articles", "Other pages"].map((g) => [g, list.filter((p) => group(p) === g)]).filter(([, l]) => l.length);
+    const key = `<div class="lg-key" role="group" aria-label="Show or hide a source">${bands.map((b) => `<button type="button" class="lg-tog${hidden.has(b) ? " off" : ""}" data-tog="${esc(b)}" aria-pressed="${!hidden.has(b)}" title="${hidden.has(b) ? "Show" : "Hide"} ${esc(b)}"><i style="background:${colorOf(b)}"></i>${esc(b)}<span>${n(b === OTHER ? ranked.filter((k) => !top.includes(k)).reduce((a, k) => a + all.get(k), 0) : all.get(b))}</span></button>`).join("")}</div>`;
+    card.innerHTML = `<div class="card-head"><div>${head}<p class="hint" style="margin:0">${n(total)} page views shown, by the site that sent the visitor, ${byWhat(eb)}. Click a source in the key to hide or show it. "Direct or unknown" means typed in, bookmarked, or the site didn't say.</p></div>
+        <select class="inline" id="srcPath" aria-label="Page"><option value="">All pages</option>${groups.map(([g, l]) => `<optgroup label="${g} (${l.length})">${l.map(opt).join("")}</optgroup>`).join("")}</select></div>
+      ${key}${series.length ? stackChart(series, eb.map((b) => b.label), { every: everyOf(eb), height: 240 }) : empty("Every source is hidden. Click one in the key to show it.")}`;
+    card.querySelectorAll("[data-tog]").forEach((b) => (b.onclick = () => { const h = srcHidden(); h.has(b.dataset.tog) ? h.delete(b.dataset.tog) : h.add(b.dataset.tog); setSrcHidden(h); drawSources(card, d, eb, pages, path, daily); }));
     $("srcPath").onchange = (e) => { PAGES.engagement._srcPath = e.target.value; card.style.opacity = ".6"; sourcesCard(eb, pages); };
+    // Breakdown: pages down the side, sources across, shaded by views (hidden sources left out).
+    const box = $("srcPivot"); if (!box) return;
+    const cols = bands.filter((b) => !hidden.has(b)), rowsBy = new Map();
+    for (const r of d.by_page) { const b = bandOf(r.source); if (hidden.has(b)) continue; const row = rowsBy.get(r.page) || { page: r.page, total: 0 }; row[b] = (row[b] || 0) + r.pageviews; row.total += r.pageviews; rowsBy.set(r.page, row); }
+    const rows = [...rowsBy.values()].sort((a, b) => b.total - a.total), max = Math.max(1, ...rows.flatMap((r) => cols.map((c) => r[c] || 0)));
+    box.innerHTML = rows.length ? `<div class="pivot-wrap"><table class="pivot keep"><thead><tr><th>Page</th>${cols.map((c) => `<th class="num" title="${esc(c)}"><i style="background:${colorOf(c)}"></i>${esc(c)}</th>`).join("")}<th class="num">Total</th></tr></thead><tbody>
+      ${rows.map((r) => `<tr><td title="${esc(r.page)}">${esc(r.page)}</td>${cols.map((c) => { const v = r[c] || 0; return `<td class="num" style="background:${v ? `rgba(47,93,69,${(0.08 + 0.5 * v / max).toFixed(2)})` : "transparent"}" title="${esc(r.page)} ← ${esc(c)}: ${n(v)} views">${v ? n(v) : ""}</td>`; }).join("")}<td class="num"><b>${n(r.total)}</b></td></tr>`).join("")}</tbody></table></div>` : empty("No visits in this range.");
   }
+
 
 
   const draftBadge = (d) => d.status === "pending" ? '<span class="badge warn">Waiting</span>' : d.status === "published" || d.status === "updated" || d.status === "deleted" ? `<span class="badge good">${esc(d.status.charAt(0).toUpperCase() + d.status.slice(1))}${d.auto ? " (auto)" : ""}</span>` : `<span class="badge">${esc(d.status || "")}</span>`;
