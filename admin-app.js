@@ -1101,7 +1101,8 @@
           ${!can("finance.view") ? "" : tile(`Income, ${monthLabel(thisMonth.k)}`, money(thisMonth.income) || "$0", `Margin ${money(thisMonth.margin) || "$0"}`)}
           ${can("articles.view") ? tile("Articles live", articles.length, "agentized.com/articles") : ""}
         </div>
-        <div class="ov-split"><div class="card ov-news"><h2>News</h2><p class="hint">What the team added or changed lately, newest first. Only from pages you can see.</p><div id="newsList"></div></div>
+        <div class="ov-split"><div class="card ov-news"><div class="card-head"><div><h2>News</h2><p class="hint" style="margin:0">What the team added or changed lately, newest first. Only from pages you can see.</p></div>
+          <span class="grid-pick" role="group" aria-label="Tiles per row">${[1, 2, 3].map((n) => `<button type="button" data-gcols="${n}" aria-label="${n * n} ${n === 1 ? "tile" : "tiles"}" title="${n * n} ${n === 1 ? "tile" : "tiles"}"><svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true">${Array.from({ length: n * n }, (_, k) => { const g = 2, sz = (18 - g * (n - 1)) / n; return `<rect x="${(k % n) * (sz + g)}" y="${Math.floor(k / n) * (sz + g)}" width="${sz}" height="${sz}" rx="1.5" fill="currentColor"/>`; }).join("")}</svg></button>`).join("")}</span></div><div id="newsList"></div></div>
         <div class="ov-side">
           ${!can("leads.view") ? "" : (() => { const rg = getRange("ov-leads"), b = rangeBuckets(rg, firstOf(leads, (l) => Date.parse(l.at)));
             return `<div class="card">${chartHead("Leads", "ov-leads", rg)}<p class="hint">All sources, ${byWhat(b)}.</p>${lineChart([{ name: "Leads", color: "#2F5D45", values: countIn(b, leads, (l) => Date.parse(l.at)) }], b.map((x) => x.label), { every: everyOf(b) })}</div>`; })()}
@@ -1113,8 +1114,17 @@
           ${!can("meetings.view") ? "" : `<div class="card"><div class="card-head"><div><h2>Latest meetings</h2></div><a class="btn btn-ghost btn-sm" href="#meetings">Calendar</a></div>
             ${upcoming.length ? `<table><tbody>${upcoming.map((m) => `<tr><td class="muted" style="white-space:nowrap">${dateLabel(m.date)}</td><td><b>${esc(m.with)}</b><div class="muted pre">${esc((m.goals || "").split("\n")[0])}</div></td></tr>`).join("")}</tbody></table>` : empty("No meetings logged yet.")}</div>`}
         </div>`;
-      const PER = 12, pages = Math.ceil(news.length / PER);
+      // 1, 4 or 9 tiles (1, 2 or 3 per row), like a photo grid. Starts on 4; your pick is remembered.
+      let cols = Number(localStorage.getItem("agz-news-cols")) || 2;
+      let PER = cols === 1 ? 6 : 12, pages = Math.ceil(news.length / PER);
       let pg = 0;
+      const setCols = (n) => {
+        cols = n; localStorage.setItem("agz-news-cols", String(n));
+        el.querySelectorAll("[data-gcols]").forEach((b) => { const on = Number(b.dataset.gcols) === n; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
+        const first = pg * PER; PER = n === 1 ? 6 : 12; pages = Math.ceil(news.length / PER); pg = Math.floor(first / PER);
+      };
+      el.querySelectorAll("[data-gcols]").forEach((b) => (b.onclick = () => { setCols(Number(b.dataset.gcols)); drawNews(); }));
+      setCols(cols);
       const drawNews = () => {
         const nums = [...new Set([0, pg - 1, pg, pg + 1, pages - 1])].filter((i) => i >= 0 && i < pages).sort((a, b) => a - b);
         let btns = "", prev = -1;
@@ -1125,7 +1135,7 @@
           return `<div class="nt-thumb">${n.href && n.img ? `<a href="${esc(n.href)}" target="_blank" rel="noopener" title="Open the post">${img}</a>` : img}${t.name || n.unit ? `<span class="nt-type">${BRAND[UNIT_BRAND[n.unit]] || ""}${esc(t.name || ({ product: "Product tracker", meetings: "Meetings", customers: "Customers", outreach: "Outreach", solutions: "Solutions", devnotes: "Developer notes", articles: "Articles", instagram_posts: "Instagram posts" })[n.unit] || n.unit)}</span>` : ""}</div>`;
         };
         const byline = (n) => n.who ? `${avatar(n.who, 20)}<b>${esc(nameOf(n.who))}</b>` : n.name ? `<span class="av" style="width:20px;height:20px;font-size:9px">${esc(n.initials || "")}</span><b>${n.name}</b>` : "";
-        $("newsList").innerHTML = news.length ? `<ul class="news">${news.slice(pg * PER, (pg + 1) * PER).map((n) => `<li>${thumb(n)}
+        $("newsList").innerHTML = news.length ? `<ul class="news" style="--ncols:${cols}">${news.slice(pg * PER, (pg + 1) * PER).map((n) => `<li>${thumb(n)}
           <div class="nt-body"><div class="nt-title">${n.title}</div><div class="nt-meta">${byline(n)} <span>${n.action}</span><span class="dot">•</span><span title="${esc(new Date(n.at).toLocaleString("en-US"))}">${ago(n.at)}</span></div>${n.sub ? `<div class="nt-sub muted">${n.sub}</div>` : ""}</div></li>`).join("")}</ul>
           ${pages > 1 ? `<div class="pager"><span>${pg * PER + 1}–${Math.min(news.length, (pg + 1) * PER)} of ${news.length}</span><span class="pages"><button type="button" data-np="${pg - 1}" aria-label="Previous page"${pg === 0 ? " disabled" : ""}>‹</button>${btns}<button type="button" data-np="${pg + 1}" aria-label="Next page"${pg === pages - 1 ? " disabled" : ""}>›</button></span></div>` : ""}` : empty("Nothing yet. New product tracker items, meetings, customers, campaigns, solutions and articles show up here.");
         $("newsList").querySelectorAll("[data-np]").forEach((b) => (b.onclick = () => { pg = Number(b.dataset.np); drawNews(); }));
