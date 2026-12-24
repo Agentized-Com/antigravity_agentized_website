@@ -873,3 +873,8 @@ tr.dragging { opacity: .45; }
 .grid-pick button { display: grid; place-items: center; width: 32px; height: 30px; border: 0; border-radius: 8px; background: none; color: var(--faint); cursor: pointer; }
 .grid-pick button:hover { color: var(--ink); }
 .grid-pick button.on { background: var(--card); color: var(--green); box-shadow: 0 1px 2px rgba(21,34,25,.15); }
+
+/* Whole picture shown; a blurred copy fills the empty sides (like YouTube). */
+.nt-thumb img.nt-bg { position: absolute; inset: 0; object-fit: cover; filter: blur(18px) brightness(.85); transform: scale(1.15); }
+.nt-thumb img.nt-fit { position: relative; object-fit: contain; }
+.ov-news .news li:hover .nt-thumb img.nt-bg { transform: scale(1.15); }

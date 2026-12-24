@@ -1114,14 +1114,14 @@
           ${!can("meetings.view") ? "" : `<div class="card"><div class="card-head"><div><h2>Latest meetings</h2></div><a class="btn btn-ghost btn-sm" href="#meetings">Calendar</a></div>
             ${upcoming.length ? `<table><tbody>${upcoming.map((m) => `<tr><td class="muted" style="white-space:nowrap">${dateLabel(m.date)}</td><td><b>${esc(m.with)}</b><div class="muted pre">${esc((m.goals || "").split("\n")[0])}</div></td></tr>`).join("")}</tbody></table>` : empty("No meetings logged yet.")}</div>`}
         </div>`;
-      // 1, 4 or 9 tiles (1, 2 or 3 per row), like a photo grid. Starts on 4; your pick is remembered.
+      // 1, 4 or 9 tiles per page (1, 2 or 3 per row), like a photo grid. Starts on 4; your pick is remembered.
       let cols = Number(localStorage.getItem("agz-news-cols")) || 2;
-      let PER = cols === 1 ? 6 : 12, pages = Math.ceil(news.length / PER);
+      let PER = cols * cols, pages = Math.ceil(news.length / PER);
       let pg = 0;
       const setCols = (n) => {
         cols = n; localStorage.setItem("agz-news-cols", String(n));
         el.querySelectorAll("[data-gcols]").forEach((b) => { const on = Number(b.dataset.gcols) === n; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
-        const first = pg * PER; PER = n === 1 ? 6 : 12; pages = Math.ceil(news.length / PER); pg = Math.floor(first / PER);
+        const first = pg * PER; PER = n * n; pages = Math.ceil(news.length / PER); pg = Math.floor(first / PER);
       };
       el.querySelectorAll("[data-gcols]").forEach((b) => (b.onclick = () => { setCols(Number(b.dataset.gcols)); drawNews(); }));
       setCols(cols);
@@ -1131,7 +1131,7 @@
         nums.forEach((i) => { if (i - prev > 1) btns += '<span class="gap">…</span>'; btns += `<button type="button" data-np="${i}"${i === pg ? ' class="on" aria-current="page"' : ""}>${i + 1}</button>`; prev = i; });
         const thumb = (n) => {
           const t = feed?.types?.[n.unit] || {}, pic = n.img || TYPE_PIC[n.unit];
-          const img = pic ? `<img src="${esc(pic)}" alt="" loading="lazy">` : typeArt(n.unit, t.group, t.color);
+          const img = pic ? `<img class="nt-bg" src="${esc(pic)}" alt="" aria-hidden="true" loading="lazy"><img class="nt-fit" src="${esc(pic)}" alt="" loading="lazy">` : typeArt(n.unit, t.group, t.color);
           return `<div class="nt-thumb">${n.href && n.img ? `<a href="${esc(n.href)}" target="_blank" rel="noopener" title="Open the post">${img}</a>` : img}${t.name || n.unit ? `<span class="nt-type">${BRAND[UNIT_BRAND[n.unit]] || ""}${esc(t.name || ({ product: "Product tracker", meetings: "Meetings", customers: "Customers", outreach: "Outreach", solutions: "Solutions", devnotes: "Developer notes", articles: "Articles", instagram_posts: "Instagram posts" })[n.unit] || n.unit)}</span>` : ""}</div>`;
         };
         const byline = (n) => n.who ? `${avatar(n.who, 20)}<b>${esc(nameOf(n.who))}</b>` : n.name ? `<span class="av" style="width:20px;height:20px;font-size:9px">${esc(n.initials || "")}</span><b>${n.name}</b>` : "";
