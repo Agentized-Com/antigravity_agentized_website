@@ -831,26 +831,13 @@ svg.brand { width: 1.05em; height: 1.05em; flex: none; vertical-align: -.15em; }
 .tab svg.brand { vertical-align: 0; }
 .tab[data-snet="x"] svg.brand { margin-right: 0; }
 
-/* Leads → Pipeline board */
-.pipe { display: grid; grid-template-columns: repeat(5, minmax(190px, 1fr)); gap: 10px; overflow-x: auto; padding-bottom: 4px; }
-.pipe-col { background: var(--bg); border-radius: 12px; padding: 10px; min-height: 220px; transition: box-shadow .15s, background .15s; }
-.pipe-col.over { background: color-mix(in srgb, var(--green-2) 12%, var(--bg)); box-shadow: inset 0 0 0 2px var(--green-2); }
-.pipe-col header { display: flex; align-items: center; gap: 8px; }
-.pipe-col header .count { font-size: 12px; font-weight: 600; background: var(--card); border-radius: 999px; padding: 0 8px; }
-.pipe-col header .muted { margin-left: auto; font-size: 12px; }
-.pipe-col .hint { font-size: 12px; margin: 2px 0 8px; }
-.pipe-col.drop header b { color: var(--faint); }
-.pipe-cards { display: flex; flex-direction: column; gap: 8px; }
-.pipe-card { display: flex; flex-direction: column; gap: 2px; background: var(--card); border-radius: 10px; padding: 10px 12px; cursor: pointer;
-  box-shadow: 0 1px 0 rgba(21,34,25,.06), 0 6px 14px -10px rgba(21,34,25,.45); transition: transform .15s, box-shadow .15s; }
-.pipe-card:hover, .pipe-card:focus-visible { transform: translateY(-1px); box-shadow: 0 1px 0 rgba(21,34,25,.06), 0 10px 20px -10px rgba(21,34,25,.5); outline: none; }
-.pipe-card[draggable="true"] { cursor: grab; }
-.pipe-card.dragging { opacity: .45; }
-.pipe-card .muted { font-size: 12.5px; }
-.pc-meta { display: flex; flex-direction: column; font-size: 12.5px; margin-top: 4px; }
-.pc-foot { display: flex; flex-wrap: wrap; gap: 6px; font-size: 11.5px; color: var(--faint); margin-top: 4px; }
-.pc-foot:empty { display: none; }
-.pipe-empty { color: var(--faint); font-size: 12.5px; text-align: center; padding: 18px 0; margin: 0; }
+/* Leads: one tab per pipeline stage; drag a row onto another stage's tab to move it */
+.lead-tabs { flex-wrap: wrap; }
+.lead-tabs .tab-drop { color: var(--faint); }
+.lead-dragging .lead-tabs .tab:not(.on) { outline: 1px dashed var(--line-2); outline-offset: -3px; border-radius: 8px; }
+.lead-tabs .tab.drop-over { background: color-mix(in srgb, var(--green-2) 16%, transparent); outline: 2px solid var(--green-2); outline-offset: -3px; border-radius: 8px; }
+tr[draggable="true"] { cursor: grab; }
+tr.dragging { opacity: .45; }
 
 /* Lead and customer profiles */
 .modal.modal-wide { max-width: 920px; }

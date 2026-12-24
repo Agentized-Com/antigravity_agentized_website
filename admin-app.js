@@ -787,11 +787,11 @@
     bg.querySelectorAll("[data-dl]").forEach((b) => (b.onclick = async () => { const [c, rid, d] = b.dataset.dl.split("|"); try { await downloadDoc(c, rid, d); } catch (x) { fail(x); } }));
   }
   // Import leads from a CSV or Excel (.xlsx) file: read it, show how the columns were understood, then add.
-  function importLeadsForm(onDone) {
+  function importLeadsForm(onDone, stage = "First touched") {
     const bg = modal(`<h2>Import leads</h2><p class="hint">A CSV or Excel (.xlsx) file with a heading row. Name (or First name and Last name), Email, Company, Phone, Stage, Value, Source, Next step and Notes are recognised; other columns are ignored. Leads whose email is already in the pipeline are skipped.</p>
       <div class="msg msg-err" hidden></div>
       <label class="field"><span>File</span><input type="file" id="liFile" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label>
-      <label class="field"><span>Stage for rows without a Stage column</span><select id="liStage">${STAGES.map((st) => `<option>${esc(st)}</option>`).join("")}</select></label>
+      <label class="field"><span>Stage for rows without a Stage column</span><select id="liStage">${STAGES.map((st) => `<option${st === stage ? " selected" : ""}>${esc(st)}</option>`).join("")}</select></label>
       <div id="liPrev"></div>
       <div class="actions"><span></span><span style="display:flex;gap:8px"><button type="button" class="btn btn-ghost" data-x>Cancel</button><button type="button" class="btn btn-primary" id="liGo" disabled>Import</button></span></div>`);
     const box = bg.querySelector(".msg"), go = $("liGo");
@@ -817,42 +817,52 @@
       catch (x) { box.textContent = x.message; box.hidden = false; go.disabled = false; }
     };
   }
-  // The pipeline board: one column per stage; drag a card to another column to move it, click it for the profile.
-  function pipelineTab(el, rerender, leads, tabs, wireTabs) {
-    const edit = can("leads.edit");
+  // One pipeline stage as a tab: its leads in a table. Move a lead with its "Move to" menu, by dragging its row onto
+  // another stage's tab, or from its profile (click the name).
+  function stageTab(el, rerender, leads, stage, tabs, wireTabs) {
+    const edit = can("leads.edit"), mine = leads.filter((l) => l.stage === stage);
+    const tot = mine.reduce((n, l) => n + (Number(l.value) || 0), 0);
     el.innerHTML = `${tabs}<div class="card"><div class="toolbar"><input id="pq" style="min-width:280px" placeholder="Search name, company or email"><span class="muted" id="pc"></span>
         <span style="margin-left:auto;display:flex;gap:8px">${can("leads.add") ? '<button type="button" class="btn btn-ghost btn-sm" id="pImport">Import CSV or Excel</button><button type="button" class="btn btn-primary btn-sm" id="pAdd">Add lead</button>' : ""}</span></div>
-      <p class="hint" style="margin:0 0 10px">${edit ? "Drag a lead to another stage to move it, or open it to move it, add notes and documents. " : ""}Click a lead for its profile.</p><div class="pipe" id="pipe"></div></div>`;
+      <p class="hint" style="margin:0 0 10px">${esc(STAGE_HINT[stage])}.${tot ? ` Deal value ${money(tot)}.` : ""} Click a name for the profile (notes, documents, history).${edit ? " Move a lead with Move to, or drag its row onto another stage's tab." : ""}</p><div class="table-wrap" id="pt"></div></div>`;
     const draw = () => {
-      const q = $("pq").value.trim().toLowerCase(), rows = leads.filter((l) => !q || `${l.name} ${l.company || ""} ${l.email || ""}`.toLowerCase().includes(q));
+      const q = $("pq").value.trim().toLowerCase(), rows = mine.filter((l) => !q || `${l.name} ${l.company || ""} ${l.email || ""}`.toLowerCase().includes(q))
+        .sort((a, b) => String(b.updated_at || "").localeCompare(String(a.updated_at || "")));
       $("pc").textContent = `${rows.length} lead${rows.length === 1 ? "" : "s"}`;
-      $("pipe").innerHTML = STAGES.map((st) => { const ls = rows.filter((l) => l.stage === st).sort((a, b) => String(b.updated_at || "").localeCompare(String(a.updated_at || ""))), tot = ls.reduce((n, l) => n + (Number(l.value) || 0), 0);
-        return `<section class="pipe-col${st === "Dropped" ? " drop" : ""}" data-stage="${esc(st)}"><header><b>${esc(st)}</b><span class="count">${ls.length}</span>${tot ? `<span class="muted">${money(tot)}</span>` : ""}</header><p class="hint">${esc(STAGE_HINT[st])}</p>
-          <div class="pipe-cards">${ls.map((l) => `<article class="pipe-card" tabindex="0" data-lead="${esc(l.id)}"${edit ? ' draggable="true"' : ""}><b>${esc(l.name)}</b>${l.company ? `<span class="muted">${esc(l.company)}</span>` : ""}
-            ${l.value || l.next_step ? `<div class="pc-meta">${l.value ? `<span>${money(l.value)}</span>` : ""}${l.next_step ? `<span class="muted">Next: ${esc(l.next_step)}</span>` : ""}</div>` : ""}
-            <div class="pc-foot">${(l.notes_log || []).length ? `<span>${l.notes_log.length} note${l.notes_log.length === 1 ? "" : "s"}</span>` : ""}${(l.docs || []).length ? `<span>${l.docs.length} doc${l.docs.length === 1 ? "" : "s"}</span>` : ""}${l.customer_id ? '<span class="badge good">Customer</span>' : st === "Closed" && can("customers.add") ? '<span class="badge warn">Needs customer profile</span>' : ""}</div></article>`).join("") || '<p class="pipe-empty">No leads</p>'}</div></section>`; }).join("");
-      $("pipe").querySelectorAll("[data-lead]").forEach((c) => {
-        c.onclick = () => openProfile("leads", c.dataset.lead, rerender);
-        c.onkeydown = (e) => { if (e.key === "Enter") openProfile("leads", c.dataset.lead, rerender); };
-        c.ondragstart = (e) => { e.dataTransfer.setData("text/plain", c.dataset.lead); e.dataTransfer.effectAllowed = "move"; c.classList.add("dragging"); };
-        c.ondragend = () => c.classList.remove("dragging");
-      });
-      if (edit) $("pipe").querySelectorAll(".pipe-col").forEach((colEl) => {
-        colEl.ondragover = (e) => { e.preventDefault(); colEl.classList.add("over"); };
-        colEl.ondragleave = (e) => { if (!colEl.contains(e.relatedTarget)) colEl.classList.remove("over"); };
-        colEl.ondrop = async (e) => {
-          e.preventDefault(); colEl.classList.remove("over");
-          const l = leads.find((x) => x.id === e.dataTransfer.getData("text/plain")), st = colEl.dataset.stage;
-          if (!l || l.stage === st) return;
-          l.stage = st; draw();
-          try { await moveLead(l, st); rerender(); } catch (x) { alert(x.message); rerender(); }
-        };
+      $("pt").innerHTML = rows.length ? `<table><thead><tr><th>Name</th><th>Company</th><th>Email</th><th class="num">Value</th><th>Next step</th><th>Profile</th><th>Updated</th>${edit ? "<th>Move to</th>" : ""}</tr></thead><tbody>
+        ${rows.map((l) => `<tr data-row="${esc(l.id)}"${edit ? ' draggable="true"' : ""}><td><button type="button" class="link-btn" data-pf="${esc(l.id)}">${esc(l.name)}</button>${l.customer_id ? ' <span class="badge good">Customer</span>' : stage === "Closed" && can("customers.add") ? ' <button type="button" class="btn btn-primary btn-sm" data-mkc="' + esc(l.id) + '">Make customer profile</button>' : ""}</td>
+          <td>${esc(l.company || "")}</td><td>${l.email ? `<a href="mailto:${esc(l.email)}">${esc(l.email)}</a>` : ""}</td><td class="num">${money(l.value)}</td><td>${esc(l.next_step || "")}</td>
+          <td class="muted">${[(l.notes_log || []).length ? `${l.notes_log.length} note${l.notes_log.length === 1 ? "" : "s"}` : "", (l.docs || []).length ? `${l.docs.length} doc${l.docs.length === 1 ? "" : "s"}` : ""].filter(Boolean).join(" · ")}</td>
+          <td class="muted" style="white-space:nowrap">${l.updated_at ? dateLabel(l.updated_at) : ""}</td>
+          ${edit ? `<td><select class="inline" data-mv="${esc(l.id)}" aria-label="Move ${esc(l.name)} to another stage"><option value="">Move to…</option>${STAGES.filter((st) => st !== stage).map((st) => `<option>${esc(st)}</option>`).join("")}</select></td>` : ""}</tr>`).join("")}</tbody></table>`
+        : empty(q ? "No leads match." : `No leads in ${esc(stage)}.`);
+      $("pt").querySelectorAll("[data-pf]").forEach((b) => (b.onclick = () => openProfile("leads", b.dataset.pf, rerender)));
+      $("pt").querySelectorAll("[data-mkc]").forEach((b) => (b.onclick = () => makeCustomer(leads.find((l) => l.id === b.dataset.mkc), (rec) => { rerender(); if (rec) openProfile("customers", rec.id, rerender); })));
+      $("pt").querySelectorAll("[data-mv]").forEach((sel) => (sel.onchange = async () => {
+        if (!sel.value) return; sel.disabled = true;
+        try { await moveLead(leads.find((l) => l.id === sel.dataset.mv), sel.value); rerender(); } catch (x) { alert(x.message); rerender(); }
+      }));
+      $("pt").querySelectorAll("tr[data-row]").forEach((tr) => {
+        tr.ondragstart = (e) => { e.dataTransfer.setData("text/plain", tr.dataset.row); e.dataTransfer.effectAllowed = "move"; tr.classList.add("dragging"); el.classList.add("lead-dragging"); };
+        tr.ondragend = () => { tr.classList.remove("dragging"); el.classList.remove("lead-dragging"); };
       });
     };
+    // Drop a dragged row on another stage's tab to move it there.
+    if (edit) el.querySelectorAll("[data-ltab]").forEach((t) => {
+      const st = t.dataset.ltab; if (!STAGES.includes(st) || st === stage) return;
+      t.ondragover = (e) => { e.preventDefault(); t.classList.add("drop-over"); };
+      t.ondragleave = () => t.classList.remove("drop-over");
+      t.ondrop = async (e) => {
+        e.preventDefault(); t.classList.remove("drop-over");
+        const l = leads.find((x) => x.id === e.dataTransfer.getData("text/plain")); if (!l) return;
+        try { await moveLead(l, st); rerender(); } catch (x) { alert(x.message); rerender(); }
+      };
+    });
     $("pq").oninput = draw; draw(); wireTabs();
-    if ($("pAdd")) $("pAdd").onclick = () => editForm("leads", null, rerender, { stage: "First touched" });
-    if ($("pImport")) $("pImport").onclick = () => importLeadsForm((r) => { rerender(); if (r.skipped.length) alert(`Added ${r.added} lead${r.added === 1 ? "" : "s"}. ${r.skipped.length} skipped (already in the pipeline or no name).`); });
+    if ($("pAdd")) $("pAdd").onclick = () => editForm("leads", null, rerender, { stage });
+    if ($("pImport")) $("pImport").onclick = () => importLeadsForm((r) => { rerender(); if (r.skipped.length) alert(`Added ${r.added} lead${r.added === 1 ? "" : "s"}. ${r.skipped.length} skipped (already in the pipeline or no name).`); }, stage);
   }
+
 
   // ---------- derived numbers ----------
   const activeIn = (c, k) => { const s = (c.start || "").slice(0, 7), e = (c.end || "9999-12").slice(0, 7); return s && s <= k && e >= k; };
@@ -1125,37 +1135,35 @@
       if (withPics.length) loadTypePics(withPics).then(() => $("newsList") && drawNews());
     } },
 
-    leads: { title: "Leads", sub: "The sales pipeline, and everyone who filled in a form on the site.", async render(el, rerender) {
+    leads: { title: "Leads", sub: "Website leads and inquiries, and the sales pipeline, one tab per stage.", async render(el, rerender) {
       const [leads, pipe] = await Promise.all([leadsData(true), col("leads", true)]), sources = [...new Set(leads.map((l) => l.source))].sort();
-      const inq = leads.filter((l) => l.inquiry), tab = ["inq", "all"].includes(PAGES.leads._tab) ? PAGES.leads._tab : "pipe";
-      const tabs = `<div class="tabs" role="tablist">${[["pipe", "Pipeline", pipe.filter((l) => l.stage !== "Dropped").length], ["all", "Website leads", leads.length], ["inq", "Inquiries", inq.length]].map(([k, l, n]) => `<button role="tab" class="tab${k === tab ? " on" : ""}" data-ltab="${k}">${l}<span class="count">${n || ""}</span></button>`).join("")}</div>`;
+      const inq = leads.filter((l) => l.inquiry), tab = STAGES.includes(PAGES.leads._tab) ? PAGES.leads._tab : "web";
+      const tabs = `<div class="tabs lead-tabs" role="tablist">${[["web", "Website leads", leads.length], ...STAGES.map((st) => [st, st, pipe.filter((l) => l.stage === st).length])].map(([k, l, n]) => `<button role="tab" class="tab${k === tab ? " on" : ""}${k === "Dropped" ? " tab-drop" : ""}" data-ltab="${esc(k)}">${esc(l)}<span class="count">${n || ""}</span></button>`).join("")}</div>`;
       const wireTabs = () => el.querySelectorAll("[data-ltab]").forEach((b) => (b.onclick = () => { PAGES.leads._tab = b.dataset.ltab; rerender(); }));
-      if (tab === "pipe") return pipelineTab(el, rerender, pipe, tabs, wireTabs);
-      if (tab === "inq") {
-        el.innerHTML = `${tabs}<div class="card"><div class="toolbar"><input id="iq" placeholder="Search name, email, company or message"><span class="muted" id="ic"></span></div><div class="table-wrap" id="it"></div></div>
-          <p class="muted" style="font-size:.82rem;margin-top:12px">Contact and other site forms, with everything the person typed. Reply by email: the address links straight to it.</p>`;
-        const draw = () => { const q = $("iq").value.toLowerCase();
-          const rows = inq.filter((l) => !q || `${l.name} ${l.email} ${l.inquiry.company} ${l.inquiry.message} ${l.inquiry.topic}`.toLowerCase().includes(q));
-          $("ic").textContent = `${rows.length} shown`;
-          $("it").innerHTML = rows.length ? `<table><thead><tr><th>When</th><th>From</th><th>Company</th><th>Topic</th><th>Message</th></tr></thead><tbody>${rows.map((l) => { const i = l.inquiry, extra = Object.entries(i.other);
-            return `<tr><td style="white-space:nowrap">${dateLabel(l.at)}<span class="muted sub2">${new Date(l.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</span></td>
-              <td><b>${esc(l.name)}</b>${l.email ? `<span class="sub2"><a href="mailto:${esc(l.email)}?subject=${encodeURIComponent("Re: your message to Agentized")}">${esc(l.email)}</a></span>` : ""}${i.phone ? `<span class="muted sub2">${esc(i.phone)}</span>` : ""}</td>
-              <td>${esc(i.company)}</td><td>${esc(i.topic)}${i.form ? `<span class="muted sub2">${esc(i.form)}</span>` : ""}</td>
-              <td class="pre inq-msg">${esc(i.message)}${extra.length ? `<span class="muted sub2">${extra.map(([k, v]) => `${esc(k)}: ${esc(v)}`).join(" · ")}</span>` : ""}</td></tr>`; }).join("")}</tbody></table>` : empty("No inquiries yet.");
-        };
-        $("iq").oninput = draw; draw(); wireTabs(); return;
-      }
-      el.innerHTML = `${tabs}<div class="card"><div class="toolbar"><select id="lf"><option value="">All sources (${leads.length})</option>${sources.map((s) => `<option>${esc(s)}</option>`).join("")}</select>
+      if (tab !== "web") return stageTab(el, rerender, pipe, tab, tabs, wireTabs);
+      // Website leads: everyone who filled in a form, then the inquiries (contact forms, with their messages).
+      el.innerHTML = `${tabs}<div class="card"><h2>Website leads</h2><p class="hint">Contact, assessment and other site forms, the newsletter and quiz leads are saved from now on; before this they were only emailed. Agent Readiness requests are saved from the start.</p>
+        <div class="toolbar"><select id="lf"><option value="">All sources (${leads.length})</option>${sources.map((x) => `<option>${esc(x)}</option>`).join("")}</select>
         <input id="lq" placeholder="Search name, email or detail"><span class="muted" id="lc"></span></div><div class="table-wrap" id="lt"></div></div>
-        <p class="muted" style="font-size:.82rem;margin-top:12px">Contact, assessment and other site forms, the newsletter and quiz leads are saved from now on; before this they were only emailed. Agent Readiness requests are saved from the start.</p>`;
-      const draw = () => { const f = $("lf").value, q = $("lq").value.toLowerCase();
+        <div class="card" style="margin-top:16px"><h2>Inquiries</h2><p class="hint">Contact and other site forms, with everything the person typed. Reply by email: the address links straight to it.</p>
+        <div class="toolbar"><input id="iq" placeholder="Search name, email, company or message"><span class="muted" id="ic"></span></div><div class="table-wrap" id="it"></div></div>`;
+      const inPipe = new Set(pipe.map((l) => String(l.email || "").toLowerCase()).filter(Boolean));
+      const drawLeads = () => { const f = $("lf").value, q = $("lq").value.toLowerCase();
         const rows = leads.filter((l) => (!f || l.source === f) && (!q || `${l.name} ${l.email} ${l.detail}`.toLowerCase().includes(q)));
-        const inPipe = new Set(pipe.map((l) => String(l.email || "").toLowerCase()).filter(Boolean));
         $("lc").textContent = `${rows.length} shown`; $("lt").innerHTML = leadTable(rows, inPipe);
         // Add to pipeline: the lead form, filled in from what they sent.
         $("lt").querySelectorAll("[data-topipe]").forEach((b) => (b.onclick = () => { const l = rows[b.dataset.topipe];
           editForm("leads", null, rerender, { name: l.name || l.email, email: l.email, company: l.inquiry?.company || (l.source === "Quiz" ? l.detail : ""), phone: l.inquiry?.phone, source: l.source, stage: "First touched" }); })); };
-      $("lf").onchange = draw; $("lq").oninput = draw; draw(); wireTabs();
+      const drawInq = () => { const q = $("iq").value.toLowerCase();
+        const rows = inq.filter((l) => !q || `${l.name} ${l.email} ${l.inquiry.company} ${l.inquiry.message} ${l.inquiry.topic}`.toLowerCase().includes(q));
+        $("ic").textContent = `${rows.length} shown`;
+        $("it").innerHTML = rows.length ? `<table><thead><tr><th>When</th><th>From</th><th>Company</th><th>Topic</th><th>Message</th></tr></thead><tbody>${rows.map((l) => { const i = l.inquiry, extra = Object.entries(i.other);
+          return `<tr><td style="white-space:nowrap">${dateLabel(l.at)}<span class="muted sub2">${new Date(l.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</span></td>
+            <td><b>${esc(l.name)}</b>${l.email ? `<span class="sub2"><a href="mailto:${esc(l.email)}?subject=${encodeURIComponent("Re: your message to Agentized")}">${esc(l.email)}</a></span>` : ""}${i.phone ? `<span class="muted sub2">${esc(i.phone)}</span>` : ""}</td>
+            <td>${esc(i.company)}</td><td>${esc(i.topic)}${i.form ? `<span class="muted sub2">${esc(i.form)}</span>` : ""}</td>
+            <td class="pre inq-msg">${esc(i.message)}${extra.length ? `<span class="muted sub2">${extra.map(([k, v]) => `${esc(k)}: ${esc(v)}`).join(" · ")}</span>` : ""}</td></tr>`; }).join("")}</tbody></table>` : empty("No inquiries yet.");
+      };
+      $("lf").onchange = drawLeads; $("lq").oninput = drawLeads; $("iq").oninput = drawInq; drawLeads(); drawInq(); wireTabs();
     } },
 
     customers: { title: "Customers", sub: "Current and past customers, jobs by month and retention.", actions: () => addBtn("customers", "Add customer"), async render(el, rerender) {
