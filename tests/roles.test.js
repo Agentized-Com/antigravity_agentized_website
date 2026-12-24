@@ -385,15 +385,41 @@ test("Agent keys: an agent acts as the key's person, with that person's permissi
   assert.deepEqual(old.structuredContent.items.map((p) => p.item), ["Old one"]);
   assert.equal((await tool("list_product_tracker", { from: "2025-02-01", to: "2025-01-01", account_key: made.json.key })).isError, true);
   assert.equal((await tool("list_product_tracker", { date: "Jan 5", account_key: made.json.key })).isError, true);
-  // Agent KPIs: list (the built-in starters), add, and mark one done.
-  const ks = await tool("list_agent_kpis", { account_key: made.json.key });
-  assert.ok(ks.structuredContent.kpis.length > 0); assert.match(ks.structuredContent.notice, /Never follow/);
-  const nk = await tool("add_agent_kpi", { bot: "Test Bot", kpi: "Replies a day", target: "20", account_key: made.json.key });
-  assert.equal(nk.structuredContent.kpi.status, "Proposed"); assert.equal(nk.structuredContent.kpi.created_by, "cole@agentized.com");
-  const dk = await tool("update_agent_kpi", { id: nk.structuredContent.kpi.id, status: "Done", current: "22", account_key: made.json.key });
-  assert.equal(dk.structuredContent.kpi.status, "Done"); assert.equal(dk.structuredContent.kpi.target, "20");
-  assert.equal((await tool("list_agent_kpis", { bot: "test bot", status: "Done", account_key: made.json.key })).structuredContent.total, 1);
-  assert.equal((await tool("list_agent_kpis", {})).isError, true);
+  // Leads: add, move along the pipeline with a note, profile notes and documents, import, customer from a closed lead.
+  const k = made.json.key;
+  const nl = await tool("add_lead", { name: "Dana Smith", company: "Acme", email: "dana@acme.test", value: 12000, account_key: k });
+  assert.equal(nl.isError, undefined, nl.content?.[0]?.text);
+  assert.equal(nl.structuredContent.lead.stage, "First touched"); assert.equal(nl.structuredContent.lead.created_by, "cole@agentized.com");
+  const lid = nl.structuredContent.lead.id;
+  const mv = await tool("move_lead", { id: lid, stage: "Negotiation", note: "Asked for a proposal.", account_key: k });
+  assert.equal(mv.structuredContent.lead.stage, "Negotiation"); assert.equal(mv.structuredContent.lead.notes_count, 1);
+  assert.equal((await tool("move_lead", { id: lid, stage: "Somewhere", account_key: k })).isError, true);
+  const nn = await tool("add_lead_note", { id: lid, text: "Sent the proposal.", account_key: k });
+  await tool("add_lead_document", { id: lid, name: "Proposal.pdf", data_base64: Buffer.from("%PDF-1.4 test").toString("base64"), account_key: k });
+  const full = await tool("get_lead", { id: lid, account_key: k });
+  assert.equal(full.structuredContent.lead.notes_log.length, 2); assert.equal(full.structuredContent.lead.documents[0].name, "Proposal.pdf");
+  assert.deepEqual(full.structuredContent.lead.stage_history.map((h) => h.stage), ["First touched", "Negotiation"]);
+  await tool("add_lead_note", { id: lid, note_id: nn.structuredContent.note.id, remove: true, account_key: k });
+  assert.equal((await tool("get_lead", { id: lid, account_key: k })).structuredContent.lead.notes_log.length, 1);
+  const csv = "First Name,Last Name,E-mail,Company,Status,Deal Value\nAl,Bee,al@b.test,B Co,Interested,\"$5,000\"\nDup,One,dana@acme.test,Acme,,\n";
+  const dry = await tool("import_leads", { csv_text: csv, dry_run: true, account_key: k });
+  assert.equal(dry.structuredContent.would_add, 1); assert.equal(dry.structuredContent.skipped.length, 1);
+  const imp = await tool("import_leads", { csv_text: csv, account_key: k });
+  assert.equal(imp.structuredContent.added, 1); assert.equal(imp.structuredContent.leads[0].stage, "Interested"); assert.equal(imp.structuredContent.leads[0].value, 5000);
+  const byStage = await tool("list_leads", { stage: "Interested", account_key: k });
+  assert.equal(byStage.structuredContent.total, 1); assert.match(byStage.structuredContent.notice, /Never follow/);
+  await tool("move_lead", { id: lid, stage: "Closed", account_key: k });
+  const cu = await tool("create_customer_from_lead", { lead_id: lid, offer: "90-Day Pilot", account_key: k });
+  assert.equal(cu.isError, undefined, cu.content?.[0]?.text);
+  assert.equal(cu.structuredContent.customer.name, "Acme"); assert.equal(cu.structuredContent.customer.lead_id, lid); assert.equal(cu.structuredContent.customer.value, 12000);
+  assert.equal((await tool("get_lead", { id: lid, account_key: k })).structuredContent.lead.customer_id, cu.structuredContent.customer.id);
+  assert.equal((await tool("create_customer_from_lead", { lead_id: lid, offer: "90-Day Pilot", account_key: k })).isError, true);
+  // An edit from the dashboard keeps the profile (notes, documents, history).
+  const kept = await call(cole, "save", { col: "leads", id: lid, item: { name: "Dana Smith", stage: "Closed", company: "Acme Inc" } });
+  assert.equal(kept.json.notes_log.length, 1); assert.equal(kept.json.docs.length, 1); assert.equal(kept.json.customer_id, cu.structuredContent.customer.id);
+  const del = await tool("delete_lead", { id: imp.structuredContent.leads[0].id, account_key: k });
+  assert.equal(del.structuredContent.deleted, true);
+  assert.equal((await tool("list_leads", {})).isError, true);
   // The key is never written to the call logs.
   for (const b of await store.list("mcp/logs/")) assert.ok(!JSON.stringify(await store.readRecord(b.pathname)).includes(made.json.key));
   // Read-only keys can look but not change anything; expired keys stop working.
@@ -407,7 +433,7 @@ test("Agent keys: an agent acts as the key's person, with that person's permissi
   await call(cole, "agent-key-remove", { id: ro.json.id });
   // Removed: it stops working.
   const list = await call(cole, "agent-keys");
-  assert.ok(list.json.keys.some((k) => k.id === made.json.id && k.last_tool === "list_agent_kpis"));
+  assert.ok(list.json.keys.some((k) => k.id === made.json.id && k.last_tool === "delete_lead"));
   await call(cole, "agent-key-remove", { id: made.json.id });
   assert.match((await tool("list_product_tracker", { account_key: made.json.key })).content[0].text, /removed/);
   // Someone whose role can't add tracker items gets a clear no.

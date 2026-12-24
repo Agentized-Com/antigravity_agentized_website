@@ -660,7 +660,8 @@
     };
   }
 
-  function editForm(name, item, onSaved, preset = {}) {
+  // opts.op / opts.body: save through another op (e.g. customer-from-lead) instead of "save"; opts.title: the heading.
+  function editForm(name, item, onSaved, preset = {}, opts = {}) {
     const def = schema[name], canEdit = item ? can(`${name}.edit`) : can(`${name}.add`), canDel = item && can(`${name}.delete`);
     const fields = def.fields.map((f) => {
       const v = item ? item[f.name] ?? "" : preset[f.name] ?? "";
@@ -671,7 +672,7 @@
         : `<input name="${f.name}" type="${f.type === "number" ? "number" : f.type === "date" ? "date" : f.type === "url" ? "url" : "text"}"${f.placeholder ? ` placeholder="${esc(f.placeholder)}"` : ""}"${f.type === "number" ? ' step="any"' : ""} value="${esc(v)}"${f.required ? " required" : ""}>`;
       return `<label class="field"><span>${esc(f.label)}${f.required ? " *" : ""}</span>${input}</label>`;
     }).join("");
-    const bg = modal(`<h2>${!item ? "Add" : canEdit ? "Edit" : "View"}: ${esc(def.title)}</h2><div class="msg msg-err" hidden></div><form>${fields}${item ? byLine(item) : ""}
+    const bg = modal(`<h2>${opts.title ? esc(opts.title) : `${!item ? "Add" : canEdit ? "Edit" : "View"}: ${esc(def.title)}`}</h2><div class="msg msg-err" hidden></div><form>${fields}${item ? byLine(item) : ""}
       <div class="actions">${canDel ? '<button type="button" class="btn btn-ghost" data-del>Delete</button>' : "<span></span>"}
       <span style="display:flex;gap:8px"><button type="button" class="btn btn-ghost" data-cancel>${canEdit ? "Cancel" : "Close"}</button>${canEdit ? '<button class="btn btn-primary">Save</button>' : ""}</span></div></form>`);
     const form = bg.querySelector("form"), box = bg.querySelector(".msg"), pick = {};
@@ -690,9 +691,9 @@
       e.preventDefault(); box.hidden = true;
       const data = {}; def.fields.forEach((f) => { if (f.type === "image") return; const v = form.elements.namedItem(f.name).value; if (v !== "") data[f.name] = f.type === "number" ? Number(v) : v; });
       try {
-        const rec = await api("save", { col: name, id: item && item.id, item: data });
+        const rec = opts.op ? (await api(opts.op, { ...opts.body, item: data })).customer : await api("save", { col: name, id: item && item.id, item: data });
         for (const [field, v] of Object.entries(pick)) await api("item-image-save", v === "remove" ? { col: name, id: rec.id, field, remove: true } : { col: name, id: rec.id, field, data_url: v });
-        bg.remove(); cache[name] = null; onSaved();
+        bg.remove(); cache[name] = null; onSaved(rec);
       }
       catch (x) { box.textContent = x.message; box.hidden = false; }
     };
@@ -706,6 +707,152 @@
   }
   const editBtn = (name, id) => `<button class="btn btn-ghost btn-sm" data-edit="${name}|${esc(id)}">${can(`${name}.edit`) ? "Edit" : "View"}</button>`;
   const empty = (m) => `<div class="empty">${m}</div>`;
+  // ---------- Leads pipeline, and profiles for leads and customers ----------
+  // A lead moves First touched -> Interested -> Negotiation -> Closed, and can be Dropped at any stage. Every lead and
+  // customer has a profile: details, a notes log and documents (lib/profiles.js). A closed lead becomes a customer profile.
+  const STAGES = ["First touched", "Interested", "Negotiation", "Closed", "Dropped"];
+  const STAGE_HINT = { "First touched": "Reached out to", Interested: "Said they're interested", Negotiation: "Talking terms", Closed: "Signed", Dropped: "Didn't go ahead" };
+  const fileSize = (n) => (n < 1024 ? `${n} B` : n < 1048576 ? `${Math.round(n / 1024)} KB` : `${(n / 1048576).toFixed(1)} MB`);
+  const readDataUrl = (file) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(new Error("Couldn't read that file.")); r.readAsDataURL(file); });
+  const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+  // The form fields of a record (what "save" takes), so a stage change keeps everything else.
+  const formFields = (colName, rec) => Object.fromEntries(schema[colName].fields.filter((f) => f.type !== "image" && rec[f.name] !== undefined && rec[f.name] !== "").map((f) => [f.name, rec[f.name]]));
+  async function moveLead(rec, stage) {
+    await api("save", { col: "leads", id: rec.id, item: { ...formFields("leads", rec), stage } }); cache.leads = null;
+  }
+  async function downloadDoc(colName, id, docId) {
+    const f = await api(`profile-doc?col=${encodeURIComponent(colName)}&id=${encodeURIComponent(id)}&doc=${encodeURIComponent(docId)}`);
+    const a = document.createElement("a"); a.href = f.data_url; a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+  }
+  // Closed lead -> customer: the customer form, filled in from the lead; saving links the two.
+  function makeCustomer(lead, onDone) {
+    editForm("customers", null, (rec) => { cache.leads = null; onDone(rec); },
+      { name: lead.company || lead.name, value: lead.value, status: "In delivery", start: today(), notes: lead.notes },
+      { op: "customer-from-lead", body: { lead_id: lead.id }, title: `Customer profile for ${lead.company || lead.name}` });
+  }
+  async function openProfile(colName, id, onChange = () => {}) {
+    const rec = (await col(colName, true)).find((x) => x.id === id); if (!rec) return;
+    const isLead = colName === "leads", edit = can(`${colName}.edit`), one = isLead ? "lead" : "customer";
+    const other = isLead ? "customers" : "leads", otherId = isLead ? rec.customer_id : rec.lead_id;
+    const linked = otherId && can(`${other}.view`) ? (await col(other, true)).find((x) => x.id === otherId) : null;
+    const reopen = () => { bg.remove(); onChange(); openProfile(colName, id, onChange); };
+    const cell = (f, v) => f.name === "email" ? `<a href="mailto:${esc(v)}">${esc(v)}</a>` : f.type === "number" && /\$/.test(f.label) ? money(v) : f.type === "date" ? dateLabel(v) : f.type === "url" ? `<a href="${esc(v)}" target="_blank" rel="noopener">${esc(v)}</a>` : esc(v);
+    const facts = schema[colName].fields.filter((f) => f.type !== "image" && f.name !== "stage" && rec[f.name] !== undefined && rec[f.name] !== "")
+      .map((f) => `<tr><td class="muted">${esc(f.label.replace(/\s*\(.*\)$/, ""))}</td><td class="pre">${cell(f, rec[f.name])}</td></tr>`).join("");
+    const noteLi = (n, mine) => `<li class="pf-note" data-n="${esc(n.id)}"><div class="pf-meta">${avatar(n.by, 18)}<b>${esc(nameOf(n.by))}</b><span title="${esc(new Date(n.at).toLocaleString("en-US"))}">${ago(n.at)}</span>${n.edited_at ? '<span class="muted">edited</span>' : ""}
+      ${mine && edit ? `<span class="pf-act"><button type="button" class="link-btn" data-ne="${esc(n.id)}">Edit</button><button type="button" class="link-btn" data-nd="${esc(n.id)}">Delete</button></span>` : ""}</div><div class="pre pf-text">${esc(n.text)}</div></li>`;
+    const docLi = (d, c, rid, mine) => `<li class="pf-doc"><button type="button" class="link-btn" data-dl="${c}|${esc(rid)}|${esc(d.id)}">${esc(d.name)}</button><span class="muted">${fileSize(d.size)} · ${esc(nameOf(d.by))} · ${dateLabel(d.at)}</span>
+      ${mine && edit ? `<button type="button" class="link-btn" data-dd="${esc(d.id)}">Remove</button>` : ""}</li>`;
+    const notes = (rec.notes_log || []).slice().reverse(), docs = rec.docs || [];
+    const hist = isLead ? (rec.stage_history || []).slice().reverse() : [];
+    const fromOther = linked && ((linked.notes_log || []).length || (linked.docs || []).length) ? `<h3>From the ${isLead ? "customer" : "lead"} profile</h3>
+      ${(linked.notes_log || []).length ? `<ul class="pf-notes">${linked.notes_log.slice().reverse().map((n) => noteLi(n, false)).join("")}</ul>` : ""}
+      ${(linked.docs || []).length ? `<ul class="pf-docs">${linked.docs.map((d) => docLi(d, other, linked.id, false)).join("")}</ul>` : ""}` : "";
+    const bg = modal(`<div class="pf-head"><div><h2 style="margin:0">${esc(rec.name)}</h2><p class="hint" style="margin:2px 0 0">${isLead ? `${esc(rec.company || "")}${rec.company ? " · " : ""}${esc(rec.stage)}` : `${esc(rec.offer || "")} · ${esc(rec.status || "")}`}</p></div>
+        <span style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">${isLead && rec.stage === "Closed" && !rec.customer_id && can("customers.add") ? '<button type="button" class="btn btn-primary btn-sm" data-mkcust>Make customer profile</button>' : ""}
+        ${linked ? `<button type="button" class="btn btn-ghost btn-sm" data-other>Open ${isLead ? "customer" : "lead"} profile</button>` : ""}<button type="button" class="btn btn-ghost btn-sm" data-editrec>${edit ? "Edit details" : "View details"}</button></span></div>
+      ${isLead ? `<div class="pf-stages" role="group" aria-label="Pipeline stage">${STAGES.map((st) => `<button type="button" class="pf-stage${st === rec.stage ? " on" : ""}${st === "Dropped" ? " drop" : ""}" data-st="${esc(st)}"${!edit || st === rec.stage ? " disabled" : ""} title="${esc(STAGE_HINT[st])}">${esc(st)}</button>`).join("")}</div>` : ""}
+      <div class="msg msg-err" hidden></div>
+      <div class="pf-grid"><div>
+        <h3>Notes</h3>${edit ? `<div class="pf-add"><textarea id="pfNote" rows="3" placeholder="Add a note: a call, an email, what was agreed…"></textarea><button type="button" class="btn btn-primary btn-sm" id="pfNoteAdd">Add note</button></div>` : ""}
+        ${notes.length ? `<ul class="pf-notes">${notes.map((n) => noteLi(n, true)).join("")}</ul>` : `<p class="muted">No notes yet.</p>`}
+        ${fromOther}
+      </div><div>
+        <h3>Details</h3>${facts ? `<table class="facts"><tbody>${facts}</tbody></table>` : '<p class="muted">No details yet.</p>'}
+        <h3>Documents</h3>${docs.length ? `<ul class="pf-docs">${docs.map((d) => docLi(d, colName, rec.id, true)).join("")}</ul>` : '<p class="muted">No documents yet.</p>'}
+        ${edit ? `<label class="btn btn-ghost btn-sm">Upload a document<input type="file" id="pfDoc" hidden></label><p class="hint" style="margin:6px 0 0">Up to 3 MB each.</p>` : ""}
+        ${hist.length ? `<h3>Stage history</h3><ul class="pf-hist">${hist.map((h) => `<li><b>${esc(h.stage)}</b><span class="muted">${h.from ? `from ${esc(h.from)} · ` : ""}${esc(nameOf(h.by))} · ${dateLabel(h.at)}</span></li>`).join("")}</ul>` : ""}
+        ${byLine(rec)}
+      </div></div>
+      <div class="actions"><span></span><button type="button" class="btn btn-ghost" data-x>Close</button></div>`);
+    bg.querySelector(".modal").classList.add("modal-wide");
+    const box = bg.querySelector(".msg"), fail = (x) => { box.textContent = x.message; box.hidden = false; };
+    const run = async (fn) => { box.hidden = true; try { await fn(); cache[colName] = null; reopen(); } catch (x) { fail(x); } };
+    bg.querySelector("[data-x]").onclick = () => bg.remove();
+    bg.querySelector("[data-editrec]").onclick = () => { bg.remove(); editForm(colName, rec, () => { onChange(); openProfile(colName, id, onChange); }); };
+    const oth = bg.querySelector("[data-other]"); if (oth) oth.onclick = () => { bg.remove(); openProfile(other, linked.id, onChange); };
+    const mk = bg.querySelector("[data-mkcust]"); if (mk) mk.onclick = () => { bg.remove(); makeCustomer(rec, () => { onChange(); openProfile(colName, id, onChange); }); };
+    bg.querySelectorAll("[data-st]").forEach((b) => (b.onclick = () => run(() => moveLead(rec, b.dataset.st))));
+    const add = $("pfNoteAdd"); if (add) add.onclick = () => { const text = $("pfNote").value.trim(); if (!text) return; run(() => api("profile-note", { col: colName, id, text })); };
+    bg.querySelectorAll("[data-nd]").forEach((b) => (b.onclick = () => { if (confirm("Delete this note?")) run(() => api("profile-note", { col: colName, id, note_id: b.dataset.nd, remove: true })); }));
+    bg.querySelectorAll("[data-ne]").forEach((b) => (b.onclick = () => {
+      const li = b.closest(".pf-note"), n = rec.notes_log.find((x) => x.id === b.dataset.ne), t = li.querySelector(".pf-text");
+      t.outerHTML = `<div class="pf-add"><textarea rows="3">${esc(n.text)}</textarea><span style="display:flex;gap:8px"><button type="button" class="btn btn-primary btn-sm" data-save>Save</button><button type="button" class="btn btn-ghost btn-sm" data-cancel>Cancel</button></span></div>`;
+      li.querySelector("[data-cancel]").onclick = reopen;
+      li.querySelector("[data-save]").onclick = () => run(() => api("profile-note", { col: colName, id, note_id: n.id, text: li.querySelector("textarea").value }));
+    }));
+    const up = $("pfDoc"); if (up) up.onchange = () => { const f = up.files[0]; if (!f) return; if (f.size > 3 * 1024 * 1024) return fail(new Error("A document must be 3 MB or less."));
+      run(async () => api("profile-doc", { col: colName, id, name: f.name, data_url: await readDataUrl(f) })); };
+    bg.querySelectorAll("[data-dd]").forEach((b) => (b.onclick = () => { if (confirm("Remove this document?")) run(() => api("profile-doc", { col: colName, id, doc_id: b.dataset.dd, remove: true })); }));
+    bg.querySelectorAll("[data-dl]").forEach((b) => (b.onclick = async () => { const [c, rid, d] = b.dataset.dl.split("|"); try { await downloadDoc(c, rid, d); } catch (x) { fail(x); } }));
+  }
+  // Import leads from a CSV or Excel (.xlsx) file: read it, show how the columns were understood, then add.
+  function importLeadsForm(onDone) {
+    const bg = modal(`<h2>Import leads</h2><p class="hint">A CSV or Excel (.xlsx) file with a heading row. Name (or First name and Last name), Email, Company, Phone, Stage, Value, Source, Next step and Notes are recognised; other columns are ignored. Leads whose email is already in the pipeline are skipped.</p>
+      <div class="msg msg-err" hidden></div>
+      <label class="field"><span>File</span><input type="file" id="liFile" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label>
+      <label class="field"><span>Stage for rows without a Stage column</span><select id="liStage">${STAGES.map((st) => `<option>${esc(st)}</option>`).join("")}</select></label>
+      <div id="liPrev"></div>
+      <div class="actions"><span></span><span style="display:flex;gap:8px"><button type="button" class="btn btn-ghost" data-x>Cancel</button><button type="button" class="btn btn-primary" id="liGo" disabled>Import</button></span></div>`);
+    const box = bg.querySelector(".msg"), go = $("liGo");
+    let payload = null;
+    bg.querySelector("[data-x]").onclick = () => bg.remove();
+    const check = async () => {
+      const f = $("liFile").files[0]; box.hidden = true; go.disabled = true; $("liPrev").innerHTML = ""; if (!f) return;
+      if (f.size > 3 * 1024 * 1024) { box.textContent = "The file must be 3 MB or less."; box.hidden = false; return; }
+      payload = { data_base64: await readDataUrl(f), filename: f.name, stage: $("liStage").value };
+      try {
+        const r = await api("lead-import", { ...payload, dry_run: true });
+        $("liPrev").innerHTML = `<p><b>${r.would_add}</b> lead${r.would_add === 1 ? "" : "s"} to add${r.skipped.length ? `, ${r.skipped.length} skipped` : ""}.</p>
+          <p class="hint">Columns: ${r.columns.map((c) => `${esc(c.heading || "(blank)")} → ${c.field ? `<b>${esc({ first: "first name", last: "last name", next_step: "next step" }[c.field] || c.field)}</b>` : '<span class="muted">ignored</span>'}`).join(", ")}</p>
+          ${r.preview.length ? `<div class="table-wrap"><table><thead><tr><th>Name</th><th>Company</th><th>Email</th><th>Stage</th><th class="num">Value</th></tr></thead><tbody>${r.preview.map((l) => `<tr><td>${esc(l.name)}</td><td>${esc(l.company || "")}</td><td>${esc(l.email || "")}</td><td>${esc(l.stage)}</td><td class="num">${money(l.value)}</td></tr>`).join("")}</tbody></table></div>${r.would_add > r.preview.length ? `<p class="hint">…and ${r.would_add - r.preview.length} more.</p>` : ""}` : ""}
+          ${r.skipped.length ? `<p class="hint">Skipped: ${r.skipped.slice(0, 8).map((x) => `row ${x.row}${x.name ? ` (${esc(x.name)})` : ""}: ${esc(x.reason)}`).join("; ")}${r.skipped.length > 8 ? "…" : ""}</p>` : ""}`;
+        go.disabled = !r.would_add;
+      } catch (x) { box.textContent = x.message; box.hidden = false; }
+    };
+    $("liFile").onchange = check; $("liStage").onchange = check;
+    go.onclick = async () => {
+      go.disabled = true; box.hidden = true;
+      try { const r = await api("lead-import", payload); cache.leads = null; bg.remove(); onDone(r); }
+      catch (x) { box.textContent = x.message; box.hidden = false; go.disabled = false; }
+    };
+  }
+  // The pipeline board: one column per stage; drag a card to another column to move it, click it for the profile.
+  function pipelineTab(el, rerender, leads, tabs, wireTabs) {
+    const edit = can("leads.edit");
+    el.innerHTML = `${tabs}<div class="card"><div class="toolbar"><input id="pq" style="min-width:280px" placeholder="Search name, company or email"><span class="muted" id="pc"></span>
+        <span style="margin-left:auto;display:flex;gap:8px">${can("leads.add") ? '<button type="button" class="btn btn-ghost btn-sm" id="pImport">Import CSV or Excel</button><button type="button" class="btn btn-primary btn-sm" id="pAdd">Add lead</button>' : ""}</span></div>
+      <p class="hint" style="margin:0 0 10px">${edit ? "Drag a lead to another stage to move it, or open it to move it, add notes and documents. " : ""}Click a lead for its profile.</p><div class="pipe" id="pipe"></div></div>`;
+    const draw = () => {
+      const q = $("pq").value.trim().toLowerCase(), rows = leads.filter((l) => !q || `${l.name} ${l.company || ""} ${l.email || ""}`.toLowerCase().includes(q));
+      $("pc").textContent = `${rows.length} lead${rows.length === 1 ? "" : "s"}`;
+      $("pipe").innerHTML = STAGES.map((st) => { const ls = rows.filter((l) => l.stage === st).sort((a, b) => String(b.updated_at || "").localeCompare(String(a.updated_at || ""))), tot = ls.reduce((n, l) => n + (Number(l.value) || 0), 0);
+        return `<section class="pipe-col${st === "Dropped" ? " drop" : ""}" data-stage="${esc(st)}"><header><b>${esc(st)}</b><span class="count">${ls.length}</span>${tot ? `<span class="muted">${money(tot)}</span>` : ""}</header><p class="hint">${esc(STAGE_HINT[st])}</p>
+          <div class="pipe-cards">${ls.map((l) => `<article class="pipe-card" tabindex="0" data-lead="${esc(l.id)}"${edit ? ' draggable="true"' : ""}><b>${esc(l.name)}</b>${l.company ? `<span class="muted">${esc(l.company)}</span>` : ""}
+            ${l.value || l.next_step ? `<div class="pc-meta">${l.value ? `<span>${money(l.value)}</span>` : ""}${l.next_step ? `<span class="muted">Next: ${esc(l.next_step)}</span>` : ""}</div>` : ""}
+            <div class="pc-foot">${(l.notes_log || []).length ? `<span>${l.notes_log.length} note${l.notes_log.length === 1 ? "" : "s"}</span>` : ""}${(l.docs || []).length ? `<span>${l.docs.length} doc${l.docs.length === 1 ? "" : "s"}</span>` : ""}${l.customer_id ? '<span class="badge good">Customer</span>' : st === "Closed" && can("customers.add") ? '<span class="badge warn">Needs customer profile</span>' : ""}</div></article>`).join("") || '<p class="pipe-empty">No leads</p>'}</div></section>`; }).join("");
+      $("pipe").querySelectorAll("[data-lead]").forEach((c) => {
+        c.onclick = () => openProfile("leads", c.dataset.lead, rerender);
+        c.onkeydown = (e) => { if (e.key === "Enter") openProfile("leads", c.dataset.lead, rerender); };
+        c.ondragstart = (e) => { e.dataTransfer.setData("text/plain", c.dataset.lead); e.dataTransfer.effectAllowed = "move"; c.classList.add("dragging"); };
+        c.ondragend = () => c.classList.remove("dragging");
+      });
+      if (edit) $("pipe").querySelectorAll(".pipe-col").forEach((colEl) => {
+        colEl.ondragover = (e) => { e.preventDefault(); colEl.classList.add("over"); };
+        colEl.ondragleave = (e) => { if (!colEl.contains(e.relatedTarget)) colEl.classList.remove("over"); };
+        colEl.ondrop = async (e) => {
+          e.preventDefault(); colEl.classList.remove("over");
+          const l = leads.find((x) => x.id === e.dataTransfer.getData("text/plain")), st = colEl.dataset.stage;
+          if (!l || l.stage === st) return;
+          l.stage = st; draw();
+          try { await moveLead(l, st); rerender(); } catch (x) { alert(x.message); rerender(); }
+        };
+      });
+    };
+    $("pq").oninput = draw; draw(); wireTabs();
+    if ($("pAdd")) $("pAdd").onclick = () => editForm("leads", null, rerender, { stage: "First touched" });
+    if ($("pImport")) $("pImport").onclick = () => importLeadsForm((r) => { rerender(); if (r.skipped.length) alert(`Added ${r.added} lead${r.added === 1 ? "" : "s"}. ${r.skipped.length} skipped (already in the pipeline or no name).`); });
+  }
 
   // ---------- derived numbers ----------
   const activeIn = (c, k) => { const s = (c.start || "").slice(0, 7), e = (c.end || "9999-12").slice(0, 7); return s && s <= k && e >= k; };
@@ -978,11 +1125,12 @@
       if (withPics.length) loadTypePics(withPics).then(() => $("newsList") && drawNews());
     } },
 
-    leads: { title: "Leads", sub: "Everyone who filled in a form on the site.", async render(el, rerender) {
-      const leads = await leadsData(true), sources = [...new Set(leads.map((l) => l.source))].sort();
-      const inq = leads.filter((l) => l.inquiry), tab = PAGES.leads._tab === "inq" ? "inq" : "all";
-      const tabs = `<div class="tabs" role="tablist">${[["all", "All leads", leads.length], ["inq", "Inquiries", inq.length]].map(([k, l, n]) => `<button role="tab" class="tab${k === tab ? " on" : ""}" data-ltab="${k}">${l}<span class="count">${n || ""}</span></button>`).join("")}</div>`;
+    leads: { title: "Leads", sub: "The sales pipeline, and everyone who filled in a form on the site.", async render(el, rerender) {
+      const [leads, pipe] = await Promise.all([leadsData(true), col("leads", true)]), sources = [...new Set(leads.map((l) => l.source))].sort();
+      const inq = leads.filter((l) => l.inquiry), tab = ["inq", "all"].includes(PAGES.leads._tab) ? PAGES.leads._tab : "pipe";
+      const tabs = `<div class="tabs" role="tablist">${[["pipe", "Pipeline", pipe.filter((l) => l.stage !== "Dropped").length], ["all", "Website leads", leads.length], ["inq", "Inquiries", inq.length]].map(([k, l, n]) => `<button role="tab" class="tab${k === tab ? " on" : ""}" data-ltab="${k}">${l}<span class="count">${n || ""}</span></button>`).join("")}</div>`;
       const wireTabs = () => el.querySelectorAll("[data-ltab]").forEach((b) => (b.onclick = () => { PAGES.leads._tab = b.dataset.ltab; rerender(); }));
+      if (tab === "pipe") return pipelineTab(el, rerender, pipe, tabs, wireTabs);
       if (tab === "inq") {
         el.innerHTML = `${tabs}<div class="card"><div class="toolbar"><input id="iq" placeholder="Search name, email, company or message"><span class="muted" id="ic"></span></div><div class="table-wrap" id="it"></div></div>
           <p class="muted" style="font-size:.82rem;margin-top:12px">Contact and other site forms, with everything the person typed. Reply by email: the address links straight to it.</p>`;
@@ -1002,20 +1150,28 @@
         <p class="muted" style="font-size:.82rem;margin-top:12px">Contact, assessment and other site forms, the newsletter and quiz leads are saved from now on; before this they were only emailed. Agent Readiness requests are saved from the start.</p>`;
       const draw = () => { const f = $("lf").value, q = $("lq").value.toLowerCase();
         const rows = leads.filter((l) => (!f || l.source === f) && (!q || `${l.name} ${l.email} ${l.detail}`.toLowerCase().includes(q)));
-        $("lc").textContent = `${rows.length} shown`; $("lt").innerHTML = leadTable(rows); };
+        const inPipe = new Set(pipe.map((l) => String(l.email || "").toLowerCase()).filter(Boolean));
+        $("lc").textContent = `${rows.length} shown`; $("lt").innerHTML = leadTable(rows, inPipe);
+        // Add to pipeline: the lead form, filled in from what they sent.
+        $("lt").querySelectorAll("[data-topipe]").forEach((b) => (b.onclick = () => { const l = rows[b.dataset.topipe];
+          editForm("leads", null, rerender, { name: l.name || l.email, email: l.email, company: l.inquiry?.company || (l.source === "Quiz" ? l.detail : ""), phone: l.inquiry?.phone, source: l.source, stage: "First touched" }); })); };
       $("lf").onchange = draw; $("lq").oninput = draw; draw(); wireTabs();
     } },
 
     customers: { title: "Customers", sub: "Current and past customers, jobs by month and retention.", actions: () => addBtn("customers", "Add customer"), async render(el, rerender) {
-      const cs = await col("customers"), months = lastMonths(6);
+      const [cs, pipe] = await Promise.all([col("customers", true), can("leads.view") ? col("leads", true) : []]), months = lastMonths(6);
+      // Closed leads without a customer profile yet: offer to make one.
+      const toMake = can("customers.add") ? pipe.filter((l) => l.stage === "Closed" && !(l.customer_id && cs.some((c) => c.id === l.customer_id))) : [];
       const order = { "In delivery": 0, "On retainer": 1, Finished: 2, Left: 3 };
       const rows = cs.slice().sort((a, b) => (order[a.status] - order[b.status]) || String(b.start).localeCompare(String(a.start)));
       const offers = [...new Set(cs.map((c) => c.offer))];
       const ret = cs.filter(isRetainer), sixAgo = months[0];
       const base = ret.filter((c) => activeIn(c, sixAgo)), kept = base.filter((c) => c.status === "On retainer");
       const stayed = (c) => { const s = new Date(c.start + "T12:00:00"), e = c.end ? new Date(c.end + "T12:00:00") : new Date(); return Math.max(1, (e.getFullYear() - s.getFullYear()) * 12 + e.getMonth() - s.getMonth() + 1); };
-      el.innerHTML = `<div class="card"><div class="table-wrap">${rows.length ? `<table><thead><tr><th>Customer</th><th>Offer</th><th>Status</th><th>Start</th><th>End</th><th class="num">Value</th><th class="num">Monthly</th><th>Added by</th><th></th></tr></thead><tbody>
-          ${rows.map((c) => `<tr><td><b>${esc(c.name)}</b></td><td>${esc(c.offer)}</td><td>${statusBadge(c.status)}</td><td>${dateLabel(c.start)}</td><td>${c.end ? dateLabel(c.end) : '<span class="muted">Ongoing</span>'}</td>
+      el.innerHTML = (toMake.length ? `<div class="card cust-make"><h2>${toMake.length} closed lead${toMake.length === 1 ? "" : "s"} ${toMake.length === 1 ? "doesn't" : "don't"} have a customer profile yet</h2><p class="hint">Make one to keep documents and notes about them as a customer. Their lead notes and documents stay linked.</p>
+          <ul class="cust-make-list">${toMake.map((l) => `<li><span><b>${esc(l.company || l.name)}</b>${l.company ? `<span class="muted"> · ${esc(l.name)}</span>` : ""}${l.value ? `<span class="muted"> · ${money(l.value)}</span>` : ""}</span><span style="display:flex;gap:8px"><button type="button" class="btn btn-ghost btn-sm" data-leadpf="${esc(l.id)}">Lead profile</button><button type="button" class="btn btn-primary btn-sm" data-mkc="${esc(l.id)}">Make customer profile</button></span></li>`).join("")}</ul></div>` : "")
+        + `<div class="card"><div class="table-wrap">${rows.length ? `<table><thead><tr><th>Customer</th><th>Offer</th><th>Status</th><th>Start</th><th>End</th><th class="num">Value</th><th class="num">Monthly</th><th>Added by</th><th></th></tr></thead><tbody>
+          ${rows.map((c) => `<tr><td><button type="button" class="link-btn" data-cpf="${esc(c.id)}"><b>${esc(c.name)}</b></button>${(c.notes_log || []).length || (c.docs || []).length ? `<span class="muted sub2">${[(c.notes_log || []).length ? `${c.notes_log.length} note${c.notes_log.length === 1 ? "" : "s"}` : "", (c.docs || []).length ? `${c.docs.length} doc${c.docs.length === 1 ? "" : "s"}` : ""].filter(Boolean).join(" · ")}</span>` : ""}</td><td>${esc(c.offer)}</td><td>${statusBadge(c.status)}</td><td>${dateLabel(c.start)}</td><td>${c.end ? dateLabel(c.end) : '<span class="muted">Ongoing</span>'}</td>
             <td class="num">${money(c.value)}</td><td class="num">${money(c.monthly)}</td><td>${whoCell(c)}</td><td class="row-actions">${c.timeline ? `<button class="btn btn-ghost btn-sm" data-tl="${esc(c.id)}">Timeline</button> ` : ""}${editBtn("customers", c.id)}</td></tr>`).join("")}
           </tbody></table>` : empty("No customers yet. Add each one with its offer, dates and fee; jobs and retention are worked out from these.")}</div></div>
         <div class="grid two" style="margin-top:18px">
@@ -1031,6 +1187,9 @@
         const bg = modal(`<h2>${esc(c.name)}: timeline</h2><ol class="tl">${steps.map((s) => `<li><b>${esc(s.t)}</b><span>${s.d ? dateLabel(s.d) : ""}</span></li>`).join("")}</ol><div class="actions"><span></span><button class="btn btn-ghost" data-x>Close</button></div>`);
         bg.querySelector("[data-x]").onclick = () => bg.remove();
       }));
+      el.querySelectorAll("[data-cpf]").forEach((b) => (b.onclick = () => openProfile("customers", b.dataset.cpf, rerender)));
+      el.querySelectorAll("[data-leadpf]").forEach((b) => (b.onclick = () => openProfile("leads", b.dataset.leadpf, rerender)));
+      el.querySelectorAll("[data-mkc]").forEach((b) => (b.onclick = () => makeCustomer(pipe.find((l) => l.id === b.dataset.mkc), (rec) => { rerender(); if (rec) openProfile("customers", rec.id, rerender); })));
       wire(el, rerender);
     } },
 
@@ -1134,7 +1293,7 @@
       if (can("articles.views")) articleViewsCards(as);
     } },
 
-    mcp: { title: "MCP monitor", sub: "The article tools AI agents use, who can use them, and every call they make.", async render(el, rerender) {
+    mcp: { title: "MCP monitor", sub: "The tools AI agents use (articles, the Product tracker, leads and the pipeline), who can use them, and every call they make.", async render(el, rerender) {
       const d = await api("mcp");
       const cur = d.tools.find((t) => t.name === PAGES.mcp._tool) || d.tools[0];
       const c = d.counts[cur.name] || { total: 0, day: 0, last: null };
@@ -1423,15 +1582,6 @@
       wire(el, rerender);
     } },
 
-    agents: { title: "Agent KPIs", sub: "What each bot is measured on, this week and the target.", actions: () => addBtn("agents", "Add KPI"), async render(el, rerender) {
-      const ks = await col("agents"), bots = [...new Set(ks.map((k) => k.bot))];
-      const seeded = ks.some((k) => k.seed);
-      el.innerHTML = (seeded ? `<div class="banner"><span>These are from the Grok Bot KPI report for the week of Dec 14, 2026. Change a figure or approve a target with Edit; the first change saves the list.</span></div>` : "")
-        + bots.map((b) => `<div class="card" style="margin-bottom:14px"><h2>${esc(b)}</h2><div class="table-wrap"><table><thead><tr><th style="width:44%">KPI</th><th>This week</th><th>Target</th><th>Status</th><th>Added by</th><th></th></tr></thead><tbody>
-          ${ks.filter((k) => k.bot === b).map((k) => `<tr><td>${esc(k.kpi)}</td><td>${esc(k.current) || '<span class="muted">—</span>'}</td><td>${esc(k.target)}</td><td>${k.status && k.status !== "Proposed" ? statusBadge(k.status) : '<span class="badge warn">Proposed</span>'}</td><td>${whoCell(k)}</td><td class="row-actions">${editBtn("agents", k.id)}</td></tr>`).join("")}
-          </tbody></table></div></div>`).join("");
-      wire(el, rerender);
-    } },
 
     product: { title: "Product tracker", sub: "Everything decided to be done, and where it stands.", actions: () => addBtn("product", "Add item"), async render(el, rerender) {
       const ps = await col("product"), order = ["In progress", "Decided", "On staging", "Live", "Dropped"];
@@ -1575,8 +1725,9 @@
 
   const tile = (label, value, note) => `<div class="card tile"><div class="label">${esc(label)}</div><div class="value">${esc(value)}</div><div class="note">${esc(note || "")}</div></div>`;
   function statusBadge(s) { const c = { "In delivery": "good", "On retainer": "good", Live: "good", Done: "good", Approved: "good", "In progress": "warn", "On staging": "warn", Left: "bad", Dropped: "bad" }[s] || ""; return `<span class="badge ${c}">${esc(s)}</span>`; }
-  function leadTable(rows) {
-    return rows.length ? `<table><thead><tr><th>Date</th><th>Source</th><th>Name</th><th>Email</th><th>Detail</th></tr></thead><tbody>${rows.map((l) => `<tr><td style="white-space:nowrap">${dateLabel(l.at)}</td><td><span class="badge">${esc(l.source)}</span></td><td>${esc(l.name)}</td><td>${l.email ? `<a href="mailto:${esc(l.email)}">${esc(l.email)}</a>` : ""}</td><td class="muted">${esc(l.detail)}</td></tr>`).join("")}</tbody></table>` : empty("No leads yet.");
+  // toPipe: a Set of emails already in the pipeline; adds an "Add to pipeline" button to the other rows.
+  function leadTable(rows, toPipe) {
+    return rows.length ? `<table><thead><tr><th>Date</th><th>Source</th><th>Name</th><th>Email</th><th>Detail</th>${toPipe ? "<th></th>" : ""}</tr></thead><tbody>${rows.map((l, i) => `<tr><td style="white-space:nowrap">${dateLabel(l.at)}</td><td><span class="badge">${esc(l.source)}</span></td><td>${esc(l.name)}</td><td>${l.email ? `<a href="mailto:${esc(l.email)}">${esc(l.email)}</a>` : ""}</td><td class="muted">${esc(l.detail)}</td>${toPipe ? `<td class="row-actions">${l.email && toPipe.has(String(l.email).toLowerCase()) ? '<span class="muted">In pipeline</span>' : can("leads.add") ? `<button type="button" class="btn btn-ghost btn-sm" data-topipe="${i}">Add to pipeline</button>` : ""}</td>` : ""}</tr>`).join("")}</tbody></table>` : empty("No leads yet.");
   }
   const WEBSITE_TODO_ITEMS = [
         ["Knowing who a visitor is", "Matching an IP address to an email is unreliable (offices, phones and VPNs share and change IPs). The dependable way is a first-party cookie set when someone submits a form, so later visits from that browser show who it is. This is personal data: the privacy page must cover it, and visitors in California and the EU may need a consent choice."],
@@ -2306,7 +2457,6 @@
     social: '<path d="M3.5 4.5h13v9H9l-3.5 3v-3h-2z"/>',
     engagement: '<path d="M2.5 10h3l2-5 3 10 2-6 1.5 1h3.5"/>',
     meetings: '<rect x="3" y="4.5" width="14" height="12" rx="1"/><path d="M3 8h14M7 3v3M13 3v3"/>',
-    agents: '<rect x="4" y="6.5" width="12" height="9" rx="2"/><path d="M10 3.5v3"/><circle cx="7.8" cy="11" r=".9"/><circle cx="12.2" cy="11" r=".9"/>',
     product: '<path d="M8.5 5.5h8M8.5 10h8M8.5 14.5h8"/><path d="m3.5 5.5 1.2 1.2 2-2.2M3.5 10l1.2 1.2 2-2.2M3.5 14.5l1.2 1.2 2-2.2"/>',
     mcp: '<path d="M7 3v4M13 3v4"/><path d="M5 7h10v3a5 5 0 0 1-10 0z"/><path d="M10 15v2.5"/>',
     developer: '<path d="m7 6-4 4 4 4M13 6l4 4-4 4"/>',
@@ -2314,10 +2464,10 @@
     settings: '<g transform="scale(.8333)" stroke-width="1.7"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></g>',
   };
   const NAV = [["", ["overview"]], ["Sales", ["leads", "customers", "outreach"]], ["Finance", ["money"]], ["Marketing", ["articles", "engagement", "social"]],
-    ["Operations", ["meetings", "agents", "product"]], ["Build", ["solutions", "mcp", "developer"]]];
+    ["Operations", ["meetings", "product"]], ["Build", ["solutions", "mcp", "developer"]]];
   // The permission each page needs to show up (null: everyone). Add new pages here.
   const PAGE_PERM = { overview: "overview.view", leads: "leads.view", customers: "customers.view", outreach: "outreach.view", money: "finance.view", articles: "articles.view",
-    social: "social.view", engagement: "engagement.view", meetings: "meetings.view", agents: "agents.view", product: "product.view", mcp: "mcp.view", developer: "devnotes.view", solutions: "solutions.view",
+    social: "social.view", engagement: "engagement.view", meetings: "meetings.view", product: "product.view", mcp: "mcp.view", developer: "devnotes.view", solutions: "solutions.view",
     settings: null, account: null, profile: null, welcome: null };
   const canSee = (id) => !PAGE_PERM[id] || can(PAGE_PERM[id]);
   const firstPage = () => NAV.flatMap(([, ids]) => ids).find(canSee) || "settings";
@@ -2332,7 +2482,7 @@
   async function route() {
     if (location.hash === "#account") { PAGES.settings._tab = "security"; history.replaceState(null, "", "#settings"); }
     const want = location.hash.slice(1), id = PAGES[want] ? want : firstPage(), page = PAGES[id];
-    closeMe();
+    closeMe(); document.querySelectorAll(".modal-bg").forEach((m) => m.remove()); // a pop-up doesn't follow you to another page
     drawNav(id); $("side").classList.remove("open");
     $("pageTitle").textContent = page.title; $("pageSub").textContent = page.sub || "";
     $("pageActions").innerHTML = page.actions ? page.actions() : "";

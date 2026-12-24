@@ -10,6 +10,7 @@ import {
   startSignIn, verifyCode,
 } from "../lib/admin.js";
 import { COLLECTIONS } from "../lib/admin-schema.js";
+import { customerFromLead, importLeads, profileDoc, profileDocFile, profileNote } from "../lib/profiles.js";
 import { ApiError, listArticles, listAuthors, reviewDraft, submitArticle, uploadImage } from "../lib/articles.js";
 import { copyBlobPage } from "../lib/migrate.js";
 import { presentationDraft } from "../lib/pptx.js";
@@ -109,6 +110,8 @@ export const GET = {
   // Onboarding: your role and what it lets you do, page by page.
   "my-access": (s, ctx, q, access) => myAccess(access),
   "my-background": (s, ctx) => myBackground(s, ctx),
+  // A document on a lead's or customer's profile, as a data URL the page turns into a download.
+  "profile-doc": async (s, ctx, q) => { const f = await profileDocFile(ctx, q.get("col"), q.get("id"), q.get("doc")); return { name: f.name, type: f.type, data_url: `data:${f.type};base64,${f.buf.toString("base64")}` }; },
   "item-image": (s, ctx, q) => itemImage(ctx, q.get("col"), q.get("id"), q.get("field")),
   integrations: async (s, ctx) => ({ integrations: await integrations(ctx) }),
   general: async () => ({
@@ -184,6 +187,11 @@ export const POST = {
   "log-settings-save": async (s, ctx, b, access) => { const r = await saveSettings(s, b.settings || {}, { ...ctx, perms: access.perms }); forgetLogSettings(); return r; },
   "log-cleanup-now": (s, ctx) => runCleanup(ctx.store, s.email),
   "item-image-save": (s, ctx, b) => saveItemImage(s, b, ctx),
+  // Leads and customers: profile notes and documents, CSV/Excel import, and a customer profile from a closed lead (lib/profiles.js).
+  "profile-note": (s, ctx, b) => profileNote(s, b, ctx),
+  "profile-doc": (s, ctx, b) => profileDoc(s, b, ctx),
+  "lead-import": (s, ctx, b) => importLeads(s, { data_base64: b.data_base64, csv_text: b.csv_text, filename: b.filename, stage: b.stage, source: b.source, dry_run: !!b.dry_run }, ctx),
+  "customer-from-lead": (s, ctx, b) => customerFromLead(s, { lead_id: b.lead_id, item: b.item }, ctx),
   // Submit article (Articles page): the same checks, approval email and limits as the MCP tool submit_article.
   // No agent_id, so it never auto-publishes: the author always gets the "Review and publish" email.
   "article-check": (s, ctx, b) => submitArticle({ ...articleInput(b), dry_run: true }, ctx),
@@ -219,11 +227,15 @@ async function runCleanup(store, by) {
 }
 
 // One line for the activity log per change. Return null for ops that change nothing worth logging.
-const ONE = { customers: "customer", finance: "income or cost entry", meetings: "meeting", outreach: "campaign", agents: "KPI", devnotes: "developer note", product: "tracker item", solutions: "solution" };
+const ONE = { leads: "lead", customers: "customer", finance: "income or cost entry", meetings: "meeting", outreach: "campaign", devnotes: "developer note", product: "tracker item", solutions: "solution" };
 function activityText(op, b, r, me) {
   const col = COLLECTIONS[b.col], one = ONE[b.col] || col?.title.toLowerCase(), label = (item) => (item && col ? String(item[col.fields[0].name] ?? "") : "");
   switch (op) {
-    case "save": return `${b.id ? "Edited" : "Added"} ${one}: ${label(r)}`;
+    case "save": return b.col === "leads" && b.id && r.stage_history?.at(-1)?.at === r.updated_at ? `Moved lead ${label(r)} to ${r.stage}` : `${b.id ? "Edited" : "Added"} ${one}: ${label(r)}`;
+    case "profile-note": return `${r.removed ? "Deleted a note from" : b.note_id ? "Edited a note on" : "Added a note to"} ${one}: ${label(r.entry)}`;
+    case "profile-doc": return `${r.removed ? `Removed the document ${r.doc.name} from` : `Uploaded the document ${r.doc.name} to`} ${one}: ${label(r.entry)}`;
+    case "lead-import": return b.dry_run ? null : `Imported ${r.added} lead${r.added === 1 ? "" : "s"}${b.filename ? ` from ${b.filename}` : ""}${r.skipped.length ? ` (${r.skipped.length} skipped)` : ""}`;
+    case "customer-from-lead": return `Made a customer profile for ${r.customer.name} from the closed lead ${r.lead_name}`;
     case "delete": return `Deleted ${one}${r.item ? `: ${label(r.item)}` : ""}`;
     case "item-image-save": return `${b.remove ? "Removed the" : "Uploaded a"} ${(col?.fields.find((f) => f.name === b.field)?.label || "image").replace(/\s*\(.*\)$/, "").toLowerCase()} ${b.remove ? "from" : "for"} ${one}: ${label(r)}`;
     case "submission-review": return `${{ approve: "Approved", deny: "Denied", save: "Edited" }[b.action] || "Reviewed"} a submission from ${b.author}${b.article?.title ? `: ${b.article.title}` : ""}${r.url ? ` (${r.url})` : ""}`;
@@ -270,7 +282,7 @@ export default traced("Admin dashboard", {
         if (origin && origin !== rp.origin) throw new AdminError(403, "Cross-site request refused.");
         if (!/application\/json/i.test(request.headers.get("content-type") || "")) throw new AdminError(415, "Send JSON.");
         const text = await request.text();
-        if (text.length > (op === "item-image-save" ? 3 * 1024 * 1024 : op === "article-image" || op === "article-pptx" ? 4.4 * 1024 * 1024 : op === "background-save" || op === "type-image-save" ? 3 * 1024 * 1024 : op.startsWith("article-") ? 400 * 1024 : 64 * 1024)) throw new AdminError(413, "Too large.");
+        if (text.length > (op === "item-image-save" ? 3 * 1024 * 1024 : op === "profile-doc" || op === "lead-import" ? 4.4 * 1024 * 1024 : op === "article-image" || op === "article-pptx" ? 4.4 * 1024 * 1024 : op === "background-save" || op === "type-image-save" ? 3 * 1024 * 1024 : op.startsWith("article-") ? 400 * 1024 : 64 * 1024)) throw new AdminError(413, "Too large.");
         try { body = JSON.parse(text || "{}"); } catch { throw new AdminError(400, "Send JSON."); }
       } else if (request.method !== "GET") throw new AdminError(405, "Use GET or POST.");
 
