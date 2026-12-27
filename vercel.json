@@ -1,6 +1,22 @@
 {
   "rewrites": [
     {
+      "source": "/assessment.md",
+      "destination": "/api/page-md?page=assessment"
+    },
+    {
+      "source": "/consulting.md",
+      "destination": "/api/page-md?page=consulting"
+    },
+    {
+      "source": "/faq.md",
+      "destination": "/api/page-md?page=faq"
+    },
+    {
+      "source": "/quiz.md",
+      "destination": "/api/page-md?page=quiz"
+    },
+    {
       "source": "/api/quiz",
       "destination": "/api/submissions?op=quiz"
     },
@@ -238,6 +254,11 @@
       "statusCode": 301
     },
     {
+      "source": "/scorecard.md",
+      "destination": "/quiz.md",
+      "statusCode": 301
+    },
+    {
       "source": "/([Ss][Cc][Oo][Rr][Ee][Cc][Aa][Rr][Dd]/?)",
       "destination": "/quiz",
       "statusCode": 301
@@ -419,6 +440,9 @@
     },
     "api/llms.js": {
       "includeFiles": "llms-base.txt"
+    },
+    "api/page-md.js": {
+      "includeFiles": "{assessment.html,consulting.html,faq.html,quiz/index.html,quiz/quiz.js}"
     }
   },
   "headers": [
