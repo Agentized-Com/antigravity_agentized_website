@@ -27,6 +27,7 @@ import {
 } from "../lib/roles.js";
 import { describe, forgetLogSettings, quiet, readLog, setActor, traced } from "../lib/master-log.js";
 import { engagement } from "../lib/engagement.js";
+import { searchConsole } from "../lib/search-console.js";
 import { trackStats } from "../lib/track.js";
 import { saveTypeImage, typeImage, typeImages } from "../lib/type-images.js";
 import { firewallStatus } from "../lib/vercel-firewall.js";
@@ -140,6 +141,7 @@ export const GET = {
     const [e, web, track] = await Promise.all([engagement(ctx, { days }), webAnalytics(ctx, { days: Math.min(days, 365) }), trackStats(ctx, { days, until: q.get("until") || "" })]);
     return { ...e, web, track };
   },
+  search: (s, ctx, q) => searchConsole(ctx, { days: Math.min(Math.max(Number(q.get("days")) || 90, 1), 3650), until: q.get("until") || "" }),
   news: (s, ctx, q, access) => newsFeed(ctx, access.perms),
   "type-images": async (s, ctx) => ({ pictures: await typeImages(ctx) }),
   "type-image": (s, ctx, q) => typeImage(ctx, q.get("unit")),
