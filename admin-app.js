@@ -1483,7 +1483,7 @@
       } else if (cur === "integrations") {
         const { integrations: list } = await api("integrations");
         const topics = [...new Set(list.map((i) => i.topic))];
-        body.innerHTML = `<p class="hint">Keys are stored on the server and never shown again in full. Vercel feeds the Engagement page; the others don't pull data yet. A locked integration's keys can't be changed or removed until it's unlocked.</p>`
+        body.innerHTML = `<p class="hint">Keys are stored on the server and never shown again in full. Vercel and Google Search Console feed the Engagement page; Instagram and X feed Social media. A locked integration's keys can't be changed or removed until it's unlocked.</p>`
           + topics.map((t) => `<h3 class="topic">${esc(t)}</h3><div class="grid two">${list.filter((i) => i.topic === t).map((i) => {
             const any = Object.values(i.values).some(Boolean), lockBtn = can("integrations.lock");
             return `<div class="card integ"><div class="card-head"><h2>${esc(i.name)}</h2><span style="display:flex;align-items:center;gap:10px">${i.ready ? '<span class="badge good">Keys saved</span>' : any ? '<span class="badge warn">Missing required</span>' : '<span class="badge">Not set up</span>'}
@@ -1531,9 +1531,11 @@
       const eb = pre || rangeBuckets("all", Math.min(Date.now(), ...[...raw.newsletter, ...raw.forms, ...raw.readiness].map((r) => at(r)).filter(Boolean), ...raw.quiz.map((r) => at(r, "started")).filter(Boolean)));
       const lo = eb[0].from, hi = eb[eb.length - 1].to, inR = (k = "at") => (r) => { const t = at(r, k); return t >= lo && t < hi; };
       const d = { ...raw, newsletter: raw.newsletter.filter(inR()), forms: raw.forms.filter(inR()), readiness: raw.readiness.filter(inR()), quiz: raw.quiz.filter(inR("started")) };
-      el.innerHTML = `<div class="tabs" role="tablist">${[["web", "Site analytics"], ["site", "Frontend engagement"]].map(([k, l]) => `<button role="tab" class="tab${k === tab ? " on" : ""}" data-etab="${k}">${l}</button>`).join("")}</div>
+      const tabs = [["web", "Site analytics"], ["site", "Frontend engagement"], ...(can("engagement.search") ? [["search", "Search performance"]] : [])];
+      const sq = tab === "search" ? await api(`search?days=${days}${pre ? `&until=${new Date(Math.min(Date.now(), eb[eb.length - 1].to - 1)).toISOString().slice(0, 10)}` : ""}`).catch((x) => ({ connected: true, error: x.message })) : null;
+      el.innerHTML = `<div class="tabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" class="tab${k === tab ? " on" : ""}" data-etab="${k}">${l}</button>`).join("")}</div>
         <div class="toolbar" style="margin-bottom:14px">${rangePicker("engagement", range)}</div>
-        ${tab === "web" ? `<div id="siteTab">${siteTab(d.web, d.track, eb, range)}</div>` : `<div id="frontTab">${frontTab(d, eb, range)}</div>`}`;
+        ${tab === "web" ? `<div id="siteTab">${siteTab(d.web, d.track, eb, range)}</div>` : tab === "search" ? `<div id="searchTab">${searchTab(sq, eb)}</div>` : `<div id="frontTab">${frontTab(d, eb, range)}</div>`}`;
       const gi = el.querySelector("[data-goint]"); if (gi) gi.onclick = () => sessionStorage.setItem("stab", "integrations");
       el.querySelectorAll("[data-etab]").forEach((x) => (x.onclick = () => { PAGES.engagement._tab = x.dataset.etab; rerender(); }));
       if (tab === "web") {
@@ -1542,7 +1544,8 @@
         if ($("srcCard")) sourcesCard(eb, pages);
         // Click a small graph to make it the big one; the breakdowns underneath switch to match it.
         onSwap($("siteTab"), (k) => (PAGES.engagement._siteBig = k), draw);
-      } else onSwap($("frontTab"), (k) => (PAGES.engagement._frontBig = k), () => { $("frontTab").innerHTML = frontTab(d, eb, range); });
+      } else if (tab === "search") onSwap($("searchTab"), (k) => (PAGES.engagement._searchBig = k), () => { $("searchTab").innerHTML = searchTab(sq, eb); });
+      else onSwap($("frontTab"), (k) => (PAGES.engagement._frontBig = k), () => { $("frontTab").innerHTML = frontTab(d, eb, range); });
     } },
 
     social: { title: "Social media", sub: "Instagram and X: followers, reach and how each post did.", wide: true, async render(el, rerender) {
@@ -1999,6 +2002,48 @@
     parts.push(miniList("Latest posts", posts.slice().sort((x, y) => String(y.at).localeCompare(String(x.at))).map((p) => row(p, 0, dateLabel(p.at))), { unit: "" }));
     return `${head}${swapGrid(order, big, panel)}<h2 class="bd-title">Breakdowns: ${G[big].title}</h2><div class="mini-grid">${parts.join("")}</div>`;
   }
+  // Engagement → Search performance (Google Search Console): clicks, impressions and position, big graph + two small,
+  // then compact breakdowns (searches, pages, countries, devices) sorted by whatever the big graph shows.
+  function searchTab(s, eb) {
+    const n = (v) => Number(v || 0).toLocaleString("en-US"), pct = (v) => `${(v * 100).toFixed(1)}%`;
+    const where = can("integrations.view") ? '<a href="#settings" data-goint>Settings → Integrations → Google Search Console</a>' : "Settings → Integrations → Google Search Console";
+    if (!s || !s.connected) return `<div class="card"><p class="hint" style="margin:0">Needs Google Search Console. Save the property and a service account key under ${where}.</p></div>`;
+    if (s.error) return `<div class="msg msg-err">Couldn't read Google Search Console: ${esc(s.error)}</div>`;
+    const labels = eb.map((b) => b.label), every = everyOf(eb);
+    const inB = (k, b) => { const ms = new Date(`${k}T00:00`).getTime(); return ms >= b.from && ms < b.to; };
+    const per = (f) => eb.map((b) => s.over_time.filter((r) => inB(r.key, b)).reduce((a, r) => a + r[f], 0));
+    const clicks = per("clicks"), impr = per("impressions");
+    // Average position per bucket, weighted by impressions (empty buckets have no position).
+    const pos = eb.map((b) => { const rs = s.over_time.filter((r) => inB(r.key, b)), w = rs.reduce((a, r) => a + r.impressions, 0);
+      return w ? Math.round((rs.reduce((a, r) => a + r.position * r.impressions, 0) / w) * 10) / 10 : null; });
+    const G = {
+      clicks: { title: "Clicks from Google", hint: `${n(s.total.clicks)} clicks, ${pct(s.total.ctr)} of impressions`, series: [{ name: "Clicks", color: "#257de0", values: clicks }] },
+      impressions: { title: "Impressions", hint: `${n(s.total.impressions)} times the site showed up in results`, series: [{ name: "Impressions", color: "#f47230", values: impr }] },
+      position: { title: "Average position", hint: `${s.total.position || "–"} on average, lower is better`, series: [{ name: "Average position", color: "#6a4ce2", values: pos }], fit: true },
+    };
+    const order = ["clicks", "impressions", "position"], big = order.includes(PAGES.engagement._searchBig) ? PAGES.engagement._searchBig : "clicks";
+    const panel = Object.fromEntries(order.map((key) => [key, (k) => `<div class="card sg${k === big ? " big" : " small"}" data-sg="${key}" style="view-transition-name:sg-s${key}"><h2>${G[key].title}</h2><p class="hint">${G[key].hint}${k === big ? `, ${byWhat(eb)}. The last 2-3 days are still filling in` : ""}</p>${k === big ? legend(G[key].series) : ""}${lineChart(G[key].series, labels, { every, height: k === big ? 240 : 130, fit: !!G[key].fit })}</div>`]));
+    // Breakdowns follow the big graph: by clicks, by impressions, or best position first.
+    const sortBy = { clicks: (a, b) => b.clicks - a.clicks, impressions: (a, b) => b.impressions - a.impressions, position: (a, b) => a.position - b.position }[big];
+    const val = (r) => (big === "position" ? Math.max(0, 101 - r.position) : r[big]);
+    const rows = (list, link, name = (k) => k) => [...list].filter((r) => big !== "position" || r.impressions > 0).sort(sortBy).map((r) => ({
+      label: name(r.key), href: link ? link(r.key) : "", v: val(r), vText: big === "position" ? String(r.position) : n(r[big]),
+      tip: `${name(r.key)}: ${n(r.clicks)} clicks, ${n(r.impressions)} impressions, ${pct(r.ctr)} click-through, position ${r.position}` }));
+    const unit = { clicks: "clicks", impressions: "impressions", position: "position" }[big];
+    const page = (u) => String(u).replace(/^https?:\/\/[^/]+/, "") || "/";
+    // Google sends ISO 3-letter country codes; name the common ones, show the code for the rest.
+    const A3 = { usa:"US",gbr:"GB",can:"CA",aus:"AU",nzl:"NZ",irl:"IE",ind:"IN",pak:"PK",bgd:"BD",lka:"LK",npl:"NP",phl:"PH",idn:"ID",mys:"MY",sgp:"SG",tha:"TH",vnm:"VN",chn:"CN",hkg:"HK",twn:"TW",jpn:"JP",kor:"KR",are:"AE",sau:"SA",qat:"QA",kwt:"KW",bhr:"BH",omn:"OM",isr:"IL",tur:"TR",egy:"EG",nga:"NG",ken:"KE",gha:"GH",zaf:"ZA",mar:"MA",deu:"DE",fra:"FR",esp:"ES",prt:"PT",ita:"IT",nld:"NL",bel:"BE",lux:"LU",che:"CH",aut:"AT",swe:"SE",nor:"NO",dnk:"DK",fin:"FI",isl:"IS",pol:"PL",cze:"CZ",svk:"SK",hun:"HU",rou:"RO",bgr:"BG",grc:"GR",hrv:"HR",srb:"RS",svn:"SI",ukr:"UA",rus:"RU",ltu:"LT",lva:"LV",est:"EE",mex:"MX",bra:"BR",arg:"AR",chl:"CL",col:"CO",per:"PE",ury:"UY",ecu:"EC",ven:"VE",cri:"CR",pan:"PA",dom:"DO",pri:"PR",jam:"JM" };
+    const country = (c) => { const a2 = A3[String(c).toLowerCase()]; try { return a2 ? new Intl.DisplayNames(["en"], { type: "region" }).of(a2) : String(c).toUpperCase(); } catch { return String(c).toUpperCase(); } };
+    const device = (d) => ({ DESKTOP: "Desktop", MOBILE: "Mobile", TABLET: "Tablet" })[d] || d;
+    const parts = [
+      miniList("Searches", rows(s.queries), { unit, note: "What people typed into Google before seeing the site." }),
+      miniList("Pages", rows(s.pages, (u) => u, page), { unit }),
+      miniList("Countries", rows(s.countries, null, (c) => country(c)), { unit }),
+      miniList("Devices", rows(s.devices, null, device), { unit }),
+    ];
+    return `${swapGrid(order, big, panel)}<h2 class="bd-title">Breakdowns: ${G[big].title}</h2><div class="mini-grid">${parts.join("")}</div><p class="hint" style="margin-top:12px">From Google Search Console (${esc(s.site)}), ${esc(s.start)} to ${esc(s.end)}. Google keeps about 16 months.</p>`;
+  }
+
   // Engagement → Site analytics: the graphs first, then one dropdown per breakdown underneath.
   function siteTab(w, t, eb, range) {
     const n = (v) => Number(v || 0).toLocaleString("en-US"), ok = w && w.connected && !w.error;
