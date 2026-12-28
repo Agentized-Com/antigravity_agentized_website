@@ -2002,6 +2002,8 @@
     parts.push(miniList("Latest posts", posts.slice().sort((x, y) => String(y.at).localeCompare(String(x.at))).map((p) => row(p, 0, dateLabel(p.at))), { unit: "" }));
     return `${head}${swapGrid(order, big, panel)}<h2 class="bd-title">Breakdowns: ${G[big].title}</h2><div class="mini-grid">${parts.join("")}</div>`;
   }
+  // A small (?) next to a heading; hover or focus it to read what the graph covers.
+  const qhelp = (text) => `<span class="qhelp" tabindex="0" role="button" aria-label="What is this? ${esc(text)}">?<span class="qpop" role="tooltip">${esc(text)}</span></span>`;
   // Engagement → Search performance (Google Search Console): clicks, impressions and position, big graph + two small,
   // then compact breakdowns (searches, pages, countries, devices) sorted by whatever the big graph shows.
   function searchTab(s, eb) {
@@ -2017,12 +2019,15 @@
     const pos = eb.map((b) => { const rs = s.over_time.filter((r) => inB(r.key, b)), w = rs.reduce((a, r) => a + r.impressions, 0);
       return w ? Math.round((rs.reduce((a, r) => a + r.position * r.impressions, 0) / w) * 10) / 10 : null; });
     const G = {
-      clicks: { title: "Clicks from Google", hint: `${n(s.total.clicks)} clicks, ${pct(s.total.ctr)} of impressions`, series: [{ name: "Clicks", color: "#257de0", values: clicks }] },
-      impressions: { title: "Impressions", hint: `${n(s.total.impressions)} times the site showed up in results`, series: [{ name: "Impressions", color: "#f47230", values: impr }] },
-      position: { title: "Average position", hint: `${s.total.position || "–"} on average, lower is better`, series: [{ name: "Average position", color: "#6a4ce2", values: pos }], fit: true },
+      clicks: { title: "Clicks from Google", hint: `${n(s.total.clicks)} clicks, ${pct(s.total.ctr)} of impressions`, series: [{ name: "Clicks", color: "#257de0", values: clicks }],
+        help: "How many times someone clicked a Google search result and landed on agentized.com. The percentage is how often a result that showed up got clicked (clicks ÷ impressions)." },
+      impressions: { title: "Impressions", hint: `${n(s.total.impressions)} times the site showed up in results`, series: [{ name: "Impressions", color: "#f47230", values: impr }],
+        help: "How many times a link to agentized.com appeared in someone's Google results, whether or not they clicked it or scrolled down to it." },
+      position: { title: "Average position", hint: `${s.total.position || "–"} on average, lower is better`, series: [{ name: "Average position", color: "#6a4ce2", values: pos }], fit: true,
+        help: "Where agentized.com ranked in Google's results when it showed up, averaged over every search. 1 is the top result, 1 to 10 is roughly the first page, and 40 is around page four. Lower is better. Searches where the site ranks far down pull the average up, even if a few pages rank near the top." },
     };
     const order = ["clicks", "impressions", "position"], big = order.includes(PAGES.engagement._searchBig) ? PAGES.engagement._searchBig : "clicks";
-    const panel = Object.fromEntries(order.map((key) => [key, (k) => `<div class="card sg${k === big ? " big" : " small"}" data-sg="${key}" style="view-transition-name:sg-s${key}"><h2>${G[key].title}</h2><p class="hint">${G[key].hint}${k === big ? `, ${byWhat(eb)}. The last 2-3 days are still filling in` : ""}</p>${k === big ? legend(G[key].series) : ""}${lineChart(G[key].series, labels, { every, height: k === big ? 240 : 130, fit: !!G[key].fit })}</div>`]));
+    const panel = Object.fromEntries(order.map((key) => [key, (k) => `<div class="card sg${k === big ? " big" : " small"}" data-sg="${key}" style="view-transition-name:sg-s${key}"><h2>${G[key].title}${qhelp(G[key].help)}</h2><p class="hint">${G[key].hint}${k === big ? `, ${byWhat(eb)}. The last 2-3 days are still filling in` : ""}</p>${k === big ? legend(G[key].series) : ""}${lineChart(G[key].series, labels, { every, height: k === big ? 240 : 130, fit: !!G[key].fit })}</div>`]));
     // Breakdowns follow the big graph: by clicks, by impressions, or best position first.
     const sortBy = { clicks: (a, b) => b.clicks - a.clicks, impressions: (a, b) => b.impressions - a.impressions, position: (a, b) => a.position - b.position }[big];
     const val = (r) => (big === "position" ? Math.max(0, 101 - r.position) : r[big]);
