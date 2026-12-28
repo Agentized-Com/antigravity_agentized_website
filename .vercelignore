@@ -37,6 +37,8 @@
 !/pricing.html
 !/thanks.html
 !/webmcp-test.html
+# Google Search Console ownership file for the agentizedbot service account (Engagement → Search performance). Keep it: deleting it removes the bot's access.
+!/googlecd41d0b752e53ae5.html
 !/quiz
 !/privacy.html
 
