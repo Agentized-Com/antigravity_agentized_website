@@ -878,3 +878,12 @@ tr.dragging { opacity: .45; }
 .nt-thumb img.nt-bg { position: absolute; inset: 0; object-fit: cover; filter: blur(18px) brightness(.85); transform: scale(1.15); }
 .nt-thumb img.nt-fit { position: relative; object-fit: contain; }
 .ov-news .news li:hover .nt-thumb img.nt-bg { transform: scale(1.15); }
+
+/* (?) help next to a graph title: hover or focus to read what it covers */
+.qhelp { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; margin-left: 6px;
+  border: 1.5px solid currentColor; border-radius: 50%; font-size: 10.5px; font-weight: 700; line-height: 1; color: #8a8a85; cursor: help; vertical-align: 2px; }
+.qhelp:hover, .qhelp:focus { color: #0b0b0b; outline: none; }
+.qhelp .qpop { display: none; position: absolute; top: calc(100% + 8px); left: -10px; z-index: 30; width: 280px; padding: 10px 12px; border-radius: 10px;
+  background: #0b0b0b; color: #fff; font-size: 12.5px; font-weight: 400; line-height: 1.45; text-align: left; box-shadow: 0 8px 24px rgba(0,0,0,.18); }
+.qhelp:hover .qpop, .qhelp:focus .qpop { display: block; }
+.sg-small .qhelp .qpop { left: auto; right: -10px; }

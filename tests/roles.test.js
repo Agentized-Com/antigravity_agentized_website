@@ -445,7 +445,7 @@ test("Agent keys: an agent acts as the key's person, with that person's permissi
 
 test("Tracking: clicks and AI crawler visits are counted, and only our middleware can report bots", async () => {
   const { recordTrack, trackStats, botSecret, TrackError } = await import("../lib/track.js");
-  const env = { NITROSEND_API_KEY: "test-key" }, now = Date.now();
+  const env = { RESEND_API_KEY: "test-key" }, now = Date.now();
   for (let i = 0; i < 3; i++) await recordTrack(JSON.stringify({ page: "/", label: "Book a call", href: "/book" }), { ip: "1.1.1.1", origin: "https://www.agentized.com", env, store, now });
   await assert.rejects(recordTrack(JSON.stringify({ page: "/", label: "x" }), { origin: "https://evil.example", env, store, now }), TrackError);
   await assert.rejects(recordTrack(JSON.stringify({ page: "/", ua: "GPTBot/1.2" }), { botHeader: "wrong", env, store, now }), TrackError);
