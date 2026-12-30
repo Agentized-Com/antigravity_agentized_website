@@ -1370,7 +1370,7 @@
               ${row("Live site", `<a href="${esc(me.live_url)}" target="_blank" rel="noopener">${esc(me.live_url)}</a>`)}${row("Staging", `<a href="${esc(me.staging_url)}" target="_blank" rel="noopener">Open staging</a> <span class="muted">(Vercel login)</span>`)}
               ${row("Storage", g.storage.backend === "dynamodb" ? `Amazon DynamoDB <code>${esc(g.storage.table)}</code>` : "Not connected")}${row("MCP server", `<code>${esc(g.mcp_url)}</code>`)}</tbody></table></div>`
           : `<div class="card"><h2>Email</h2><table><tbody>${row("Provider", esc(g.email.provider))}${row("Status", g.email.configured ? '<span class="badge good">Connected</span>' : '<span class="badge bad">Not set up</span>')}${row("Sends from", g.email.from ? esc(g.email.from) : "Not set")}</tbody></table>
-              <p class="hint" style="margin:14px 0 0">The Nitrosend key and sender are set in Vercel (Settings → Environment Variables: <code>NITROSEND_API_KEY</code>, <code>MAIL_FROM</code>), and changes apply to the next deploy. If an address hard-bounces, Nitrosend stops all mail to it until their support lifts it.</p></div>`;
+              <p class="hint" style="margin:14px 0 0">The Resend key and sender are set in Vercel (Settings → Environment Variables: <code>RESEND_API_KEY</code>, <code>MAIL_FROM</code>), and changes apply to the next deploy. If an address hard-bounces or reports spam, Resend stops all mail to it until it is removed from the suppression list in the Resend dashboard.</p></div>`;
       } else if (cur === "firewall") {
         body.innerHTML = firewallCard(await api("firewall"));
       } else if (cur === "map") {

@@ -2,32 +2,19 @@
 
 Notes for later. Nothing here is built yet.
 
-## 1. Move email from Nitrosend to SendGrid
+## 1. Email moved from Nitrosend to Resend (done in code)
 
-All email currently goes through Nitrosend. Where it's used:
+The mailer in [lib/runtime.js](../lib/runtime.js) now sends through Resend (`POST https://api.resend.com/emails`). It still sends one recipient per request with an idempotency key, the same as before. Every site email goes through it: article approvals, sign-in codes, lead alerts, signup alerts and the daily quiz CSV.
 
-- [lib/runtime.js](../lib/runtime.js): the actual sender (`sendNitrosend`, about lines 59–87). It sends one recipient per request with an idempotency key. This is the only place that talks to Nitrosend's API, so swapping it for SendGrid's `POST https://api.sendgrid.com/v3/mail/send` covers every email:
-  - article approval emails ([lib/articles.js](../lib/articles.js))
-  - newsletter signups ([lib/subscribe.js](../lib/subscribe.js))
-  - contact form leads ([lib/lead.js](../lib/lead.js))
-  - dashboard emails ([api/admin.js](../api/admin.js))
-- Env vars: `NITROSEND_API_KEY` becomes `SENDGRID_API_KEY`. `MAIL_FROM` stays, but the sender address has to be verified in SendGrid (Single Sender, or domain authentication for agentized.com through DNS records).
-- [api/admin.js:119](../api/admin.js#L119): the dashboard's email status says `provider: "Nitrosend"`. Change the label and the env var it checks.
-- [lib/data-map.js](../lib/data-map.js) and [admin-app.js](../admin-app.js) mention Nitrosend in text. Update them.
-- [quiz/config.js](../quiz/config.js) has an old comment about Nitrosend. Update or remove it.
-- Tests: [tests/articles.test.js](../tests/articles.test.js) and [tests/roles.test.js](../tests/roles.test.js) mention Nitrosend.
+To switch it on in Vercel (Settings → Environment Variables, for both Production and Preview):
+1. In Resend, verify the agentized.com domain (add its DNS records) and create an API key with sending access.
+2. Add `RESEND_API_KEY`. `MAIL_FROM` stays, but it must be an address on the verified domain. Resend requires a From address.
+3. Redeploy. The dashboard's General page should show Provider: Resend, Connected.
+4. Remove `NITROSEND_API_KEY` afterwards.
 
-**Gotcha. Don't just delete `NITROSEND_API_KEY`:** [middleware.js](../middleware.js) (`secret()`) and [lib/track.js](../lib/track.js) (`botSecret()`) hash that key to make the shared secret for AI crawler tracking. If the variable is removed, crawler visits stop being counted. Do one of these:
-- Switch both files to hash `SENDGRID_API_KEY`, or better, a dedicated `BOT_TRACK_SECRET`.
-- Change both at the same time and deploy them together.
+The AI-crawler tracking secret ([middleware.js](../middleware.js), [lib/track.js](../lib/track.js)) is now made from `RESEND_API_KEY`, so crawler counts also need that key set.
 
-Steps:
-1. Create a SendGrid API key with only the Mail Send permission.
-2. Verify the sender or domain.
-3. Add the key in Vercel.
-4. Swap the sender and the tracking secret.
-5. Test on staging, then push live.
-6. Remove the Nitrosend key.
+Cold outreach never goes through Resend or agentized.com. Use a separate domain with its own mailboxes and a sequencer.
 
 ## 2. Combining the data so it's actionable
 

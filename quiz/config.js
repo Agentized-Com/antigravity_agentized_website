@@ -4,7 +4,7 @@
 window.QUIZ_CONFIG = {
   // POST endpoint that receives the lead when someone enters name + email
   // (before they see their result). JSON body, see README "What gets sent".
-  // Cole sets this up: Nitrosend or a Google Sheet, his choice. Steps for
+  // Cole sets this up: Resend or a Google Sheet, his choice. Steps for
   // both are in IMPLEMENTATION.md. Never point this straight at an email
   // tool's API with a secret key in the browser.
   leadEndpoint: "/api/quiz",

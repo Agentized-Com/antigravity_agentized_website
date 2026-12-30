@@ -116,7 +116,7 @@ export const GET = {
   "item-image": (s, ctx, q) => itemImage(ctx, q.get("col"), q.get("id"), q.get("field")),
   integrations: async (s, ctx) => ({ integrations: await integrations(ctx) }),
   general: async () => ({
-    email: { provider: "Nitrosend", configured: Boolean(process.env.NITROSEND_API_KEY), from: process.env.MAIL_FROM || null },
+    email: { provider: "Resend", configured: Boolean(process.env.RESEND_API_KEY), from: process.env.MAIL_FROM || null },
     storage: { backend: store.backend, table: store.table || null },
     environment: process.env.VERCEL_ENV || "local", branch: process.env.VERCEL_GIT_COMMIT_REF || null,
     commit: (process.env.VERCEL_GIT_COMMIT_SHA || "").slice(0, 7) || null,
