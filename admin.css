@@ -666,6 +666,7 @@ html[data-theme="dark"] .hbar-track i { background: #7BD3A6; }
 .sg-grid.one { grid-template-columns: minmax(0, 1fr); }
 .sg-small { display: flex; flex-direction: column; gap: 16px; }
 .sg-grid .sg { margin: 0; }
+.sg.big .chart { max-width: none; } /* the big graph fills its card */
 .sg.small { cursor: pointer; transition: border-color .15s, box-shadow .15s; flex: 1; }
 .sg.small:hover { border-color: var(--green); box-shadow: 0 0 0 1px var(--green); }
 .sg.small h2 { font-size: 15px; }
