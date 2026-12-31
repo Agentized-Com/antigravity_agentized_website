@@ -11,6 +11,14 @@ try {
   initBotId({ protect: ["/api/lead", "/api/subscribe", "/api/quiz", "/api/agent-readiness", "/api/scorecard", "/api/quote-request"].map((path) => ({ path, method: "POST" })) });
 } catch (e) { console.error("BotID didn't start", e); }
 
+// "Yes, call me" box: the phone number is required only while it is ticked.
+document.querySelectorAll("input[data-call-consent]").forEach((box) => {
+  const phone = box.form && box.form.querySelector('input[name="phone"]');
+  if (!phone) return;
+  const sync = () => { phone.required = box.checked; };
+  box.addEventListener("change", sync); sync();
+});
+
 document.querySelectorAll('form[action^="/api/"]').forEach((form) => {
   form.addEventListener("submit", async (e) => {
     e.preventDefault();

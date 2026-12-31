@@ -172,6 +172,8 @@
   .helper{font-size:.8rem;color:var(--ink-faint);margin-top:6px}
   .field-error{display:none;font-size:.82rem;color:var(--error);margin-top:6px;font-weight:600}
   .field-error.show{display:block}
+  .call-consent{display:flex;gap:10px;align-items:flex-start;font-size:.82rem;line-height:1.5;color:var(--ink-faint);margin:0 0 18px;cursor:pointer}
+  .call-consent input{width:auto;min-height:auto;margin-top:3px;flex:none}
   .optional-block{border-top:1px dashed var(--line);margin-top:20px;padding-top:16px}
   .optional-toggle{
     background:none;border:0;padding:0;cursor:pointer;font-family:var(--sans);
@@ -453,6 +455,16 @@
               <p class="helper">Optional. We ask AI for its Top 25 in 1 broad and 2 narrow buyer categories. Leave any blank and we will detect them from your site.</p>
             </div>
           </div>
+
+          <div class="form-group" style="margin-top:18px">
+            <label for="f-phone">Phone number (optional, only if you want a call)</label>
+            <input type="tel" id="f-phone" name="phone" autocomplete="tel" aria-describedby="err-phone" />
+            <p class="field-error" id="err-phone"></p>
+          </div>
+          <label class="call-consent">
+            <input type="checkbox" id="f-call" name="call_consent" value="yes" data-call-consent />
+            <span>Yes, call me. I agree that Agentized may call me at the phone number above about my request, including with an artificial or AI-generated voice and automated technology, and that these calls may be recorded. Consent is not a condition of receiving my score or buying anything. I can withdraw consent at any time by saying &quot;stop&quot; on a call or contacting Agentized.</span>
+          </label>
 
           <!-- Honeypot: must stay empty. Real users never see it. -->
           <div class="hp-field" aria-hidden="true">
@@ -811,10 +823,20 @@
     else if (!validDomain(url)) urlMsg = "That URL does not look right. Try something like yourcompany.com.";
     else document.getElementById("f-url").value = url;
     ok = setError("f-url", "err-url", urlMsg) && ok;
+
+    var phone = document.getElementById("f-phone").value.trim();
+    var phoneMsg = "";
+    if (document.getElementById("f-call").checked) {
+      var digits = phone.replace(/\D/g, "");
+      if (!phone) phoneMsg = "Enter your phone number so we can call you, or untick \"Yes, call me\".";
+      else if (digits.length < 7 || digits.length > 15) phoneMsg = "That phone number does not look right. Check it and try again.";
+    }
+    ok = setError("f-phone", "err-phone", phoneMsg) && ok;
     return ok;
   }
 
-  ["f-name", "f-email", "f-url"].forEach(function (id) {
+  document.getElementById("f-call").addEventListener("change", function () { setError("f-phone", "err-phone", ""); });
+  ["f-name", "f-email", "f-url", "f-phone"].forEach(function (id) {
     document.getElementById(id).addEventListener("input", function () {
       var errId = "err-" + id.split("-")[1];
       setError(id, errId, "");
@@ -892,6 +914,8 @@
       broad_category: document.getElementById("f-broad").value.trim(),
       narrow_category_1: document.getElementById("f-narrow1").value.trim(),
       narrow_category_2: document.getElementById("f-narrow2").value.trim(),
+      phone: document.getElementById("f-phone").value.trim(),
+      call_consent: document.getElementById("f-call").checked,
       company_url: document.getElementById("f-hp").value,
       utm_source: document.getElementById("utm_source").value,
       utm_medium: document.getElementById("utm_medium").value,
@@ -913,7 +937,7 @@
         var data = DEMO ? result : result.data;
         var status = DEMO ? 200 : result.status;
         if (status === 400 && data && data.errors) {
-          var map = { name: ["f-name", "err-name"], work_email: ["f-email", "err-email"], website_url: ["f-url", "err-url"] };
+          var map = { name: ["f-name", "err-name"], work_email: ["f-email", "err-email"], website_url: ["f-url", "err-url"], phone: ["f-phone", "err-phone"] };
           Object.keys(data.errors).forEach(function (field) {
             if (map[field]) setError(map[field][0], map[field][1], data.errors[field]);
           });
