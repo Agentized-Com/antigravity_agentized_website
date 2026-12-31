@@ -41,9 +41,18 @@ Object.assign(process.env, {
 });
 
 const SITE = "https://www.agentized.com";
-const req = (path, { method = "GET", body } = {}) => new Request(`${SITE}${path}`, {
+// Every new article needs a type. Older tests here send plain articles, so they go in as blog posts.
+const BLOG = { article_type: "blog", type_fields: { main_point: "The main point of this test article, in a sentence.", is_opinion: "no", takeaway: "What to remember." } };
+const typed = (b) => (b && typeof b === "object" && b.title && b.author_first_name && !b.article_type && !b.slug ? { ...BLOG, ...b } : b);
+const withType = (path, body) => {
+  if (!body || typeof body !== "object") return body;
+  if (path === "/api/articles" && body.title) return typed(body);
+  if (path === "/api/mcp" && body.params?.name === "submit_article") return { ...body, params: { ...body.params, arguments: typed(body.params.arguments) } };
+  return body;
+};
+const req = (path, { method = "GET", body } = {}) => (body = withType(path, body), new Request(`${SITE}${path}`, {
   method, body: body === undefined ? undefined : JSON.stringify(body), headers: { "Content-Type": "application/json" },
-});
+}));
 const form = (fields) => new Request(`${SITE}/api/approve`, { method: "POST", body: new URLSearchParams(fields) });
 const call = async (mod, r) => { const res = await mod.default.fetch(r); const text = await res.text(); let json; try { json = JSON.parse(text); } catch {} return { status: res.status, json, text, headers: res.headers }; };
 
@@ -142,7 +151,7 @@ test("live article page, list and sitemap", async () => {
   assert.ok(!html.text.includes("<script>alert"), "raw HTML from markdown must not run");
   assert.match(html.text, /<img src="https:\/\/www\.agentized\.com\/media\/images\/mark\/[^"]+\.png" alt="chart" loading="lazy">/);
   assert.match(html.text, /<a href="\/scorecard">Read the scorecard<\/a>/);
-  assert.match(html.text, /By Mark Fidelman · /);
+  assert.match(html.text, /By <b>Mark Fidelman<\/b>/);
   assert.equal((await call(page, req("/api/article-page?slug=missing"))).status, 404);
 
   const sm = await call(sitemap, req("/api/articles-sitemap"));
@@ -226,7 +235,7 @@ test("AEO: Markdown copy, FAQ + breadcrumb markup, RSS, crawlable hub, llms.txt,
   const html = await call(page, req(`/api/article-page?slug=${slug}`));
   const ld = JSON.parse(html.text.match(/<script type="application\/ld\+json">\n([\s\S]*?)\n    <\/script>/)[1]);
   const types = ld["@graph"].map((x) => x["@type"]);
-  assert.deepEqual(types, ["Article", "BreadcrumbList", "FAQPage"]);
+  assert.deepEqual(types, ["BlogPosting", "BreadcrumbList", "FAQPage"]);
   const faq = ld["@graph"][2].mainEntity;
   assert.equal(faq.length, 2);
   assert.equal(faq[0].name, "How long does a first pilot take?");
