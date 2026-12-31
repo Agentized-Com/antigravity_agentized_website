@@ -26,8 +26,8 @@ import {
   setDefaultRole, updatePerson, saveBackground, myBackground,
 } from "../lib/roles.js";
 import { describe, forgetLogSettings, quiet, readLog, setActor, traced } from "../lib/master-log.js";
-import { engagement } from "../lib/engagement.js";
-import { searchConsole } from "../lib/search-console.js";
+import { checkIndexing } from "../lib/search-console.js";
+import { TAB } from "../lib/engagement-tabs.js";
 import { trackStats } from "../lib/track.js";
 import { saveTypeImage, typeImage, typeImages } from "../lib/type-images.js";
 import { firewallStatus } from "../lib/vercel-firewall.js";
@@ -136,12 +136,13 @@ export const GET = {
   profiles: async (s, ctx) => ({ profiles: await profiles(ctx) }),
   people: async (s, ctx) => ({ people: await listPeople(ctx) }),
   roles: async (s, ctx) => ({ ...(await listRoles(ctx)), groups: PERMISSION_GROUPS, tiers: TIERS }),
+  // Engagement tabs load through lib/engagement-tabs.js, the same loaders the MCP tools use.
   engagement: async (s, ctx, q) => {
-    const days = Math.min(Math.max(Number(q.get("days")) || 90, 1), 3650);
-    const [e, web, track] = await Promise.all([engagement(ctx, { days }), webAnalytics(ctx, { days: Math.min(days, 365) }), trackStats(ctx, { days, until: q.get("until") || "" })]);
-    return { ...e, web, track };
+    const opts = { days: q.get("days"), until: q.get("until") || "" };
+    const [front, web] = await Promise.all([TAB.site.load(ctx, opts), TAB.web.load(ctx, opts)]);
+    return { ...front, ...web };
   },
-  search: (s, ctx, q) => searchConsole(ctx, { days: Math.min(Math.max(Number(q.get("days")) || 90, 1), 3650), until: q.get("until") || "" }),
+  search: (s, ctx, q) => TAB.search.load(ctx, { days: q.get("days"), until: q.get("until") || "" }),
   news: (s, ctx, q, access) => newsFeed(ctx, access.perms),
   "type-images": async (s, ctx) => ({ pictures: await typeImages(ctx) }),
   "type-image": (s, ctx, q) => typeImage(ctx, q.get("unit")),
@@ -155,6 +156,17 @@ export const GET = {
     action: q.get("action") || undefined, before: q.get("before") || undefined, limit: Number(q.get("limit")) || 200 }),
 };
 export const POST = {
+  // Run the page indexing check now (it also runs every morning). At most once every 10 minutes.
+  "search-index-check": async (s, ctx) => {
+    const last = await ctx.store.readRecord("admin/search/indexing-history.json").catch(() => null);
+    const latest = Object.keys(last?.days || {}).sort().pop();
+    const snap = latest && (await ctx.store.readRecord(`admin/search/indexing/${latest}.json`).catch(() => null));
+    if (snap && Date.now() - Date.parse(snap.at) < 600e3) throw new AdminError(429, "Checked less than 10 minutes ago. Try again shortly.");
+    const r = await checkIndexing(ctx);
+    if (!r.connected) throw new AdminError(400, "Google Search Console isn't set up (Settings → Integrations).");
+    await describe(ctx.store, `Checked Google page indexing: ${r.indexed} indexed, ${r.not_indexed} not indexed`);
+    return r;
+  },
   save: (s, ctx, b) => saveItem(s, b, ctx),
   delete: (s, ctx, b) => deleteItem(b, ctx),
   "passkey-register-options": (s, ctx) => passkeyRegisterOptions(s, ctx),
@@ -304,6 +316,13 @@ export default traced("Admin dashboard", {
         if (!authed) throw new AdminError(401, "Not allowed.");
         setActor("Social media sync");
         return reply({ ok: true, ...(await socialSync(ctx)) });
+      }
+      // Every morning (vercel.json cron): check which pages Google has indexed (lib/search-console.js).
+      if (request.method === "GET" && op === "search-indexing") {
+        const secret = process.env.CRON_SECRET, authed = secret && request.headers.get("authorization") === `Bearer ${secret}`;
+        if (!authed) throw new AdminError(401, "Not allowed.");
+        setActor("Daily indexing check");
+        return reply({ ok: true, ...(await checkIndexing(ctx)) });
       }
       // Bootstrap: make a setup link with the ADMIN_SETUP_KEY secret (header x-admin-setup-key), no session needed.
       if (request.method === "POST" && op === "setup-link" && request.headers.get("x-admin-setup-key")) {
