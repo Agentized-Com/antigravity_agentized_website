@@ -32,12 +32,12 @@ test("contact form: tick saves the consent record and sends the webhook", async 
   await submitLead(contact({ call_consent: "yes", phone: "+1 (555) 010-2030" }), { store, mailer: mailer(), now, env: { CALLBACK_WEBHOOK_URL: "https://hook.test/x" }, fetchImpl: f });
   const [r] = consents(store);
   assert.equal(r.phone, "+1 (555) 010-2030"); assert.equal(r.consented_at, "2026-12-31T10:00:00.000Z"); assert.equal(r.page, "/contact");
-  assert.equal(r.wording_version, "v1"); assert.equal(r.wording_version_date, "2026-12-30"); assert.equal(r.wording, CALL_CONSENT_TEXT);
+  assert.equal(r.wording_version, "v2"); assert.equal(r.wording_version_date, "2026-12-31"); assert.match(r.terms_url, /privacy#ai-calls$/); assert.equal(r.wording, CALL_CONSENT_TEXT);
   assert.equal(r.webhook.status, "sent");
   assert.equal(f.calls.length, 1);
   const b = f.calls[0].body;
   assert.deepEqual([b.name, b.email, b.phone, b.company, b.form], ["Pat Lee", "pat@acme.test", "+1 (555) 010-2030", "Acme", "contact_inquiry"]);
-  assert.equal(b.consent.wording_version, "v1"); assert.equal(b.consent.page, "/contact");
+  assert.equal(b.consent.wording_version, "v2"); assert.equal(b.consent.page, "/contact");
 });
 
 test("assessment: no webhook URL yet still saves the record", async () => {
@@ -59,12 +59,17 @@ test("agent readiness: phone required only when ticked; tick records consent", a
   assert.match(m.sent[0].text, /AI callback: yes/);
 });
 
+test("the privacy policy holds the full call terms at #ai-calls", () => {
+  const s = readFileSync(new URL("../privacy.html", import.meta.url), "utf8").replace(/&ldquo;|&rdquo;/g, '"');
+  assert.match(s, /id="ai-calls"/); assert.ok(s.includes(CALL_CONSENT_TEXT.replace(/^Yes, call me\. /, "")));
+});
+
 test("the three forms show the exact label and wording, unticked and not required", () => {
   const html = (s) => s.replace(/&quot;/g, '"');
   for (const page of ["contact.html", "assessment.html", "agent-readiness.html"]) {
     const s = readFileSync(new URL(`../${page}`, import.meta.url), "utf8");
     assert.ok(s.includes(PHONE_LABEL), `${page} label`);
-    assert.ok(html(s).includes(CALL_CONSENT_TEXT), `${page} wording`);
+    assert.ok(/Yes, call me\. <a href="\/privacy#ai-calls">Privacy policy<\/a>/.test(s), `${page} wording`);
     const box = s.match(/<input[^>]*name="call_consent"[^>]*>/)[0];
     assert.doesNotMatch(box, /\bchecked\b|\brequired\b/, page);
   }
