@@ -580,6 +580,115 @@
     bg.addEventListener("click", (e) => { if (e.target === bg) bg.remove(); });
     document.body.appendChild(bg); return bg;
   }
+  // Submit article: the fields for each article type. The server (lib/article-types.js) checks them; these only lay out
+  // the form. Kinds: text, area (Markdown), date, int, yesno, select, lines (one per line), rows (add/remove rows of
+  // sub-fields), group (an object), figure / figures (image upload + caption, alt, credit…), table, data (raw data upload).
+  const SRC = [{ n: "title", l: "Title" }, { n: "url", l: "Link (https)" }];
+  const FIG = (news) => [{ n: "caption", l: "Caption", k: "text", req: 1 }, { n: "alt", l: "Alt text (what it shows)", k: "text", req: 1 }, { n: "label", l: "Short label", k: "text" },
+    { n: "usage_basis", l: "Where it comes from", k: "select", o: [["own_work", "We made it (own work)"], ["own_screenshot", "Our screenshot"], ["press_kit", "Press kit"], ["licensed", "Licensed"], ["creative_commons", "Creative Commons"], ["public_domain", "Public domain"], ["permission", "With permission"]], req: 1 },
+    { n: "made_from", l: "Made from (own work: source links or our raw data file, one per line)", k: "lines" },
+    { n: "credit", l: "Credit (not own work)", k: "text" }, { n: "source_url", l: "Source link (not own work)", k: "text" },
+    ...(news ? [{ n: "kind", l: "If we made it: chart, diagram, map or screenshot", k: "select", o: [["", ""], ["chart", "Chart"], ["diagram", "Diagram"], ["map", "Map"], ["screenshot", "Screenshot"]] }, { n: "reason", l: "If we made it: why", k: "text" }] : [])];
+  const FAQ = { n: "faq", l: "FAQ", k: "rows", add: "Add a question", sub: [{ n: "q", l: "Question", k: "text" }, { n: "a", l: "Answer", k: "area" }] };
+  const SOURCES = (n = "sources", l = "Sources", req) => ({ n, l, k: "rows", add: "Add a source", sub: SRC.map((x) => ({ ...x, k: "text" })), req });
+  const TYPE_FORM = {
+    blog: [{ n: "main_point", l: "Main point (the page opens with it)", k: "area", req: 1 }, { n: "is_opinion", l: "Opinion? (shows an \"Opinion\" label)", k: "yesno", req: 1 }, { n: "takeaway", l: "Takeaway", k: "text", req: 1 }],
+    sponsored: [{ n: "sponsor_name", l: "Sponsor", k: "text", req: 1 }, { n: "sponsor_url", l: "Sponsor's website (https)", k: "text", req: 1 }, { n: "was_paid", l: "Did they pay?", k: "yesno", req: 1 },
+      { n: "guest_author", l: "Guest author", k: "group", req: 1, sub: [{ n: "name", l: "Name", k: "text" }, { n: "company", l: "Company", k: "text" }] },
+      { n: "reviewed_by", l: "Reviewed by (someone on our team)", k: "text", req: 1 }, { n: "main_point", l: "Main point", k: "area", req: 1 }, { n: "takeaway", l: "Takeaway", k: "text" }],
+    news: [{ n: "event_date", l: "When it happened", k: "date", req: 1 }, { n: "event_time", l: "Time, with time zone (e.g. 9:00 a.m. ET)", k: "text" },
+      { n: "lead_paragraph", l: "First paragraph: who, what, when and where", k: "area", req: 1 },
+      { n: "confirmed_facts", l: "What we know (one fact per line, each with a source link)", k: "lines", req: 1 }, { n: "unconfirmed", l: "What isn't confirmed yet (one per line, or None)", k: "lines", req: 1 },
+      { n: "details", l: "Details", k: "area" }, { n: "quotes", l: "Quotes", k: "rows", add: "Add a quote", sub: [{ n: "text", l: "Quote", k: "area" }, { n: "speaker", l: "Who said it", k: "text" }, { n: "source_url", l: "Where it was said (link)", k: "text" }] },
+      { n: "background", l: "Background", k: "area" }, { n: "why_it_matters", l: "Why it matters for businesses", k: "area" },
+      SOURCES("primary_sources", "Original sources (the announcement, filing, paper or official page)", 1), { n: "no_primary_reason", l: "Only if no original source exists: why", k: "text" },
+      SOURCES("secondary_sources", "Secondary sources (at least 2 independent news outlets)", 1),
+      { n: "images", l: "Images (at least 2, 1 from a source; the first is the lead image)", k: "figures", news: 1, req: 1 }, { n: "no_source_image_reason", l: "Only if no image from a source exists: why", k: "text" }],
+    ranking: [{ n: "entries", l: "Entries, in ranked order (at least 3)", k: "rows", add: "Add an entry", req: 1, sub: [{ n: "name", l: "Name", k: "text" }, { n: "url", l: "Website (https)", k: "text" }, { n: "what_it_is", l: "What it is", k: "text" },
+        { n: "best_for", l: "Best for", k: "text" }, { n: "price", l: "Price (or Not published)", k: "text" }, { n: "pro", l: "Pro", k: "text" }, { n: "con", l: "Con", k: "text" }, { n: "source_url", l: "Source link", k: "text" }, { n: "is_paid", l: "Paid entry?", k: "yesno" }] },
+      { n: "best_overall", l: "Best overall (an entry's name; defaults to the first unpaid one)", k: "text" }, { n: "selection_method", l: "How we picked", k: "area", req: 1 },
+      { n: "prices_checked_date", l: "Prices checked on", k: "date", req: 1 }, { n: "agentized_included", l: "Is Agentized on the list?", k: "yesno", req: 1 },
+      { n: "linked_study", l: "Linked study (if the picks came from a test or survey)", k: "text" }, { n: "raw_data_url", l: "Raw data (if the picks came from a test or survey)", k: "data" },
+      { n: "how_to_choose", l: "How to choose", k: "area" }, FAQ, { n: "disclosure", l: "Disclosure: how we make money from this list, if at all", k: "area", req: 1 }, SOURCES()],
+    guide: [{ n: "short_answer", l: "The short answer (2 or 3 sentences)", k: "area", req: 1 }, { n: "audience", l: "Who it's for", k: "text", req: 1 }, { n: "you_need", l: "What you need (one per line)", k: "lines" },
+      { n: "_mode", l: "Steps or parts", k: "select", o: [["steps", "Numbered steps (a how-to)"], ["key_parts", "Explained parts (an explainer)"]] },
+      { n: "steps", l: "Steps or parts (at least 2)", k: "rows", add: "Add one", req: 1, sub: [{ n: "title", l: "Title", k: "text" }, { n: "text", l: "Text", k: "area" }] },
+      { n: "diagram", l: "Diagram", k: "figure", req: 1 }, { n: "last_checked_date", l: "Last checked on", k: "date", req: 1 },
+      { n: "example", l: "Example", k: "area" }, { n: "common_mistakes", l: "Common mistakes (one per line)", k: "lines" }, FAQ, SOURCES()],
+    study: [{ n: "research_question", l: "Research question", k: "text", req: 1 }, { n: "questions_asked", l: "Every question asked, exactly (one per line)", k: "lines", req: 1 },
+      { n: "services_tested", l: "AI services tested", k: "rows", add: "Add a service", req: 1, sub: [{ n: "name", l: "Service", k: "text" }, { n: "model", l: "Model", k: "text" },
+        { n: "access", l: "Access", k: "select", o: [["api", "API"], ["app", "App"]] }, { n: "web_search", l: "Web search", k: "select", o: [["on", "On"], ["off", "Off"], ["unknown", "Unknown"]] }] },
+      { n: "date_started", l: "Collection started", k: "date", req: 1 }, { n: "date_ended", l: "Collection ended", k: "date", req: 1 },
+      { n: "runs_per_question", l: "Runs per question", k: "int", req: 1 }, { n: "total_answers", l: "Answers counted", k: "int", req: 1 }, { n: "failed_answers", l: "Failed or empty answers", k: "int", req: 1 },
+      { n: "figures", l: "Figures (at least 2; Fig. 1 is the main figure)", k: "figures", req: 1 },
+      { n: "findings", l: "Findings, in order", k: "rows", add: "Add a finding", req: 1, sub: [{ n: "label", l: "Small label (2-4 words)", k: "text" }, { n: "headline", l: "Headline", k: "text" }, { n: "text", l: "Text", k: "area" }, { n: "figure", l: "Figure number it shows", k: "int" }] },
+      { n: "repeat_finding", l: "What changed when the same question was repeated", k: "group", sub: [{ n: "label", l: "Small label", k: "text" }, { n: "headline", l: "Headline", k: "text" }, { n: "text", l: "Text", k: "area" }, { n: "figure", l: "Figure number", k: "int" }] },
+      { n: "what_this_means", l: "What this means", k: "area" }, { n: "scope_note", l: "Scope note", k: "area" },
+      { n: "results_table", l: "Appendix A: full results table", k: "table" }, { n: "counting_method", l: "Appendix B: how the numbers were calculated", k: "area", req: 1 },
+      { n: "collection", l: "Appendix C: how the data was collected, errors and missing answers", k: "area" },
+      { n: "method", l: "Method", k: "area", req: 1 }, { n: "limitations", l: "Limits", k: "area", req: 1 }, { n: "run_by", l: "Who ran it", k: "text", req: 1 }, { n: "funded_by", l: "Who paid for it", k: "text", req: 1 },
+      { n: "conflicts", l: "Conflicts of interest (or None)", k: "text", req: 1 }, { n: "suggested_citation", l: "Suggested citation", k: "text", req: 1 }, { n: "raw_data_url", l: "Raw data", k: "data", req: 1 }, SOURCES()],
+  };
+  const FREE_BODY = new Set(["blog", "sponsored"]);
+  let rowSeq = 0;
+  const lbl = (f) => `${esc(f.l)}${f.req ? " *" : ""}`;
+  function tfField(f, p) {
+    const key = p + f.n, k = f.k;
+    if (k === "rows") return `<div class="field tf-rows" data-rows="${key}"><span>${lbl(f)}</span><div class="tf-list" data-list="${key}"></div><button type="button" class="btn btn-ghost btn-sm" data-addrow="${key}">${esc(f.add || "Add")}</button></div>`;
+    if (k === "figures") return `<div class="field tf-rows" data-rows="${key}"><span>${lbl(f)}</span><div class="tf-list" data-list="${key}"></div><button type="button" class="btn btn-ghost btn-sm" data-addrow="${key}">Add an image</button></div>`;
+    if (k === "group") return `<fieldset class="tf-group"><legend>${lbl(f)}</legend>${f.sub.map((x) => tfField(x, `${key}.`)).join("")}</fieldset>`;
+    if (k === "figure") return `<fieldset class="tf-group"><legend>${lbl(f)}</legend>${tfFigure(`${key}.`, f.news)}</fieldset>`;
+    if (k === "table") return `<fieldset class="tf-group"><legend>${lbl(f)}</legend><label class="field"><span>Table title</span><input data-key="${key}.title"></label>
+      <label class="field"><span>Columns (separated by commas)</span><input data-key="${key}.columns"></label><label class="field"><span>Rows (one per line, cells separated by |)</span><textarea rows="4" class="mono" data-key="${key}.rows"></textarea></label>
+      <label class="field"><span>Note</span><input data-key="${key}.note"></label></fieldset>`;
+    if (k === "data") return `<label class="field"><span>${lbl(f)}</span><span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input data-key="${key}" placeholder="Upload a file, or paste a public https link" style="flex:1;min-width:220px"><label class="btn btn-ghost btn-sm">Upload data file<input type="file" accept=".csv,.tsv,.json,.jsonl,.txt,.xlsx" data-dataup="${key}" hidden></label></span></label>`;
+    const input = k === "area" ? `<textarea rows="3" data-key="${key}"></textarea>`
+      : k === "yesno" ? `<select data-key="${key}"><option value=""></option><option value="no">No</option><option value="yes">Yes</option></select>`
+      : k === "select" ? `<select data-key="${key}">${f.o.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join("")}</select>`
+      : k === "lines" ? `<textarea rows="3" data-key="${key}"></textarea>`
+      : `<input data-key="${key}" type="${k === "date" ? "date" : k === "int" ? "number" : "text"}"${k === "int" ? ' min="0" step="1"' : ""}>`;
+    return `<label class="field"><span>${lbl(f)}</span>${input}</label>`;
+  }
+  const tfFigure = (p, news) => `<div class="img-field"><div class="img-prev" data-figprev="${p}"><span class="muted">No image yet</span></div><input type="hidden" data-key="${p}image_url"><label class="btn btn-ghost btn-sm">Choose image<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" data-figup="${p}" hidden></label></div>
+    <div class="grid two">${FIG(news).map((x) => tfField(x, p)).join("")}</div>`;
+  function tfAddRow(root, key, spec) {
+    const list = root.querySelector(`[data-list="${key}"]`), id = `${key}.${++rowSeq}.`;
+    const inner = spec.k === "figures" ? tfFigure(id, spec.news) : `<div class="grid two">${spec.sub.map((x) => tfField(x, id)).join("")}</div>`;
+    list.insertAdjacentHTML("beforeend", `<div class="tf-row" data-row="${key}" data-id="${id}">${inner}<button type="button" class="btn btn-ghost btn-sm tf-rm" data-rmrow>Remove</button></div>`);
+  }
+  // Reads one field's value from the form (blank values are left out, so the server names what's missing).
+  function tfRead(root, f, p) {
+    const key = p + f.n, v = (k) => root.querySelector(`[data-key="${CSS.escape(k)}"]`)?.value.trim() ?? "";
+    if (f.k === "rows" || f.k === "figures") {
+      return [...root.querySelectorAll(`[data-row="${CSS.escape(key)}"]`)].map((row) => {
+        const id = row.dataset.id, sub = f.k === "figures" ? [{ n: "image_url", k: "text" }, ...FIG(f.news)] : f.sub;
+        return Object.fromEntries(sub.map((x) => [x.n, tfRead(root, x, id)]).filter(([, x]) => x !== "" && x != null && !(Array.isArray(x) && !x.length)));
+      }).filter((o) => Object.keys(o).length);
+    }
+    if (f.k === "group" || f.k === "figure") {
+      const sub = f.k === "figure" ? [{ n: "image_url", k: "text" }, ...FIG(f.news)] : f.sub;
+      const o = Object.fromEntries(sub.map((x) => [x.n, tfRead(root, x, `${key}.`)]).filter(([, x]) => x !== "" && x != null && !(Array.isArray(x) && !x.length)));
+      return Object.keys(o).length ? o : null;
+    }
+    if (f.k === "table") {
+      const cols = v(`${key}.columns`), rows = v(`${key}.rows`);
+      return cols || rows ? { title: v(`${key}.title`), columns: cols.split(",").map((x) => x.trim()).filter(Boolean), rows: rows.split("\n").filter((x) => x.trim()).map((r) => r.split("|").map((x) => x.trim())), note: v(`${key}.note`) } : null;
+    }
+    if (f.k === "lines") return v(key).split("\n").map((x) => x.trim()).filter(Boolean);
+    if (f.k === "int") return v(key) === "" ? "" : Number(v(key));
+    return v(key);
+  }
+  function tfCollect(root, type) {
+    const out = {};
+    for (const f of TYPE_FORM[type] || []) {
+      if (f.n === "_mode") continue;
+      const x = tfRead(root, f, "tf.");
+      if (x === "" || x == null || (Array.isArray(x) && !x.length)) continue;
+      out[f.n] = x;
+    }
+    if (type === "guide" && out.steps && root.querySelector('[data-key="tf._mode"]')?.value === "key_parts") { out.key_parts = out.steps; delete out.steps; }
+    return out;
+  }
   // Article types, for the Samples menu, the Type column and the type picker.
   const SAMPLE_TYPES = [["blog", "Blog post"], ["study", "Study"], ["news", "News report"], ["ranking", "Ranking"], ["guide", "Guide"], ["sponsored", "Sponsored"]];
   const TYPE_NAMES = Object.fromEntries(SAMPLE_TYPES);
@@ -595,14 +704,14 @@
       <label class="field"><span>Tags</span><input name="tags" placeholder="AI agents, small business"></label></div>
       <label class="field"><span>Title * <i class="muted" data-count="title"></i></span><input name="title" maxlength="160" required placeholder="Under 70 characters. Say exactly what the reader gets."></label>
       <label class="field"><span>Summary * <i class="muted" data-count="summary"></i></span><textarea name="summary" maxlength="300" rows="2" required placeholder="One or two sentences that answer the title."></textarea></label>
-      <div class="grid two"><label class="field"><span>Main point *</span><textarea name="main_point" rows="2" required placeholder="The one thing the post argues. The page opens with it."></textarea></label>
-      <label class="field"><span>Opinion? *</span><select name="is_opinion"><option value="no">No</option><option value="yes">Yes: show an "Opinion" label</option></select><i class="muted" style="font-size:12px">Sent as a blog post. Studies, news, rankings, guides and sponsored posts come from AI agents.</i></label></div>
-      <label class="field"><span>Takeaway *</span><input name="takeaway" required placeholder="One or two sentences readers should remember. Shown at the end."></label>
-      <div class="field"><span>Cover image *</span><div class="img-field"><div class="img-prev" id="artCoverPrev"><span class="muted">No image yet</span></div>
+      <label class="field"><span>Type *</span><select name="article_type">${SAMPLE_TYPES.map(([t, l]) => `<option value="${t}">${l}</option>`).join("")}</select><i class="muted" style="font-size:12px" id="artTypeUse"></i></label>
+      <div id="artTypeFields"></div>
+      <div class="field"><span id="artCoverLbl">Cover image *</span><div class="img-field"><div class="img-prev" id="artCoverPrev"><span class="muted">No image yet</span></div>
         <span style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input name="alt" placeholder="Describe the image" style="min-width:220px"><label class="btn btn-ghost btn-sm">Choose image<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" id="artCover" hidden></label></span></div></div>
-      <label class="field"><span>Article, in Markdown * <i class="muted" data-count="body"></i></span><textarea name="body" rows="16" class="mono" required placeholder="Start with a paragraph that answers the title. Use ## headings, link every number to its source, and end with ## Sources."></textarea></label>
+      <div id="artFreeBody"><label class="field"><span>Article, in Markdown * <i class="muted" data-count="body"></i></span><textarea name="body" rows="16" class="mono" required placeholder="Start with a paragraph that answers the title. Use ## headings, link every number to its source, and end with ## Sources."></textarea></label>
       <span style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><label class="btn btn-ghost btn-sm">Load a .md file<input type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" id="artMd" hidden></label>
-        <label class="btn btn-ghost btn-sm">Load presentation<input type="file" accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation" id="artPptx" hidden></label><span class="muted" id="artPptxMsg" style="font-size:13px"></span></span>
+        <label class="btn btn-ghost btn-sm">Load presentation<input type="file" accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation" id="artPptx" hidden></label><span class="muted" id="artPptxMsg" style="font-size:13px"></span></span></div>
+      <div class="field" id="artSkipBox"><span>Sections left out <i class="muted">(only if nothing at all can fill them; the approver sees the reason)</i></span><div class="tf-list" id="artSkips"></div><button type="button" class="btn btn-ghost btn-sm" id="artAddSkip">Leave out a section</button></div>
       <div id="artGrade"></div>
       <div class="actions"><button type="button" class="btn btn-ghost" data-check>Check</button><span style="display:flex;gap:8px"><button type="button" class="btn btn-ghost" data-cancel>Cancel</button><button class="btn btn-primary" data-go>Submit for approval</button></span></div></form>`);
     bg.querySelector(".modal").classList.add("modal-wide");
@@ -610,16 +719,67 @@
     const count = () => {
       bg.querySelector('[data-count="title"]').textContent = `${f.elements.namedItem("title").value.length}/70`;
       bg.querySelector('[data-count="summary"]').textContent = `${f.elements.namedItem("summary").value.length}/300`;
-      bg.querySelector('[data-count="body"]').textContent = `${f.elements.namedItem("body").value.split(/\s+/).filter(Boolean).length.toLocaleString("en-US")} words`;
+      if (bg.querySelector('[data-count="body"]')) bg.querySelector('[data-count="body"]').textContent = `${f.elements.namedItem("body").value.split(/\s+/).filter(Boolean).length.toLocaleString("en-US")} words`;
     };
     const reset = () => { confirmed = false; go.textContent = "Submit for approval"; };
     f.addEventListener("input", () => { count(); reset(); }); count();
+    // The type picks the fields. Blog and sponsored keep the Markdown box; the others are built from their fields.
+    const curType = () => f.elements.namedItem("article_type").value;
+    let sections = {};
+    api("article-types").then((d) => { sections = d.types; showType(); }).catch(() => {});
+    const showType = () => {
+      const t = curType(), free = FREE_BODY.has(t), box = bg.querySelector("#artTypeFields");
+      box.innerHTML = (TYPE_FORM[t] || []).map((x) => tfField(x, "tf.")).join("");
+      for (const x of TYPE_FORM[t] || []) if ((x.k === "rows" || x.k === "figures") && x.req) tfAddRow(f, `tf.${x.n}`, x);
+      if (t === "study") tfAddRow(f, "tf.figures", TYPE_FORM.study.find((x) => x.n === "figures"));
+      if (t === "news") tfAddRow(f, "tf.images", TYPE_FORM.news.find((x) => x.n === "images"));
+      if (t === "news" || t === "ranking") { const k = t === "news" ? "secondary_sources" : "entries"; tfAddRow(f, `tf.${k}`, TYPE_FORM[t].find((x) => x.n === k)); if (t === "ranking") tfAddRow(f, "tf.entries", TYPE_FORM.ranking.find((x) => x.n === "entries")); }
+      bg.querySelector("#artFreeBody").hidden = !free;
+      f.elements.namedItem("body").required = free;
+      bg.querySelector("#artCoverLbl").textContent = free ? "Cover image *" : "Cover image (optional: the first figure or image is used)";
+      bg.querySelector("#artTypeUse").textContent = sections[t]?.use || "";
+      bg.querySelector("#artSkips").innerHTML = "";
+      bg.querySelector("#artSkipBox").hidden = !(sections[t]?.sections || []).some((x) => x.can_skip);
+      count(); reset();
+    };
+    f.elements.namedItem("article_type").onchange = showType; showType();
+    bg.querySelector("#artAddSkip").onclick = () => {
+      const opts = (sections[curType()]?.sections || []).filter((x) => x.can_skip);
+      bg.querySelector("#artSkips").insertAdjacentHTML("beforeend", `<div class="tf-row" data-skip><div class="grid two"><label class="field"><span>Section</span><select>${opts.map((x) => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join("")}</select></label>
+        <label class="field"><span>Why nothing could fill it</span><input></label></div><button type="button" class="btn btn-ghost btn-sm tf-rm" data-rmrow>Remove</button></div>`);
+    };
+    f.addEventListener("click", (e) => {
+      const add = e.target.closest("[data-addrow]");
+      if (add) { const key = add.dataset.addrow; tfAddRow(f, key, TYPE_FORM[curType()].find((x) => `tf.${x.n}` === key)); reset(); }
+      if (e.target.closest("[data-rmrow]")) { e.target.closest(".tf-row").remove(); reset(); }
+    });
+    f.addEventListener("change", async (e) => {
+      const fig = e.target.closest("[data-figup]"), dat = e.target.closest("[data-dataup]");
+      if (!fig && !dat) return;
+      const file = e.target.files[0]; e.target.value = ""; if (!file) return; err.hidden = true;
+      try {
+        if (fig) {
+          const p = fig.dataset.figup, prev = f.querySelector(`[data-figprev="${CSS.escape(p)}"]`); prev.innerHTML = '<span class="muted">Uploading…</span>';
+          const data = await readImage(file, 1600);
+          const r = await api("article-image", { author_first_name: f.elements.namedItem("author").value, data_base64: data, alt: f.querySelector(`[data-key="${CSS.escape(p + "alt")}"]`)?.value || "" });
+          f.querySelector(`[data-key="${CSS.escape(p + "image_url")}"]`).value = r.url; prev.innerHTML = `<img src="${esc(data)}" alt="">`;
+        } else {
+          if (file.size > 3 * 1024 * 1024) throw new Error("Raw data files must be 3 MB or smaller.");
+          const data = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(new Error("Couldn't read that file.")); r.readAsDataURL(file); });
+          const r = await api("article-data", { author_first_name: f.elements.namedItem("author").value, filename: file.name, data_base64: data });
+          f.querySelector(`[data-key="${CSS.escape(dat.dataset.dataup)}"]`).value = r.url;
+          if (r.warnings?.length) alert(r.warnings.join("\n"));
+        }
+        reset();
+      } catch (x) { fail(x); }
+    });
     const input = () => ({ author_first_name: f.elements.namedItem("author").value, title: f.elements.namedItem("title").value, summary: f.elements.namedItem("summary").value,
-      body_markdown: f.elements.namedItem("body").value, cover_image_url: cover?.url || null, tags: f.elements.namedItem("tags").value.split(",").map((t) => t.trim()).filter(Boolean),
-      article_type: "blog", type_fields: { main_point: f.elements.namedItem("main_point").value, is_opinion: f.elements.namedItem("is_opinion").value, takeaway: f.elements.namedItem("takeaway").value } });
+      body_markdown: FREE_BODY.has(curType()) ? f.elements.namedItem("body").value : undefined, cover_image_url: cover?.url || null, tags: f.elements.namedItem("tags").value.split(",").map((t) => t.trim()).filter(Boolean),
+      article_type: curType(), type_fields: tfCollect(f, curType()),
+      skipped_sections: [...bg.querySelectorAll("[data-skip]")].map((r) => ({ section: r.querySelector("select").value, reason: r.querySelector("input").value.trim() })).filter((x) => x.section) });
     const fail = (x) => { err.textContent = x.message; err.hidden = false; };
     const showGrade = (r) => {
-      const w = r.warnings.slice(); if (!cover) w.unshift("There is no cover image. Every article needs one.");
+      const w = r.warnings.slice(); if (!cover && FREE_BODY.has(curType())) w.unshift("There is no cover image. Every article needs one.");
       grade.innerHTML = w.length ? `<div class="grade bad"><b>${w.length} ${w.length === 1 ? "thing" : "things"} to fix</b> (the same checks AI agents get)<ul>${w.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>`
         : '<div class="grade ok"><b>Passes every check.</b> Ready to send for approval.</div>';
       return w.length;

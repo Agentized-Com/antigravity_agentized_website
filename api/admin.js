@@ -11,6 +11,8 @@ import {
 } from "../lib/admin.js";
 import { COLLECTIONS } from "../lib/admin-schema.js";
 import { customerFromLead, importLeads, profileDoc, profileDocFile, profileNote } from "../lib/profiles.js";
+import { TYPE_IDS, typeGuidelines } from "../lib/article-types.js";
+import { uploadDataFile } from "../lib/data-files.js";
 import { ApiError, deleteArticlesNow, listArticles, listAuthors, reviewDraft, setTypeLabels, submitArticle, uploadImage } from "../lib/articles.js";
 import { copyBlobPage } from "../lib/migrate.js";
 import { presentationDraft } from "../lib/pptx.js";
@@ -107,6 +109,8 @@ export const GET = {
   "article-stats": (s, ctx, q) => articleStats(ctx, { since: q.get("since"), until: q.get("until") }),
   "article-views": (s, ctx, q) => articleViews(ctx, { since: q.get("since"), until: q.get("until"), step: q.get("step") || "day" }),
   "article-authors": async (s) => ({ authors: listAuthors(process.env, s.email) }),
+  // Submit article form: each type's sections (which can be left out) and what it's for.
+  "article-types": async () => ({ types: Object.fromEntries(TYPE_IDS.map((t) => [t, typeGuidelines(t)])) }),
   draft: (s, ctx, q) => draftDetails(ctx, q.get("author"), q.get("id")),
   // Onboarding: your role and what it lets you do, page by page.
   "my-access": (s, ctx, q, access) => myAccess(access),
@@ -213,6 +217,7 @@ export const POST = {
   "article-submit": (s, ctx, b) => submitArticle({ ...articleInput(b), submitted_by: s.email }, ctx),
   "article-pptx": (s, ctx, b) => presentationDraft({ author_first_name: b.author_first_name, data_base64: b.data_base64, include_notes: b.include_notes !== false }, ctx),
   "article-delete": (s, ctx, b) => deleteArticlesNow(b.slugs, ctx),
+  "article-data": (s, ctx, b) => uploadDataFile({ author_first_name: b.author_first_name, filename: b.filename, data_base64: b.data_base64 }, ctx),
   "article-set-type": (s, ctx, b) => setTypeLabels(b.items, ctx),
   "article-image": (s, ctx, b) => uploadImage({ author_first_name: b.author_first_name, data_base64: b.data_base64, alt: b.alt }, ctx),
   "password-set": (s, ctx, b) => passwordSet(s, b, ctx),
@@ -233,6 +238,7 @@ export const POST = {
 };
 
 const articleInput = (b) => ({ author_first_name: b.author_first_name, title: b.title, summary: b.summary, body_markdown: b.body_markdown,
+  skipped_sections: Array.isArray(b.skipped_sections) ? b.skipped_sections : undefined,
   cover_image_url: b.cover_image_url || undefined, tags: Array.isArray(b.tags) ? b.tags : [],
   article_type: b.article_type, type_fields: b.type_fields && typeof b.type_fields === "object" ? b.type_fields : undefined });
 
@@ -258,6 +264,7 @@ function activityText(op, b, r, me) {
     case "submission-review": return `${{ approve: "Approved", deny: "Denied", save: "Edited" }[b.action] || "Reviewed"} a submission from ${b.author}${b.article?.title ? `: ${b.article.title}` : ""}${r.url ? ` (${r.url})` : ""}`;
     case "article-submit": return `Submitted an article for ${b.author_first_name}'s approval: ${b.title}`;
     case "article-image": return `Uploaded an article image for ${b.author_first_name}`;
+    case "article-data": return `Uploaded a raw data file for ${b.author_first_name}: ${r.filename}`;
     case "article-delete": return r.deleted.length ? `Deleted ${r.deleted.length === 1 ? "the article" : `${r.deleted.length} articles`}: ${r.deleted.map((x) => x.title).join("; ")}` : null;
     case "article-set-type": return r.set.length ? `Set the type on ${r.set.length === 1 ? "an article" : `${r.set.length} articles`}: ${r.set.map((x) => `${x.title} (${x.article_type})`).join("; ")}` : null;
     case "article-pptx": return `Loaded a presentation into an article for ${b.author_first_name} (${r.slides_used} slides, ${r.pictures} pictures)`;
@@ -301,7 +308,7 @@ export default traced("Admin dashboard", {
         if (origin && origin !== rp.origin) throw new AdminError(403, "Cross-site request refused.");
         if (!/application\/json/i.test(request.headers.get("content-type") || "")) throw new AdminError(415, "Send JSON.");
         const text = await request.text();
-        if (text.length > (op === "item-image-save" ? 3 * 1024 * 1024 : op === "profile-doc" || op === "lead-import" ? 4.4 * 1024 * 1024 : op === "article-image" || op === "article-pptx" ? 4.4 * 1024 * 1024 : op === "background-save" || op === "type-image-save" ? 3 * 1024 * 1024 : op.startsWith("article-") ? 400 * 1024 : 64 * 1024)) throw new AdminError(413, "Too large.");
+        if (text.length > (op === "item-image-save" ? 3 * 1024 * 1024 : op === "profile-doc" || op === "lead-import" ? 4.4 * 1024 * 1024 : op === "article-image" || op === "article-pptx" || op === "article-data" ? 4.4 * 1024 * 1024 : op === "background-save" || op === "type-image-save" ? 3 * 1024 * 1024 : op.startsWith("article-") ? 400 * 1024 : 64 * 1024)) throw new AdminError(413, "Too large.");
         try { body = JSON.parse(text || "{}"); } catch { throw new AdminError(400, "Send JSON."); }
       } else if (request.method !== "GET") throw new AdminError(405, "Use GET or POST.");
 
