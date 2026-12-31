@@ -62,7 +62,7 @@
         </button>
         <div class="nav-cta">
           <a class="btn btn-orange nav-adv" href="https://chatgpt.com/b/agentized-com" target="_blank" rel="noopener">Ask Our AI Advisor</a>
-          <a class="btn btn-white" href="/contact">Book call</a>
+          <a class="btn btn-white" href="/contact">Contact us</a>
         </div>
       </div>
       <div class="mobile-menu">
@@ -101,7 +101,7 @@
                     <div class="form-row three">
                         <div class="form-group"><label for="ct-name">Name *</label><input type="text" id="ct-name" name="name" autocomplete="name" required></div>
                         <div class="form-group"><label for="ct-email">Email *</label><input type="email" id="ct-email" name="email" autocomplete="email" required></div>
-                        <div class="form-group"><label for="ct-phone">Phone</label><input type="tel" id="ct-phone" name="phone" autocomplete="tel"></div>
+                        <div class="form-group"><label for="ct-phone">Phone number (optional, only if you want a call)</label><input type="tel" id="ct-phone" name="phone" autocomplete="tel"></div>
                     </div>
                     <div class="form-row">
                         <div class="form-group"><label for="ct-company">Company</label><input type="text" id="ct-company" name="company" autocomplete="organization"></div>
@@ -115,12 +115,17 @@
                                 <option value="speaking">Speaking (keynote, board briefing or workshop)</option>
                                 <option value="book-orders">Corporate book orders</option>
                                 <option value="partnership">Partnership</option>
+                                <option value="article">Article</option>
                                 <option value="media">Media</option>
                                 <option value="general">General inquiry</option>
                             </select>
                         </div>
                     </div>
                     <div class="form-group"><label for="ct-message">Message *</label><textarea id="ct-message" name="message" maxlength="2000" required></textarea></div>
+                    <label style="display:flex; gap:10px; align-items:flex-start; font-size: 0.85rem; color: var(--slate); margin-bottom: var(--space-4);">
+                        <input type="checkbox" name="call_consent" value="yes" data-call-consent style="width:auto; min-height:auto; margin-top:3px;">
+                        Yes, call me. <a href="/privacy#ai-calls">Privacy policy</a>
+                    </label>
                     <label style="display:flex; gap:10px; align-items:flex-start; font-size: 0.85rem; color: var(--slate); margin-bottom: var(--space-4);">
                         <input type="checkbox" name="consent" required style="width:auto; min-height:auto; margin-top:3px;">
                         I agree to be contacted about this request and understand how my information will be used.

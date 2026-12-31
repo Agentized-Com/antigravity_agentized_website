@@ -268,7 +268,7 @@
   .btn-outline{border-color:var(--line);color:var(--ink);background:transparent}
   .btn-green{background:var(--green);color:#fff}
   .btn-orange{background:var(--orange);color:#fff}
-  header.nav.scrolled{background:color-mix(in srgb, var(--cream) 88%, transparent);backdrop-filter:blur(14px);color:var(--ink);box-shadow:0 1px 0 var(--line)}
+  header.nav.scrolled{background:var(--cream);color:var(--ink);box-shadow:0 1px 0 var(--line)}
   header.nav.scrolled .btn-ghost-w{border-color:var(--line);color:var(--ink);background:transparent;backdrop-filter:none}
   header.nav.scrolled .btn-white{background:var(--green);color:#fff}
   .nav-toggle{display:none;margin-left:auto;background:none;border:0;color:inherit;cursor:pointer;padding:8px}
@@ -845,7 +845,7 @@
     </button>
     <div class="nav-cta">
       <a class="btn btn-orange nav-adv" href="https://chatgpt.com/b/agentized-com" target="_blank" rel="noopener">Ask Our AI Advisor</a>
-      <a class="btn btn-white" href="/contact">Book call</a>
+      <a class="btn btn-white" href="/contact">Contact us</a>
     </div>
   </div>
   <div class="mobile-menu" id="mobileMenu">
@@ -1329,7 +1329,7 @@
 
   /* ---------- nav state + mobile menu ---------- */
   var nav = document.getElementById("topnav");
-  function onScrollNav(){ nav.classList.toggle("scrolled", window.scrollY > window.innerHeight * 0.72); }
+  function onScrollNav(){ nav.classList.toggle("scrolled", window.scrollY > 0); }
   var toggle = document.getElementById("navToggle");
   toggle.addEventListener("click", function(){
     var open = nav.classList.toggle("open");
