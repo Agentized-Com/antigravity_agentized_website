@@ -580,6 +580,9 @@
     bg.addEventListener("click", (e) => { if (e.target === bg) bg.remove(); });
     document.body.appendChild(bg); return bg;
   }
+  // Article types, for the Samples menu, the Type column and the type picker.
+  const SAMPLE_TYPES = [["blog", "Blog post"], ["study", "Study"], ["news", "News report"], ["ranking", "Ranking"], ["guide", "Guide"], ["sponsored", "Sponsored"]];
+  const TYPE_NAMES = Object.fromEntries(SAMPLE_TYPES);
   // Submit article: the same checks (lib/guidelines.js reviewArticle) and author approval email as the MCP tool submit_article.
   async function submitArticleForm(onDone) {
     const { authors } = await api("article-authors");
@@ -1242,6 +1245,7 @@
       wire(el, rerender);
     } },
 
+    // (SAMPLE_TYPES and TYPE_NAMES are defined near submitArticleForm.)
     articles: { title: "Articles", sub: "Everything published on agentized.com/articles, and what's waiting for approval.", wide: true, async render(el) {
       const [{ articles: as, drafts }, me] = await Promise.all([api("article-details"), api("me")]);
       const pubMs = (a) => Date.parse(a.published_at || ""), artRange = getRange("articles"), ab = rangeBuckets(artRange, firstOf(as, pubMs)), per = countIn(ab, as, pubMs);
@@ -1250,25 +1254,36 @@
       // The list's own date filter (starts on All time); rows keep their index for the details pop-up.
       const sel = calGet("art-list");
       const shown = as.map((a, i) => [a, i]).filter(([a]) => !sel || (pubMs(a) >= sel.from && pubMs(a) < sel.to));
-      el.innerHTML = (!as.length && me.storage === "dynamodb" ? `<div class="banner"><span>No articles in DynamoDB yet. They're still in Vercel Blob until you copy them over.</span><a class="btn btn-primary btn-sm" href="#developer">Copy on the Developer page</a></div>` : "")
+      const tab = PAGES.articles._tab === "subs" ? "subs" : "list";
+      const tabsHtml = `<div class="tabs" role="tablist"><button role="tab" class="tab${tab === "list" ? " on" : ""}" data-atab="list">Articles<span class="count">${as.length}</span></button><button role="tab" class="tab${tab === "subs" ? " on" : ""}" data-atab="subs">Submissions<span class="count">${waiting.length ? `${waiting.length} waiting` : ""}</span></button></div>`;
+      const listHtml = (!as.length && me.storage === "dynamodb" ? `<div class="banner"><span>No articles in DynamoDB yet. They're still in Vercel Blob until you copy them over.</span><a class="btn btn-primary btn-sm" href="#developer">Copy on the Developer page</a></div>` : "")
         + `<div class="grid tiles">${tile("Articles live", as.length, authors.join(", "))}${tile("Waiting for approval", waiting.length, "Emailed to the author")}
           ${tile("Words published", words.toLocaleString("en-US"), as.length ? `About ${Math.round(words / as.length).toLocaleString("en-US")} per article` : "")}
           ${tile("Sources cited", as.reduce((n, a) => n + a.sources, 0), "In the Sources sections")}</div>
-        <div class="ov-split"><div class="card"><div class="card-head"><div><h2>Articles</h2><p class="hint" style="margin:0">${!sel ? "" : `Showing ${shown.length} of ${as.length} (${esc(calLabel(sel))}). `}<span id="artListHint">Click a title for its summary and details.</span></p></div><span style="display:flex;gap:8px;align-items:center">${can("articles.views") ? `<button type="button" class="btn btn-ghost btn-sm art-flip" id="artFlip" aria-pressed="${!!PAGES.articles._stats}" title="Switch between article details and view stats" aria-label="Switch between article details and view stats"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h15M15 4l4 4-4 4"/><path d="M20 16H5M9 12l-4 4 4 4"/></svg></button>` : ""}${calButton("art-list")}<a class="btn btn-ghost btn-sm" href="/api/article-page?sample=study" target="_blank" rel="noopener" title="Each article type's layout, filled with made-up text. Never published.">Type samples</a>${can("articles.submit") ? '<button class="btn btn-primary btn-sm" id="artNew">Submit article</button>' : ""}</span></div><div class="table-wrap" id="artList">${shown.length ? `<table><thead><tr><th>Title</th><th>Author</th><th>Published</th><th>Updated</th><th class="num">Words</th><th class="num">Read</th><th class="num">Sections</th><th class="num">Sources</th><th class="num">Links</th><th class="num">Images</th></tr></thead><tbody>
-          ${shown.map(([a, i]) => `<tr><td><button class="link-btn" data-art="${i}">${esc(a.title)}</button></td><td>${esc(a.author)}</td><td style="white-space:nowrap">${dateLabel(a.published_at)}</td><td class="muted" style="white-space:nowrap">${a.updated_at ? dateLabel(a.updated_at) : ""}</td>
+        <div class="ov-split"><div class="card"><div class="card-head"><div><h2>Articles</h2><p class="hint" style="margin:0">${!sel ? "" : `Showing ${shown.length} of ${as.length} (${esc(calLabel(sel))}). `}<span id="artListHint">Click a title for its summary and details.</span></p></div><span style="display:flex;gap:8px;align-items:center">${can("articles.views") ? `<button type="button" class="btn btn-ghost btn-sm art-flip" id="artFlip" aria-pressed="${!!PAGES.articles._stats}" title="Switch between article details and view stats" aria-label="Switch between article details and view stats"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h15M15 4l4 4-4 4"/><path d="M20 16H5M9 12l-4 4 4 4"/></svg></button>` : ""}${calButton("art-list")}<details class="art-samples"><summary class="btn btn-ghost btn-sm" title="Each article type's layout, filled with made-up text. Never published.">Samples</summary><div class="art-samples-menu">${SAMPLE_TYPES.map(([t, l]) => `<a href="/api/article-page?sample=${t}" target="_blank" rel="noopener">${l}</a>`).join("")}</div></details>${can("articles.delete") ? '<button type="button" class="btn btn-ghost btn-sm" id="artDelSel" disabled>Delete selected</button>' : ""}${can("articles.submit") ? '<button class="btn btn-primary btn-sm" id="artNew">Submit article</button>' : ""}</span></div><div class="table-wrap" id="artList">${shown.length ? `<table><thead><tr>${can("articles.delete") ? '<th style="width:28px"><input type="checkbox" id="artSelAll" aria-label="Select all articles"></th>' : ""}<th>Title</th><th>Type</th><th>Author</th><th>Published</th><th>Updated</th><th class="num">Words</th><th class="num">Read</th><th class="num">Sections</th><th class="num">Sources</th><th class="num">Links</th><th class="num">Images</th></tr></thead><tbody>
+          ${shown.map(([a, i]) => `<tr>${can("articles.delete") ? `<td><input type="checkbox" data-asel="${esc(a.slug)}" aria-label="Select ${esc(a.title)}"></td>` : ""}<td><button class="link-btn" data-art="${i}">${esc(a.title)}</button></td><td class="muted">${a.type ? esc(TYPE_NAMES[a.type] || a.type) : ""}</td><td>${esc(a.author)}</td><td style="white-space:nowrap">${dateLabel(a.published_at)}</td><td class="muted" style="white-space:nowrap">${a.updated_at ? dateLabel(a.updated_at) : ""}</td>
             <td class="num">${a.words.toLocaleString("en-US")}</td><td class="num">${a.minutes} min</td><td class="num">${a.sections}</td><td class="num">${a.sources}</td><td class="num">${a.links}</td><td class="num">${a.images}</td></tr>`).join("")}</tbody></table>` : empty(as.length ? "No articles published in this period." : "No articles yet.")}</div></div>
         <div class="ov-side"><div class="card">${chartHead("Published", "articles", artRange)}<p class="hint">Articles published, ${byWhat(ab)}.</p>${lineChart([{ name: "Articles", color: "#2F5D45", values: per }], ab.map((x) => x.label), { every: everyOf(ab) })}</div>
           ${can("articles.views") ? `<div class="card">${chartHead("Article views", "art-views", getRange("art-views"))}<div id="artViews"><p class="muted">Loading…</p></div></div>
-          <div class="card"><h2>Most read</h2><p class="hint" id="artTopHint">The 5 most-viewed articles in the same date range.</p><div id="artTop"><p class="muted">Loading…</p></div></div>` : ""}</div></div>
-        <div class="card"><h2>Submissions</h2><p class="hint">Every article, edit and delete request sent through the MCP, newest first. Click a title to see what was sent and, for edits, what changed. Pending requests expire after 72 hours.</p><div class="table-wrap">${drafts.length ? `<table><thead><tr><th>Submitted</th><th>Author</th><th>Request</th><th>Title</th><th>Status</th><th>Expires</th>${can("articles.review") ? "<th></th>" : ""}</tr></thead><tbody>
+          <div class="card"><h2>Most read</h2><p class="hint" id="artTopHint">The 5 most-viewed articles in the same date range.</p><div id="artTop"><p class="muted">Loading…</p></div></div>` : ""}</div></div>`;
+      const subsHtml = `<div class="card"><h2>Submissions</h2><p class="hint">Every article, edit and delete request sent through the MCP, newest first. Click a title to see what was sent and, for edits, what changed. Pending requests expire after 72 hours.</p><div class="table-wrap">${drafts.length ? `<table><thead><tr><th>Submitted</th><th>Author</th><th>Request</th><th>Title</th><th>Status</th><th>Expires</th>${can("articles.review") ? "<th></th>" : ""}</tr></thead><tbody>
           ${drafts.map((d, i) => `<tr><td style="white-space:nowrap">${dateLabel(d.submitted_at)}</td><td>${esc(d.author)}</td><td>${esc({ publish: "Publish", edit: "Edit", delete: "Delete" }[d.kind] || d.kind)}</td><td><button class="link-btn" data-sub="${i}">${esc(d.title || d.slug || "View")}</button></td>
             <td>${draftBadge(d)}</td><td class="muted">${d.status === "pending" && d.expires_at ? dateLabel(d.expires_at) : ""}</td>${can("articles.review") ? `<td style="white-space:nowrap">${reviewable(d) ? `<span class="rv-btns"><button type="button" class="btn btn-primary btn-sm" data-rv="approve" data-i="${i}">${REVIEW[d.kind || "publish"].yes}</button><button type="button" class="btn btn-ghost btn-sm" data-rv="deny" data-i="${i}">${REVIEW[d.kind || "publish"].no}</button>${d.kind === "delete" ? "" : `<button type="button" class="btn btn-ghost btn-sm" data-sub="${i}">Edit</button>`}</span>` : ""}</td>` : ""}</tr>`).join("")}</tbody></table>` : empty("No submissions yet.")}</div></div>`;
+      el.innerHTML = tabsHtml + (tab === "subs" ? subsHtml : listHtml);
+      el.querySelectorAll("[data-atab]").forEach((b) => (b.onclick = () => { PAGES.articles._tab = b.dataset.atab; PAGES.articles.render(el); }));
+      el.querySelectorAll("[data-sub]").forEach((b) => (b.onclick = () => openSubmission(drafts[b.dataset.sub])));
+      el.querySelectorAll("[data-rv]").forEach((b) => (b.onclick = async () => {
+        const d = drafts[b.dataset.i];
+        if (!(await reviewSubmission(d, b.dataset.rv))) return;
+        route();
+      }));
+      if (tab === "subs") return;
       // The flip button: swaps the list between article details and view stats (views, reading time, referrers, AI).
       const detailsHtml = $("artList").innerHTML, detailsHint = $("artListHint").textContent;
       const ymdOf = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
       const secsText = (n) => (n == null ? "" : n < 60 ? `${n}s` : `${Math.floor(n / 60)}m ${String(n % 60).padStart(2, "0")}s`);
       // paginate() puts its pager just after the table box; drop it before swapping the table or each swap adds another.
-      const setList = (html) => { const box = $("artList"), nx = box.nextElementSibling; if (nx && nx.classList.contains("pager")) nx.remove(); box.innerHTML = html; box.querySelectorAll("[data-art]").forEach((b) => (b.onclick = openArt)); };
+      const setList = (html) => { const box = $("artList"), nx = box.nextElementSibling; if (nx && nx.classList.contains("pager")) nx.remove(); box.innerHTML = html; box.querySelectorAll("[data-art]").forEach((b) => (b.onclick = openArt)); if (typeof bindSel === "function") { bindSel(); syncSel(); } };
       const showStats = async () => {
         const box = $("artList"), hint = $("artListHint");
         hint.textContent = "Loading view stats…";
@@ -1301,16 +1316,33 @@
           ${a.updated_at ? `<tr><td class="muted">Updated</td><td>${dateLabel(a.updated_at)}</td></tr>` : ""}
           <tr><td class="muted">Length</td><td>${a.words.toLocaleString("en-US")} words, ${a.minutes} min read, ${a.sections} sections</td></tr>
           <tr><td class="muted">Sources and links</td><td>${a.sources} sources, ${a.links} links, ${a.images} images</td></tr>
-          ${a.tags.length ? `<tr><td class="muted">Tags</td><td>${a.tags.map(esc).join(", ")}</td></tr>` : ""}</tbody></table>
-          <div class="actions"><span style="display:flex;gap:8px"><a class="btn btn-green btn-sm" href="/articles/${esc(a.slug)}" target="_blank" rel="noopener">Open article</a><a class="btn btn-ghost btn-sm" href="/articles/${esc(a.slug)}.md" target="_blank" rel="noopener">Markdown</a></span><button class="btn btn-ghost" data-x>Close</button></div>`);
+          ${a.tags.length ? `<tr><td class="muted">Tags</td><td>${a.tags.map(esc).join(", ")}</td></tr>` : ""}
+          <tr><td class="muted">Type</td><td>${a.type && !a.type_label_only ? esc(TYPE_NAMES[a.type] || a.type) : can("articles.settype")
+            ? `<select data-settype aria-label="Article type"><option value="">No type</option>${SAMPLE_TYPES.map(([t, l]) => `<option value="${t}"${a.type === t ? " selected" : ""}>${l}</option>`).join("")}</select> <span class="muted" style="font-size:12px">Label and filter only; the page doesn't change.</span>`
+            : a.type ? `${esc(TYPE_NAMES[a.type] || a.type)} <span class="muted">(label only)</span>` : '<span class="muted">None</span>'}</td></tr></tbody></table>
+          <div class="actions"><span style="display:flex;gap:8px"><a class="btn btn-green btn-sm" href="/articles/${esc(a.slug)}" target="_blank" rel="noopener">Open article</a><a class="btn btn-ghost btn-sm" href="/articles/${esc(a.slug)}.md" target="_blank" rel="noopener">Markdown</a>${can("articles.delete") ? '<button type="button" class="btn btn-ghost btn-sm" data-adel>Delete article</button>' : ""}</span><button class="btn btn-ghost" data-x>Close</button></div>`);
         bg.querySelector("[data-x]").onclick = () => bg.remove();
+        const del = bg.querySelector("[data-adel]");
+        if (del) del.onclick = () => { bg.remove(); deleteArticles([a.slug]); };
+        const st = bg.querySelector("[data-settype]");
+        if (st) st.onchange = async () => {
+          if (!st.value) return;
+          try { await api("article-set-type", { items: [{ slug: a.slug, article_type: st.value }] }); a.type = st.value; } catch (e) { alert(e.message); }
+        };
       }
-      el.querySelectorAll("[data-sub]").forEach((b) => (b.onclick = () => openSubmission(drafts[b.dataset.sub])));
-      el.querySelectorAll("[data-rv]").forEach((b) => (b.onclick = async () => {
-        const d = drafts[b.dataset.i];
-        if (!(await reviewSubmission(d, b.dataset.rv))) return;
-        route();
-      }));
+      // Select articles to delete (permission articles.delete).
+      const selBtn = $("artDelSel"), picked = () => [...el.querySelectorAll("[data-asel]:checked")].map((x) => x.dataset.asel);
+      const syncSel = () => { if (selBtn) { const n = picked().length; selBtn.disabled = !n; selBtn.textContent = n ? `Delete selected (${n})` : "Delete selected"; } };
+      const bindSel = () => { el.querySelectorAll("[data-asel]").forEach((x) => (x.onchange = syncSel)); if ($("artSelAll")) $("artSelAll").onchange = (e) => { el.querySelectorAll("[data-asel]").forEach((x) => (x.checked = e.target.checked)); syncSel(); }; };
+      bindSel();
+      if (selBtn) selBtn.onclick = () => deleteArticles(picked());
+      async function deleteArticles(slugs) {
+        if (!slugs.length) return;
+        const names = slugs.map((sl) => as.find((x) => x.slug === sl)?.title || sl);
+        if (!confirm(`Delete ${slugs.length === 1 ? `"${names[0]}"` : `these ${slugs.length} articles`}? The page and the article are removed from the site right away, with their images and saved versions. This can't be undone.`)) return;
+        try { await api("article-delete", { slugs }); } catch (e) { alert(e.message); }
+        PAGES.articles.render(el);
+      }
       if ($("artNew")) $("artNew").onclick = () => submitArticleForm(() => PAGES.articles.render(el));
       if (can("articles.views")) articleViewsCards(as);
     } },

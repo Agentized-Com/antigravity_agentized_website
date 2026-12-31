@@ -11,7 +11,7 @@ import {
 } from "../lib/admin.js";
 import { COLLECTIONS } from "../lib/admin-schema.js";
 import { customerFromLead, importLeads, profileDoc, profileDocFile, profileNote } from "../lib/profiles.js";
-import { ApiError, listArticles, listAuthors, reviewDraft, submitArticle, uploadImage } from "../lib/articles.js";
+import { ApiError, deleteArticlesNow, listArticles, listAuthors, reviewDraft, setTypeLabels, submitArticle, uploadImage } from "../lib/articles.js";
 import { copyBlobPage } from "../lib/migrate.js";
 import { presentationDraft } from "../lib/pptx.js";
 import { loadNews, newsFeed, saveNews, RICH } from "../lib/news.js";
@@ -212,6 +212,8 @@ export const POST = {
   "submission-review": (s, ctx, b) => reviewDraft(s, { author: b.author, id: b.id, action: b.action, article: b.article && typeof b.article === "object" ? b.article : null }, ctx),
   "article-submit": (s, ctx, b) => submitArticle({ ...articleInput(b), submitted_by: s.email }, ctx),
   "article-pptx": (s, ctx, b) => presentationDraft({ author_first_name: b.author_first_name, data_base64: b.data_base64, include_notes: b.include_notes !== false }, ctx),
+  "article-delete": (s, ctx, b) => deleteArticlesNow(b.slugs, ctx),
+  "article-set-type": (s, ctx, b) => setTypeLabels(b.items, ctx),
   "article-image": (s, ctx, b) => uploadImage({ author_first_name: b.author_first_name, data_base64: b.data_base64, alt: b.alt }, ctx),
   "password-set": (s, ctx, b) => passwordSet(s, b, ctx),
   "role-save": (s, ctx, b) => saveRole(s, b, ctx),
@@ -256,6 +258,8 @@ function activityText(op, b, r, me) {
     case "submission-review": return `${{ approve: "Approved", deny: "Denied", save: "Edited" }[b.action] || "Reviewed"} a submission from ${b.author}${b.article?.title ? `: ${b.article.title}` : ""}${r.url ? ` (${r.url})` : ""}`;
     case "article-submit": return `Submitted an article for ${b.author_first_name}'s approval: ${b.title}`;
     case "article-image": return `Uploaded an article image for ${b.author_first_name}`;
+    case "article-delete": return r.deleted.length ? `Deleted ${r.deleted.length === 1 ? "the article" : `${r.deleted.length} articles`}: ${r.deleted.map((x) => x.title).join("; ")}` : null;
+    case "article-set-type": return r.set.length ? `Set the type on ${r.set.length === 1 ? "an article" : `${r.set.length} articles`}: ${r.set.map((x) => `${x.title} (${x.article_type})`).join("; ")}` : null;
     case "article-pptx": return `Loaded a presentation into an article for ${b.author_first_name} (${r.slides_used} slides, ${r.pictures} pictures)`;
     case "passkey-register-verify": return "Added a passkey";
     case "passkey-remove": return "Removed a passkey";
