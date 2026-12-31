@@ -3,7 +3,7 @@
 // allowed that agent_id to publish without asking (see lib/articles.js).
 import { createHash, randomUUID } from "node:crypto";
 import {
-  ApiError, editArticle, getArticle, getSubmission, listArticles, requestDeletion, resetAgentKey, submitArticle, uploadImage,
+  ApiError, articleVersion, articleVersions, editArticle, getArticle, getSubmission, listArticles, requestDeletion, resetAgentKey, submitArticle, uploadImage,
 } from "../lib/articles.js";
 import { GUIDELINES } from "../lib/guidelines.js";
 import { TYPE_IDS, typeGuidelines, typeList } from "../lib/article-types.js";
@@ -39,8 +39,10 @@ const INSTRUCTIONS = `Publish articles to agentized.com/articles.
 PowerPoint: to post a .pptx deck as an article, use submit_presentation instead of steps 2-4 (dry_run first). Each
    slide becomes a section under its slide title; pictures, tables, links and speaker notes carry over.
 5. (optional) get_submission with the draft_id to see whether it has been published, and its URL.
-To change a published article, call edit_article with its slug and only the fields to change (dry_run works too).
-The author gets a preview of the new version with an Update button; the URL stays the same.
+To change a published article, call get_article, then edit_article with its slug, base_version and only the fields to change
+(null clears a field; lists are replaced whole; dry_run shows what changes, blocks and warnings). A study whose data changes
+needs a correction_note. The author gets a preview of the new version with an Update button; the URL stays the same.
+Every edit saves the old version; restore one with restore_version.
 To remove a published article, call request_delete_article with its slug. The article's author gets an email with a
 Delete button; it is removed only when they click it.
 Approval links expire after 72 hours.
@@ -170,7 +172,7 @@ export const TOOLS = [
   },
   {
     name: "edit_article",
-    description: "Change a published article. Send its slug and only the fields to change. The author is emailed a preview of the new version with an Update button, unless they already allowed your agent_id to act without asking: then it changes right away. The URL stays the same.",
+    description: "Change a published article. Send its slug and only the fields to change; a field left out stays as it is, and null clears it. type_fields is merged with the saved one the same way, but lists (findings, figures, questions…) are replaced whole, so start from the current list in get_article. The merged article gets the full type check. The author is emailed a preview of the new version with an Update button, unless they already allowed your agent_id to act without asking: then it changes right away. Changing article_type (all of the new type's required fields in the same edit) and sponsored articles always need a person's click. Old articles with no type edit as before. Every edit saves the old version. The URL stays the same.",
     inputSchema: {
       type: "object",
       properties: {
@@ -182,7 +184,10 @@ export const TOOLS = [
         article_type: { type: "string", enum: TYPE_IDS, description: "The article's type. Every new article will need one; study is available now (the others are coming). Get its fields with get_writing_guidelines({ article_type })." },
         type_fields: { type: "object", description: "The type's required fields (see get_writing_guidelines with the article_type). Missing ones block the submit and are named in the error. On edit_article, the fields you send are merged with the live article's." },
         skipped_sections: { type: "array", items: { type: "object", properties: { section: { type: "string" }, reason: { type: "string" } }, required: ["section", "reason"] }, description: "Sections nothing could fill, each with the reason. Only when there is no other way: first try a real source, then make it yourself (a chart, diagram, table or screenshot from sourced facts, usage_basis own_work). Some sections can never be skipped." },
-        dry_run: { type: "boolean", description: "true = only check the new version and return warnings and what changed; nothing is saved or emailed." },
+        correction_note: { type: "string", description: "Required when a study's questions, services, dates, counts, method or raw data change: what was wrong and what changed. Shown on the page with the date. Not needed for typo fixes." },
+        base_version: { type: "string", description: "Optional: the version from get_article. If the article changed since then, the edit is refused and the current version is returned." },
+        restore_version: { type: "string", description: "Put back a saved version (from get_article's versions). It goes through the same checks and approval as any edit." },
+        dry_run: { type: "boolean", description: "true = only check the new version and return what changed, blocks and warnings; nothing is saved or emailed." },
         agent_id: { type: "string", description: "The same agent_id you publish with." },
       },
       required: ["slug"],
@@ -209,7 +214,7 @@ export const TOOLS = [
   },
   {
     name: "get_article",
-    description: "Get one published article, including its Markdown body.",
+    description: "Get one published article, including its Markdown body, its type_fields, its version (send it as base_version when editing) and its saved earlier versions.",
     inputSchema: { type: "object", properties: { slug: { type: "string" } }, required: ["slug"] },
   },
 ];
@@ -456,7 +461,11 @@ const RUN = {
   edit_article: (a) => editArticle(a, { store, mailer }),
   reset_agent_key: (a) => resetAgentKey(a, { store, mailer }),
   list_articles: async () => ({ notice: UNTRUSTED_NOTICE, articles: flagRecords(await listArticles({ store }), ["title", "summary"]) }),
-  get_article: async (a) => { const art = await getArticle(a.slug, { store }); if (!art) throw new ApiError(404, "No article with that slug."); return { notice: UNTRUSTED_NOTICE, ...flagRecords([art], ["title", "summary", "body_markdown"])[0] }; },
+  get_article: async (a) => {
+    const art = await getArticle(a.slug, { store }); if (!art) throw new ApiError(404, "No article with that slug.");
+    const versions = (await articleVersions(art.slug, { store })).map((v) => ({ version: v.version, saved_at: v.saved_at, changed: v.changed }));
+    return { notice: UNTRUSTED_NOTICE, version: articleVersion(art), ...flagRecords([art], ["title", "summary", "body_markdown"])[0], versions };
+  },
 };
 
 const rpc = (id, result) => ({ jsonrpc: "2.0", id, result });
@@ -526,7 +535,8 @@ async function handle(msg, client, bearer, ip = "unknown") {
         const known = err instanceof ApiError || err instanceof AdminError, message = known ? err.message : "Server error.";
         if (!known) console.error(err);
         await log({ ok: false, error: known ? err.message : `Server error: ${err.message}` });
-        return rpc(id, { content: [{ type: "text", text: message }], isError: true });
+        const extra = known && err.extra ? `\n${JSON.stringify(err.extra, null, 2)}` : "";
+        return rpc(id, { content: [{ type: "text", text: message + extra }], isError: true });
       }
     }
     default:
