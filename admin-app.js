@@ -1544,7 +1544,16 @@
         if ($("srcCard")) sourcesCard(eb, pages);
         // Click a small graph to make it the big one; the breakdowns underneath switch to match it.
         onSwap($("siteTab"), (k) => (PAGES.engagement._siteBig = k), draw);
-      } else if (tab === "search") onSwap($("searchTab"), (k) => (PAGES.engagement._searchBig = k), () => { $("searchTab").innerHTML = searchTab(sq, eb); });
+      } else if (tab === "search") {
+        onSwap($("searchTab"), (k) => (PAGES.engagement._searchBig = k), () => { $("searchTab").innerHTML = searchTab(sq, eb); });
+        // Check now (Page indexing): runs the indexing check, then reloads the tab.
+        $("searchTab").addEventListener("click", async (e) => {
+          const b = e.target.closest("[data-idxcheck]"); if (!b) return;
+          b.disabled = true; $("idxMsg").textContent = "Checking every page with Google… this can take a minute.";
+          try { await api("search-index-check", {}); PAGES.engagement._searchBig = "indexing"; await rerender(); }
+          catch (x) { const m = $("idxMsg"); if (m) m.textContent = x.message; b.disabled = false; }
+        });
+      }
       else onSwap($("frontTab"), (k) => (PAGES.engagement._frontBig = k), () => { $("frontTab").innerHTML = frontTab(d, eb, range); });
     } },
 
@@ -2026,20 +2035,45 @@
       position: { title: "Average position", hint: `${s.total.position || "–"} on average, lower is better`, series: [{ name: "Average position", color: "#6a4ce2", values: pos }], fit: true,
         help: "Where agentized.com ranked in Google's results when it showed up, averaged over every search. 1 is the top result, 1 to 10 is roughly the first page, and 40 is around page four. Lower is better. Searches where the site ranks far down pull the average up, even if a few pages rank near the top." },
     };
-    const order = ["clicks", "impressions", "position"], big = order.includes(PAGES.engagement._searchBig) ? PAGES.engagement._searchBig : "clicks";
-    const panel = Object.fromEntries(order.map((key) => [key, (k) => `<div class="card sg${k === big ? " big" : " small"}" data-sg="${key}" style="view-transition-name:sg-s${key}"><h2>${G[key].title}${qhelp(G[key].help)}</h2><p class="hint">${G[key].hint}${k === big ? `, ${byWhat(eb)}. The last 2-3 days are still filling in` : ""}</p>${k === big ? legend(G[key].series) : ""}${lineChart(G[key].series, labels, { every, height: k === big ? 240 : 130, fit: !!G[key].fit })}</div>`]));
+    // Page indexing: the daily check's counts, carried forward to each bucket (empty before the first check).
+    const ix = s.indexing || { checked: false }, hist = ix.history || {}, hdays = Object.keys(hist).sort();
+    const atB = (b) => { let v = null; for (const d of hdays) if (new Date(`${d}T00:00`).getTime() < b.to) v = hist[d]; return v; };
+    const ixb = eb.map(atB);
+    const ixSeries = [{ name: "Not indexed", color: "#9e9e9e", values: ixb.map((v) => (v ? v.not_indexed : 0)) }, { name: "Indexed", color: "#12a05c", values: ixb.map((v) => (v ? v.indexed : 0)) }];
+    const ixWhen = ix.checked ? new Date(ix.at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "";
+    const ixBtn = can("engagement.indexcheck") ? `<button type="button" class="btn btn-ghost btn-sm" data-idxcheck title="Runs by itself every morning. A check takes up to a minute.">Check now</button><span class="hint" id="idxMsg" style="margin:0 0 0 8px"></span>` : "";
+    G.indexing = { title: "Page indexing", hint: ix.checked ? `${n(ix.indexed)} indexed, ${n(ix.not_indexed)} not indexed, checked ${esc(ixWhen)}` : "Not checked yet. It runs every morning",
+      help: "Which of the site's pages Google has put in its index, so they can show up in search. A page that isn't indexed can't get impressions or clicks. Every page in the sitemaps (plus any page Google showed) is checked once a day with Google's URL Inspection tool; the graph grows from the first check. Google's own Page indexing report also counts old links and redirects that aren't in the sitemaps, so its totals can be higher." };
+    const order = ["clicks", "impressions", "position", "indexing"], big = order.includes(PAGES.engagement._searchBig) ? PAGES.engagement._searchBig : "clicks";
+    const panel = Object.fromEntries(order.map((key) => [key, (k) => key === "indexing"
+      ? `<div class="card sg${k === big ? " big" : " small"}" data-sg="indexing" style="view-transition-name:sg-sindexing"><h2>${G.indexing.title}${qhelp(G.indexing.help)}</h2><p class="hint">${G.indexing.hint}${k === big ? `, ${byWhat(eb)}` : ""}</p>${k === big ? `<div style="margin:0 0 8px">${ixBtn}</div>${legend(ixSeries)}` : ""}${stackChart(ixSeries, labels, { every, height: k === big ? 240 : 130, unit: "pages" })}</div>`
+      : `<div class="card sg${k === big ? " big" : " small"}" data-sg="${key}" style="view-transition-name:sg-s${key}"><h2>${G[key].title}${qhelp(G[key].help)}</h2><p class="hint">${G[key].hint}${k === big ? `, ${byWhat(eb)}. The last 2-3 days are still filling in` : ""}</p>${k === big ? legend(G[key].series) : ""}${lineChart(G[key].series, labels, { every, height: k === big ? 240 : 130, fit: !!G[key].fit })}</div>`]));
     // Breakdowns follow the big graph: by clicks, by impressions, or best position first.
-    const sortBy = { clicks: (a, b) => b.clicks - a.clicks, impressions: (a, b) => b.impressions - a.impressions, position: (a, b) => a.position - b.position }[big];
+    const sortBy = { clicks: (a, b) => b.clicks - a.clicks, impressions: (a, b) => b.impressions - a.impressions, position: (a, b) => a.position - b.position }[big] || ((a, b) => b.clicks - a.clicks);
     const val = (r) => (big === "position" ? Math.max(0, 101 - r.position) : r[big]);
     const rows = (list, link, name = (k) => k) => [...list].filter((r) => big !== "position" || r.impressions > 0).sort(sortBy).map((r) => ({
       label: name(r.key), href: link ? link(r.key) : "", v: val(r), vText: big === "position" ? String(r.position) : n(r[big]),
       tip: `${name(r.key)}: ${n(r.clicks)} clicks, ${n(r.impressions)} impressions, ${pct(r.ctr)} click-through, position ${r.position}` }));
-    const unit = { clicks: "clicks", impressions: "impressions", position: "position" }[big];
+    const unit = { clicks: "clicks", impressions: "impressions", position: "position" }[big] || "clicks";
     const page = (u) => String(u).replace(/^https?:\/\/[^/]+/, "") || "/";
     // Google sends ISO 3-letter country codes; name the common ones, show the code for the rest.
     const A3 = { usa:"US",gbr:"GB",can:"CA",aus:"AU",nzl:"NZ",irl:"IE",ind:"IN",pak:"PK",bgd:"BD",lka:"LK",npl:"NP",phl:"PH",idn:"ID",mys:"MY",sgp:"SG",tha:"TH",vnm:"VN",chn:"CN",hkg:"HK",twn:"TW",jpn:"JP",kor:"KR",are:"AE",sau:"SA",qat:"QA",kwt:"KW",bhr:"BH",omn:"OM",isr:"IL",tur:"TR",egy:"EG",nga:"NG",ken:"KE",gha:"GH",zaf:"ZA",mar:"MA",deu:"DE",fra:"FR",esp:"ES",prt:"PT",ita:"IT",nld:"NL",bel:"BE",lux:"LU",che:"CH",aut:"AT",swe:"SE",nor:"NO",dnk:"DK",fin:"FI",isl:"IS",pol:"PL",cze:"CZ",svk:"SK",hun:"HU",rou:"RO",bgr:"BG",grc:"GR",hrv:"HR",srb:"RS",svn:"SI",ukr:"UA",rus:"RU",ltu:"LT",lva:"LV",est:"EE",mex:"MX",bra:"BR",arg:"AR",chl:"CL",col:"CO",per:"PE",ury:"UY",ecu:"EC",ven:"VE",cri:"CR",pan:"PA",dom:"DO",pri:"PR",jam:"JM" };
     const country = (c) => { const a2 = A3[String(c).toLowerCase()]; try { return a2 ? new Intl.DisplayNames(["en"], { type: "region" }).of(a2) : String(c).toUpperCase(); } catch { return String(c).toUpperCase(); } };
     const device = (d) => ({ DESKTOP: "Desktop", MOBILE: "Mobile", TABLET: "Tablet" })[d] || d;
+    if (big === "indexing") {
+      const ps = ix.pages || [], when = (t) => (t ? new Date(t).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "never");
+      const reasons = Object.entries(ix.reasons || {}).sort((a, b) => b[1] - a[1]).map(([r, c]) => ({ label: r, v: c, tip: `${r}: ${c} page${c === 1 ? "" : "s"}` }));
+      const pageRow = (p) => ({ label: page(p.url), href: p.url, v: 1, vText: when(p.last_crawl), sub: p.indexed ? "" : p.state + (p.in_sitemap ? "" : " · not in a sitemap"),
+        tip: `${p.url}: ${p.state}. Last crawled ${when(p.last_crawl)}${p.google_canonical && p.google_canonical !== p.url ? `. Google picked ${p.google_canonical} as the main version` : ""}` });
+      const ixParts = [
+        miniList("Why pages aren't indexed", reasons, { unit: "pages", note: "Google's reason for each page it left out." }),
+        miniList("Not indexed", ps.filter((p) => !p.error && !p.indexed).map(pageRow), { unit: "last crawl", note: "Right side: when Google last crawled it." }),
+        miniList("Indexed", ps.filter((p) => p.indexed).map(pageRow), { unit: "last crawl" }),
+      ];
+      const body = ix.checked ? `<div class="mini-grid">${ixParts.join("")}</div><p class="hint" style="margin-top:12px">${n(ix.pages_checked)} pages checked with Google's URL Inspection tool${ix.errors ? `, ${n(ix.errors)} couldn't be checked` : ""}.</p>`
+        : `<p class="hint">${ix.error ? `Couldn't read the last check: ${esc(ix.error)}` : "No check has run yet. It runs every morning" + (ixBtn ? ", or press Check now." : ".")}</p>`;
+      return `${swapGrid(order, big, panel)}<h2 class="bd-title">Breakdowns: Page indexing</h2>${body}`;
+    }
     const parts = [
       miniList("Searches", rows(s.queries), { unit, note: "What people typed into Google before seeing the site." }),
       miniList("Pages", rows(s.pages, (u) => u, page), { unit }),
