@@ -167,7 +167,7 @@ test("MCP: handshake, tools, submit and publish; duplicate titles get new slugs"
   assert.equal((await mcp.default.fetch(req("/api/mcp", { method: "POST", body: { jsonrpc: "2.0", method: "notifications/initialized" } }))).status, 202);
 
   const tools = await rpc({ jsonrpc: "2.0", id: 2, method: "tools/list" });
-  assert.deepEqual(tools.json.result.tools.map((t) => t.name), ["get_writing_guidelines", "upload_image", "submit_article", "submit_presentation", "get_submission", "edit_article", "reset_agent_key", "request_delete_article", "list_articles", "get_article", "list_product_tracker", "add_product_tracker_item", "update_product_tracker_item", "list_leads", "get_lead", "add_lead", "update_lead", "move_lead", "delete_lead", "add_lead_note", "add_lead_document", "import_leads", "create_customer_from_lead", "get_site_analytics", "get_frontend_engagement", "get_search_performance", "get_all_engagement"]);
+  assert.deepEqual(tools.json.result.tools.map((t) => t.name), ["get_writing_guidelines", "upload_image", "upload_data_file", "submit_article", "submit_presentation", "get_submission", "edit_article", "reset_agent_key", "request_delete_article", "list_articles", "get_article", "list_product_tracker", "add_product_tracker_item", "update_product_tracker_item", "list_leads", "get_lead", "add_lead", "update_lead", "move_lead", "delete_lead", "add_lead_note", "add_lead_document", "import_leads", "create_customer_from_lead", "get_site_analytics", "get_frontend_engagement", "get_search_performance", "get_all_engagement"]);
   const g = await rpc({ jsonrpc: "2.0", id: 9, method: "tools/call", params: { name: "get_writing_guidelines", arguments: {} } });
   assert.match(g.json.result.structuredContent.guidelines, /## 1\. Sources and facts/);
 
@@ -479,4 +479,100 @@ test("Scorecard API: emails Cole and Mark the result; validates; 5 per hour per 
   for (let i = 0; i < 4; i++) assert.equal((await sc({ scores: [0, 0, 0, 0, 0, 0, 0] })).status, 200);
   assert.equal((await sc({ scores: [0, 0, 0, 0, 0, 0, 0] })).status, 429, "sixth in an hour");
   assert.equal((await call(submissions, new Request(`${SITE}/api/submissions?op=scorecard`))).status, 405);
+});
+
+test("Study: upload raw data → missing field refused by name → submit → publish → Report page, download, Markdown; samples need sign-in", async () => {
+  const rpc = (id, name, args) => call(mcp, req("/api/mcp", { method: "POST", body: { jsonrpc: "2.0", id, method: "tools/call", params: { name, arguments: args } } }));
+  const up = await rpc(1, "upload_data_file", { author_first_name: "Mark", filename: "answers.csv", text: "assistant,first_firm\nChatGPT,Acme\nClaude,Acme" });
+  assert.equal(up.json.result.isError, undefined, up.text);
+  const raw = up.json.result.structuredContent.url;
+  const file = await media.default.fetch(new Request(`${SITE}/api/media?path=${raw.replace(`${SITE}/media/`, "")}`));
+  assert.equal(file.status, 200);
+  assert.match(file.headers.get("content-disposition"), /^attachment/);
+  assert.equal(file.headers.get("x-content-type-options"), "nosniff");
+  const bad = await rpc(2, "upload_data_file", { author_first_name: "Mark", filename: "k.csv", text: "k\nsk-ant-api03-abcdefghijklmnopqrstuvwxyz0123456789" });
+  assert.equal(bad.json.result.isError, true);
+
+  const { SAMPLES } = await import("../lib/article-samples.js");
+  const tf = structuredClone(SAMPLES.study.type_fields);
+  tf.figures = tf.figures.map((g, i) => ({ ...g, image_url: `${SITE}/media/images/mark/fig${i}.png` }));
+  tf.raw_data_url = raw;
+  const body = { author_first_name: "Mark", title: "Which AI assistants agree on the first firm?", summary: SAMPLES.study.summary, article_type: "study" };
+
+  const { method, ...noMethod } = tf;
+  const miss = await call(articles, req("/api/articles", { method: "POST", body: { ...body, type_fields: noMethod } }));
+  assert.equal(miss.status, 400);
+  assert.match(miss.json.error, /method/);
+  const news = await call(articles, req("/api/articles", { method: "POST", body: { ...body, article_type: "news", type_fields: tf } }));
+  assert.equal(news.status, 400);
+
+  const sub = await call(articles, req("/api/articles", { method: "POST", body: { ...body, type_fields: tf } }));
+  assert.equal(sub.status, 202, sub.text);
+  assert.deepEqual(sub.json.warnings, [], "a complete study has no warnings");
+  await approve.default.fetch(form({ ...paramsFrom(linkFrom(emails.at(-1))), action: "publish" }));
+  const slug = "which-ai-assistants-agree-on-the-first-firm";
+  const html = await call(page, req(`/api/article-page?slug=${slug}`));
+  assert.equal(html.status, 200);
+  const types = JSON.parse(html.text.match(/<script type="application\/ld\+json">\n([\s\S]*?)\n    <\/script>/)[1])["@graph"].map((x) => x["@type"]);
+  assert.ok(types.includes("Report") && types.includes("Dataset"), types.join());
+  assert.ok(html.text.includes(raw), "download link to the raw data");
+  assert.match(html.text, /Method, limits and disclosures/);
+  const md = await (await page.default.fetch(req(`/api/article-page?slug=${slug}.md`))).text();
+  assert.match(md, /Appendix D/i);
+
+  const sample = await call(page, req("/api/article-page?sample=study"));
+  assert.equal(sample.status, 401, "samples are only for signed-in dashboard users");
+});
+
+test("Editing a study: partial merge, null clears, correction notes, base_version, saved versions and restore", async () => {
+  const slug = "which-ai-assistants-agree-on-the-first-firm";
+  const rpc = (id, name, args) => call(mcp, req("/api/mcp", { method: "POST", body: { jsonrpc: "2.0", id, method: "tools/call", params: { name, arguments: args } } }));
+  const edit = (args) => call(articles, req("/api/articles?op=edit", { method: "POST", body: { slug, ...args } }));
+  const approveLast = () => approve.default.fetch(form({ ...paramsFrom(new URL(emails.at(-1).text.match(/Review the changes: (\S+)/)[1])), action: "publish" }));
+  const got = (await rpc(1, "get_article", { slug })).json.result.structuredContent;
+  assert.match(got.version, /^[a-f0-9]{16}$/);
+  assert.deepEqual(got.versions, []);
+  assert.ok(Array.isArray(got.type_fields.findings), "get_article returns the current lists");
+
+  // A data change without a correction_note is blocked; the dry run lists blocks and what changed.
+  const dry = await edit({ type_fields: { total_answers: 21, failed_answers: 3 }, dry_run: true });
+  assert.equal(dry.status, 200, dry.text);
+  assert.deepEqual(dry.json.changed, ["body_markdown", "type_fields"]);
+  assert.match(dry.json.blocks.join(" "), /correction_note.*total_answers, failed_answers/);
+  assert.equal((await edit({ type_fields: { total_answers: 21, failed_answers: 3 } })).status, 400);
+  // null clears a field; a fill-or-skip section then has to be filled or skipped.
+  assert.match((await edit({ type_fields: { scope_note: null }, dry_run: true })).json.blocks.join(" "), /scope_note/);
+  // A typo fix needs no note.
+  const typo = await edit({ type_fields: { what_this_means: "Sample text. This section says what readers should take from the findings, and what they should not." }, dry_run: true });
+  assert.deepEqual(typo.json.blocks, []);
+  // Stale base_version: refused, with the current version.
+  const stale = await edit({ summary: "x".repeat(40), base_version: "0000000000000000" });
+  assert.equal(stale.status, 409);
+  assert.equal(stale.json.current_version, got.version);
+  assert.equal(stale.json.current.slug, slug);
+
+  // With the note: approved, shown on the page with the date, old version saved.
+  const ok = await edit({ type_fields: { total_answers: 21, failed_answers: 3 }, correction_note: "One answer was counted twice; it is now counted as failed.", base_version: got.version });
+  assert.equal(ok.status, 202, ok.text);
+  await approveLast();
+  const html = await call(page, req(`/api/article-page?slug=${slug}`));
+  assert.match(html.text, /Correction, [A-Z][a-z]+ \d+, \d{4}:<\/strong> One answer was counted twice/);
+  const after = (await rpc(2, "get_article", { slug })).json.result.structuredContent;
+  assert.equal(after.type_fields.total_answers, 21);
+  assert.equal(after.type_fields.findings.length, got.type_fields.findings.length, "fields left out are kept");
+  assert.equal(after.versions.length, 1);
+  assert.equal(after.versions[0].version, got.version);
+
+  // Restore the saved version (needs a note too, since the counts change back).
+  const back = await edit({ restore_version: got.version, correction_note: "Put back the original counts after rechecking the raw data." });
+  assert.equal(back.status, 202, back.text);
+  await approveLast();
+  assert.equal((await rpc(3, "get_article", { slug })).json.result.structuredContent.type_fields.total_answers, 22);
+
+  // Changing the type always needs a person, and a typed article can't drop its type.
+  assert.match((await edit({ article_type: null, dry_run: true })).json.blocks.join(" "), /can't go back to having no type/);
+  const typeless = "how-to-pick-your-first-ai-agent-task";
+  const add = await call(articles, req("/api/articles?op=edit", { method: "POST", body: { slug: typeless, article_type: "study", dry_run: true } }));
+  assert.equal(add.json.needs_person, true);
+  assert.match(add.json.blocks.join(" "), /research_question/, "adding a type runs the full check");
 });

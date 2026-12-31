@@ -17,6 +17,6 @@
     "qrcode": "^1.5.4"
   },
   "scripts": {
-    "test": "node --test --experimental-test-module-mocks tests/articles.test.js tests/roles.test.js tests/store-dynamo.test.js tests/page-markdown.test.js tests/search-console.test.js tests/engagement-tabs.test.js"
+    "test": "node --test --experimental-test-module-mocks tests/articles.test.js tests/roles.test.js tests/store-dynamo.test.js tests/page-markdown.test.js tests/search-console.test.js tests/engagement-tabs.test.js tests/article-types.test.js"
   }
 }
