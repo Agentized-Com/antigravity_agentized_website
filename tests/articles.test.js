@@ -176,7 +176,7 @@ test("MCP: handshake, tools, submit and publish; duplicate titles get new slugs"
   assert.equal((await mcp.default.fetch(req("/api/mcp", { method: "POST", body: { jsonrpc: "2.0", method: "notifications/initialized" } }))).status, 202);
 
   const tools = await rpc({ jsonrpc: "2.0", id: 2, method: "tools/list" });
-  assert.deepEqual(tools.json.result.tools.map((t) => t.name), ["get_writing_guidelines", "upload_image", "upload_data_file", "submit_article", "submit_presentation", "get_submission", "edit_article", "reset_agent_key", "request_delete_article", "list_articles", "get_article", "list_product_tracker", "add_product_tracker_item", "update_product_tracker_item", "list_leads", "get_lead", "add_lead", "update_lead", "move_lead", "delete_lead", "add_lead_note", "add_lead_document", "import_leads", "create_customer_from_lead", "get_site_analytics", "get_frontend_engagement", "get_search_performance", "get_all_engagement"]);
+  assert.deepEqual(tools.json.result.tools.map((t) => t.name), ["get_writing_guidelines", "upload_image", "upload_data_file", "submit_article", "submit_presentation", "get_submission", "edit_article", "reset_agent_key", "request_delete_article", "list_articles", "set_article_types", "get_article", "list_product_tracker", "add_product_tracker_item", "update_product_tracker_item", "list_leads", "get_lead", "add_lead", "update_lead", "move_lead", "delete_lead", "add_lead_note", "add_lead_document", "import_leads", "create_customer_from_lead", "get_site_analytics", "get_frontend_engagement", "get_search_performance", "get_all_engagement"]);
   const g = await rpc({ jsonrpc: "2.0", id: 9, method: "tools/call", params: { name: "get_writing_guidelines", arguments: {} } });
   assert.match(g.json.result.structuredContent.guidelines, /## 1\. Sources and facts/);
 
@@ -584,4 +584,33 @@ test("Editing a study: partial merge, null clears, correction notes, base_versio
   const add = await call(articles, req("/api/articles?op=edit", { method: "POST", body: { slug: typeless, article_type: "study", dry_run: true } }));
   assert.equal(add.json.needs_person, true);
   assert.match(add.json.blocks.join(" "), /research_question/, "adding a type runs the full check");
+});
+
+test("Type labels on old articles; their edits work as before; delete now removes page, article and versions", async () => {
+  const { setTypeLabels, deleteArticlesNow } = await import("../lib/articles.js");
+  const { store } = await import("../lib/runtime.js");
+  const slug = "how-to-pick-your-first-ai-agent-task";
+  // An old article with no type (as published before types existed).
+  const raw = JSON.parse(blobs.get(`articles/${slug}.json`).data.toString());
+  for (const k of ["article_type", "type_fields", "skipped_sections"]) delete raw[k];
+  blobs.get(`articles/${slug}.json`).data = Buffer.from(JSON.stringify(raw));
+  const r = await setTypeLabels([{ slug, article_type: "guide" }, { slug: "nope", article_type: "guide" }, { slug, article_type: "essay" }], { store });
+  assert.deepEqual(r.set.map((x) => x.slug), [slug]);
+  assert.equal(r.skipped.length, 2);
+  const hub = await call(await import("../api/articles-index.js"), req("/articles?type=guide"));
+  assert.match(hub.text, /class="news-filter"/);
+  assert.match(hub.text, /<span class="news-kicker">Guide<\/span>/);
+  const pageHtml = await call(page, req(`/api/article-page?slug=${slug}`));
+  assert.equal(pageHtml.status, 200, "label only: the old page still renders");
+  assert.doesNotMatch(pageHtml.text, /class="ty /);
+  const ed = await call(articles, req("/api/articles?op=edit", { method: "POST", body: { slug, summary: "A new summary for the old article.", dry_run: true } }));
+  assert.equal(ed.status, 200, ed.text);
+  assert.deepEqual(ed.json.blocks, [], "label-only articles edit as before");
+  assert.deepEqual(ed.json.changed, ["summary"]);
+
+  const del = await deleteArticlesNow([slug, "missing-one"], { store });
+  assert.deepEqual(del.deleted.map((x) => x.slug), [slug]);
+  assert.deepEqual(del.missing, ["missing-one"]);
+  assert.equal((await call(page, req(`/api/article-page?slug=${slug}`))).status, 404);
+  assert.equal([...blobs.keys()].filter((k) => k.startsWith(`articles-history/${slug}/`)).length, 0, "saved versions removed");
 });

@@ -3,7 +3,7 @@
 // allowed that agent_id to publish without asking (see lib/articles.js).
 import { createHash, randomUUID } from "node:crypto";
 import {
-  ApiError, articleVersion, articleVersions, editArticle, getArticle, getSubmission, listArticles, requestDeletion, resetAgentKey, submitArticle, uploadImage,
+  ApiError, articleVersion, articleVersions, editArticle, getArticle, setTypeLabels, getSubmission, listArticles, requestDeletion, resetAgentKey, submitArticle, uploadImage,
 } from "../lib/articles.js";
 import { GUIDELINES } from "../lib/guidelines.js";
 import { TYPE_IDS, typeGuidelines, typeList } from "../lib/article-types.js";
@@ -215,6 +215,11 @@ export const TOOLS = [
     inputSchema: { type: "object", properties: {} },
   },
   {
+    name: "set_article_types",
+    description: "Give old articles (published before types existed) a type label: the label on the page list and the /articles filter. Nothing else changes: the article keeps its page and edits as before until its type fields are sent with edit_article. Needs an account_key whose person can set article types.",
+    inputSchema: { type: "object", properties: { items: { type: "array", items: { type: "object", properties: { slug: { type: "string" }, article_type: { type: "string", enum: TYPE_IDS } }, required: ["slug", "article_type"] } } }, required: ["items"] },
+  },
+  {
     name: "get_article",
     description: "Get one published article, including its Markdown body, its type_fields, its version (send it as base_version when editing) and its saved earlier versions.",
     inputSchema: { type: "object", properties: { slug: { type: "string" } }, required: ["slug"] },
@@ -302,13 +307,13 @@ for (const t of TOOLS) t.inputSchema.properties.account_key = accountKey;
 
 // What a person's role must allow for an agent acting as them. Tools not listed are open to everyone.
 export const TOOL_PERM = {
-  submit_article: "articles.submit", submit_presentation: "articles.submit", edit_article: "articles.submit", request_delete_article: "articles.submit",
+  set_article_types: "articles.settype", submit_article: "articles.submit", submit_presentation: "articles.submit", edit_article: "articles.submit", request_delete_article: "articles.submit",
   upload_image: "articles.submit", upload_data_file: "articles.submit", list_product_tracker: "product.view", add_product_tracker_item: "product.add", update_product_tracker_item: "product.edit",
   list_leads: "leads.view", get_lead: "leads.view", add_lead: "leads.add", update_lead: "leads.edit", move_lead: "leads.edit", delete_lead: "leads.delete",
   add_lead_note: "leads.edit", add_lead_document: "leads.edit", import_leads: "leads.add", create_customer_from_lead: "customers.add",
   ...Object.fromEntries(ENGAGEMENT_TABS.map((t) => [t.tool, t.perm])), get_all_engagement: "engagement.view",
 };
-const NEEDS_ACCOUNT = ["list_product_tracker", "add_product_tracker_item", "update_product_tracker_item", "list_leads", "get_lead", "add_lead", "update_lead", "move_lead",
+const NEEDS_ACCOUNT = ["set_article_types", "list_product_tracker", "add_product_tracker_item", "update_product_tracker_item", "list_leads", "get_lead", "add_lead", "update_lead", "move_lead",
   "delete_lead", "add_lead_note", "add_lead_document", "import_leads", "create_customer_from_lead", ...ENGAGEMENT_TABS.map((t) => t.tool), "get_all_engagement"];
 const LEAD_TEXT = ["name", "company", "email", "phone", "source", "next_step", "notes"];
 const pickLead = (a) => Object.fromEntries(Object.keys(leadProps).filter((k) => a[k] !== undefined).map((k) => [k, a[k]]));
@@ -463,6 +468,7 @@ const RUN = {
   edit_article: (a) => editArticle(a, { store, mailer }),
   reset_agent_key: (a) => resetAgentKey(a, { store, mailer }),
   list_articles: async () => ({ notice: UNTRUSTED_NOTICE, articles: flagRecords(await listArticles({ store }), ["title", "summary"]) }),
+  set_article_types: (a) => setTypeLabels(a.items, { store }),
   get_article: async (a) => {
     const art = await getArticle(a.slug, { store }); if (!art) throw new ApiError(404, "No article with that slug.");
     const versions = (await articleVersions(art.slug, { store })).map((v) => ({ version: v.version, saved_at: v.saved_at, changed: v.changed }));
