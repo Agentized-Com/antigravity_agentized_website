@@ -231,7 +231,8 @@ export const POST = {
 };
 
 const articleInput = (b) => ({ author_first_name: b.author_first_name, title: b.title, summary: b.summary, body_markdown: b.body_markdown,
-  cover_image_url: b.cover_image_url || undefined, tags: Array.isArray(b.tags) ? b.tags : [] });
+  cover_image_url: b.cover_image_url || undefined, tags: Array.isArray(b.tags) ? b.tags : [],
+  article_type: b.article_type, type_fields: b.type_fields && typeof b.type_fields === "object" ? b.type_fields : undefined });
 
 // Deletes master-log entries past their keep-for period (lib/log-settings.js).
 async function runCleanup(store, by) {

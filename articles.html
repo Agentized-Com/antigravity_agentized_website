@@ -92,6 +92,10 @@
         .news-under-stack .news-under-item + .news-under-item { margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid rgba(23,32,42,0.15); }
         .news-under-stack h3 { font-size: 1.15rem; margin: 0; }
         .news-more-only { margin-top: 0; }
+        .news-filter { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0 0 var(--space-5); padding-bottom: var(--space-3); border-bottom: 1px solid rgba(23,32,42,0.15); font-size: 0.9rem; }
+        .news-filter a { color: var(--slate); text-decoration: none; font-weight: 600; padding-bottom: 4px; }
+        .news-filter a:hover { color: var(--graphite); }
+        .news-filter a[aria-current="page"] { color: var(--graphite); border-bottom: 2px solid var(--graphite); }
         .news-pager { display: flex; justify-content: space-between; align-items: center; margin-top: var(--space-6); padding-top: var(--space-4); border-top: 1px solid rgba(23,32,42,0.15); font-size: 0.9rem; color: var(--slate); }
         .news-pager a { color: var(--graphite); font-weight: 600; }
         .news-card h3 { font-family: var(--font-editorial); font-weight: 400; font-size: 1.2rem; line-height: 1.22; margin: 0 0 var(--space-3); color: #111; }

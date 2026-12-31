@@ -26,7 +26,8 @@ const INSTRUCTIONS = `Publish articles to agentized.com/articles.
 1. Call get_writing_guidelines first and follow them: every number and claim needs an inline link to its original
    source, every article ends with a "## Sources" section, and nothing about Agentized's clients, results or prices
    may be invented.
-   Every article will need an article_type (study is available now; blog, news, ranking, guide and sponsored are coming).
+   Every new article needs an article_type: blog, study, news, ranking, guide or sponsored. Sponsored articles are never
+   auto-published. A news edit needs an update_note; a study data change needs a correction_note.
    Call get_writing_guidelines with the article_type for its required fields and sections. For every section: fill it
    from a real source; if none exists, make it yourself (a chart, diagram, table or screenshot built only from sourced
    facts, usage_basis "own_work", listing its sources in made_from); skip it in skipped_sections, with a reason, only if
@@ -128,13 +129,13 @@ export const TOOLS = [
         body_markdown: { type: "string", description: "The article in Markdown (required unless the type builds it, like study). Headings (##), lists, links, quotes, tables and images are supported; raw HTML is shown as text." },
         cover_image_url: { type: "string", description: "Optional https image URL, e.g. from upload_image." },
         tags: { type: "array", items: { type: "string" }, description: "Up to 8 short tags." },
-        article_type: { type: "string", enum: TYPE_IDS, description: "The article's type. Every new article will need one; study is available now (the others are coming). Get its fields with get_writing_guidelines({ article_type })." },
+        article_type: { type: "string", enum: TYPE_IDS, description: "Required for new articles: blog (opinions, lessons, company news), study (our own research), news (something that just happened), ranking (\"best X\" lists), guide (how-tos, explainers) or sponsored (paid or guest posts). Get its fields with get_writing_guidelines({ article_type })." },
         type_fields: { type: "object", description: "The type's required fields (see get_writing_guidelines with the article_type). Missing ones block the submit and are named in the error. On edit_article, the fields you send are merged with the live article's." },
         skipped_sections: { type: "array", items: { type: "object", properties: { section: { type: "string" }, reason: { type: "string" } }, required: ["section", "reason"] }, description: "Sections nothing could fill, each with the reason. Only when there is no other way: first try a real source, then make it yourself (a chart, diagram, table or screenshot from sourced facts, usage_basis own_work). Some sections can never be skipped." },
         dry_run: { type: "boolean", description: "true = only check the article against the guidelines and return warnings; nothing is saved or emailed." },
         agent_id: { type: "string", description: "Optional, for auto-publish. A long private string (24-200 characters) you make once, keep secret and send with every article. The author's preview then offers \"Publish, and don't ask next time\"; once they pick it, your later articles with this agent_id go live right away (up to 5 a day) and the author is emailed a link instead." },
       },
-      required: ["author_first_name", "title", "summary"],
+      required: ["author_first_name", "title", "summary", "article_type"],
     },
   },
   {
@@ -152,13 +153,13 @@ export const TOOLS = [
         include_notes: { type: "boolean", description: "Include each slide's speaker notes as paragraphs under it. Default true." },
         cover_image_url: { type: "string", description: "Optional https cover image. Default: the first picture in the deck." },
         tags: { type: "array", items: { type: "string" }, description: "Up to 8 short tags." },
-        article_type: { type: "string", enum: TYPE_IDS, description: "The article's type. Every new article will need one; a deck can't be a study. Get its fields with get_writing_guidelines({ article_type })." },
+        article_type: { type: "string", enum: TYPE_IDS, description: "Required: blog or sponsored (study, news, ranking and guide are built from fields, not slides). Get its fields with get_writing_guidelines({ article_type })." },
         type_fields: { type: "object", description: "The type's required fields (see get_writing_guidelines with the article_type). Missing ones block the submit and are named in the error. On edit_article, the fields you send are merged with the live article's." },
         skipped_sections: { type: "array", items: { type: "object", properties: { section: { type: "string" }, reason: { type: "string" } }, required: ["section", "reason"] }, description: "Sections nothing could fill, each with the reason. Only when there is no other way: first try a real source, then make it yourself (a chart, diagram, table or screenshot from sourced facts, usage_basis own_work). Some sections can never be skipped." },
         dry_run: { type: "boolean", description: "true = convert and check only; returns body_markdown and warnings, nothing is uploaded, saved or emailed." },
         agent_id: { type: "string", description: "Optional, same as submit_article's agent_id (auto-publish)." },
       },
-      required: ["author_first_name", "title", "summary"],
+      required: ["author_first_name", "title", "summary", "article_type"],
     },
   },
   {
@@ -181,9 +182,10 @@ export const TOOLS = [
         body_markdown: { type: "string", description: "The full new body (not a diff). Get the current one with get_article first." },
         cover_image_url: { type: "string" },
         tags: { type: "array", items: { type: "string" } },
-        article_type: { type: "string", enum: TYPE_IDS, description: "The article's type. Every new article will need one; study is available now (the others are coming). Get its fields with get_writing_guidelines({ article_type })." },
+        article_type: { type: "string", enum: TYPE_IDS, description: "Required for new articles: blog (opinions, lessons, company news), study (our own research), news (something that just happened), ranking (\"best X\" lists), guide (how-tos, explainers) or sponsored (paid or guest posts). Get its fields with get_writing_guidelines({ article_type })." },
         type_fields: { type: "object", description: "The type's required fields (see get_writing_guidelines with the article_type). Missing ones block the submit and are named in the error. On edit_article, the fields you send are merged with the live article's." },
         skipped_sections: { type: "array", items: { type: "object", properties: { section: { type: "string" }, reason: { type: "string" } }, required: ["section", "reason"] }, description: "Sections nothing could fill, each with the reason. Only when there is no other way: first try a real source, then make it yourself (a chart, diagram, table or screenshot from sourced facts, usage_basis own_work). Some sections can never be skipped." },
+        update_note: { type: "string", description: "Required for every edit to a news report: what changed. It goes in the page's updates log with the time." },
         correction_note: { type: "string", description: "Required when a study's questions, services, dates, counts, method or raw data change: what was wrong and what changed. Shown on the page with the date. Not needed for typo fixes." },
         base_version: { type: "string", description: "Optional: the version from get_article. If the article changed since then, the edit is refused and the current version is returned." },
         restore_version: { type: "string", description: "Put back a saved version (from get_article's versions). It goes through the same checks and approval as any edit." },
@@ -450,7 +452,7 @@ const RUN = {
   get_writing_guidelines: async (a) => {
     if (!a.article_type) return { guidelines: GUIDELINES, article_types: typeList() };
     if (!TYPE_IDS.includes(a.article_type)) throw new ApiError(400, `article_type must be one of: ${TYPE_IDS.join(", ")}.`);
-    return { guidelines: GUIDELINES, type: typeGuidelines(a.article_type) || { article_type: a.article_type, available: false, note: "This type isn't available yet; only study is. Leave article_type out for now." } };
+    return { guidelines: GUIDELINES, type: typeGuidelines(a.article_type) || { article_type: a.article_type, error: `Unknown type. Use one of: ${TYPE_IDS.join(", ")}.` } };
   },
   upload_data_file: (a) => uploadDataFile(a, { store }),
   upload_image: (a) => uploadImage(a, { store }),
