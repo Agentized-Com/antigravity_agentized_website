@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { store } from "../lib/runtime.js";
 import { authorPhoto } from "../lib/render.js";
 import { traced } from "../lib/master-log.js";
+import { DATA_TYPES } from "../lib/data-files.js";
 
 const TYPES = { png: "image/png", jpg: "image/jpeg", webp: "image/webp", gif: "image/gif" };
 
@@ -34,6 +35,16 @@ export default traced("Media", {
     const path = new URL(request.url).searchParams.get("path") || "";
     const author = path.match(/^authors\/([a-z]+)$/);
     if (author) return authorFaceFile(author[1]);
+    // Raw data files for studies: always a download, never shown in the browser.
+    const data = path.match(/^data\/[a-z]+\/[a-f0-9-]{36}\/([A-Za-z0-9._-]+)$/);
+    if (data) {
+      const ext = data[1].split(".").pop().toLowerCase();
+      if (!DATA_TYPES[ext]) return new Response("Not found", { status: 404 });
+      const file = await store.readBinary(path).catch(() => null);
+      if (!file) return new Response("Not found", { status: 404 });
+      return new Response(file.buf, { headers: { "Content-Type": DATA_TYPES[ext], "Content-Disposition": `attachment; filename="${data[1]}"`,
+        "Cache-Control": "public, max-age=31536000, immutable", "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'; sandbox" } });
+    }
     if (!/^images\/([a-z]+\/)?[a-f0-9-]+\.(png|jpg|webp|gif)$/.test(path)) return new Response("Not found", { status: 404 });
     try {
       const file = await store.readBinary(path);
